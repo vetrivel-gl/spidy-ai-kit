@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Local Agent Connectivity Test</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        .header h1 {
+            margin-bottom: 10px;
+        }
+        .header p {
+            opacity: 0.9;
+        }
+        .content {
+            padding: 30px;
+        }
+        .section {
+            margin-bottom: 30px;
+        }
+        .section h2 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 18px;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        input {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+        input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        button {
+            padding: 12px 24px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.3s;
+        }
+        button:hover {
+            background: #764ba2;
+        }
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        .status {
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 15px;
+            font-weight: bold;
+        }
+        .status.connecting {
+            background: #fff3cd;
+            color: #856404;
+        }
+        .status.connected {
+            background: #d4edda;
+            color: #155724;
+        }
+        .status.disconnected {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        .log {
+            background: #f5f5f5;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            padding: 15px;
+            height: 300px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            line-height: 1.5;
+        }
+        .log-entry {
+            margin-bottom: 8px;
+            padding: 5px;
+            border-radius: 3px;
+        }
+        .log-entry.info {
+            color: #0066cc;
+        }
+        .log-entry.success {
+            color: #008000;
+        }
+        .log-entry.error {
+            color: #cc0000;
+            background: #fff0f0;
+        }
+        .log-entry.warning {
+            color: #cc6600;
+            background: #fffdf0;
+        }
+        .command-input {
+            display: flex;
+            gap: 10px;
+        }
+        .command-input input {
+            flex: 1;
+        }
+        .clis-list {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-top: 15px;
+        }
+        .cli-item {
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .cli-item.available {
+            border-color: #28a745;
+            background: #f0fff4;
+        }
+        .cli-item.unavailable {
+            border-color: #dc3545;
+            background: #fff5f5;
+        }
+        .status-icon {
+            font-size: 18px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚀 Local Agent Connectivity Test</h1>
+            <p>Test connection to your local CLI tools via WebSocket tunnel</p>
+        </div>
+        <div class="content">
+            <!-- Connection Setup -->
+            <div class="section">
+                <h2>1️⃣ Connection Setup</h2>
+                <div class="input-group">
+                    <input type="text" id="tunnelUrl" placeholder="Enter tunnel URL (e.g., https://abc123.ngrok.io)" />
+                    <button onclick="connectToAgent()">Connect</button>
+                </div>
+                <div id="status" class="status disconnected">
+                    ❌ Disconnected
+                </div>
+            </div>
+
+            <!-- Available CLIs -->
+            <div class="section">
+                <h2>2️⃣ Available CLIs</h2>
+                <div id="clisList" class="clis-list">
+                    <p style="color: #999;">Connect first to see available CLIs</p>
+                </div>
+            </div>
+
+            <!-- Test Commands -->
+            <div class="section">
+                <h2>3️⃣ Test Commands</h2>
+                <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 15px;">
+                    <button onclick="runCommand('git', ['--version'])">Test: git --version</button>
+                    <button onclick="runCommand('npm', ['--version'])">Test: npm --version</button>
+                    <button onclick="runCommand('node', ['--version'])">Test: node --version</button>
+                    <button onclick="runCommand('cursor', ['--help'])">Test: cursor --help</button>
+                    <button onclick="runCommand('claude', ['--version'])">Test: claude --version</button>
+                    <button onclick="runCommand('echo', ['Local Agent Connected!'])">Test: echo</button>
+                </div>
+
+                <!-- Custom Command -->
+                <div class="command-input">
+                    <input type="text" id="cmdInput" placeholder="Enter command (e.g., git status)" />
+                    <input type="text" id="argsInput" placeholder="Arguments (optional, space-separated)" />
+                    <button onclick="runCustomCommand()">Run</button>
+                </div>
+            </div>
+
+            <!-- File Operations -->
+            <div class="section">
+                <h2>4️⃣ File Operations Test</h2>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px;">
+                    <input type="text" id="filePath" placeholder="File path (e.g., /path/to/file.txt)" />
+                    <button onclick="listFiles()">List Files</button>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                    <button onclick="readFileTest()">Read File</button>
+                    <button onclick="getWorkingDir()">Get Current Dir</button>
+                </div>
+            </div>
+
+            <!-- Response Log -->
+            <div class="section">
+                <h2>📋 Activity Log</h2>
+                <button onclick="clearLog()" style="margin-bottom: 10px;">Clear Log</button>
+                <div class="log" id="log"></div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        // Import the client library
+        import { LocalAgentClient } from '../dashboard/public/local-agent-client.mjs';
+
+        window.client = null;
+
+        // Log function
+        window.log = function(message, type = 'info') {
+            const logEl = document.getElementById('log');
+            const entry = document.createElement('div');
+            entry.className = `log-entry ${type}`;
+            const timestamp = new Date().toLocaleTimeString();
+            entry.textContent = `[${timestamp}] ${message}`;
+            logEl.appendChild(entry);
+            logEl.scrollTop = logEl.scrollHeight;
+            console.log(`[${type}]`, message);
+        };
+
+        // Clear log
+        window.clearLog = function() {
+            document.getElementById('log').innerHTML = '';
+        };
+
+        // Update status
+        window.updateStatus = function(connected, clis = {}) {
+            const statusEl = document.getElementById('status');
+            if (connected) {
+                statusEl.className = 'status connected';
+                statusEl.textContent = '✅ Connected to local agent';
+                updateClisList(clis);
+            } else {
+                statusEl.className = 'status disconnected';
+                statusEl.textContent = '❌ Disconnected';
+            }
+        };
+
+        // Update CLIs list
+        window.updateClisList = function(clis) {
+            const listEl = document.getElementById('clisList');
+            listEl.innerHTML = '';
+            for (const [cli, available] of Object.entries(clis)) {
+                const item = document.createElement('div');
+                item.className = `cli-item ${available ? 'available' : 'unavailable'}`;
+                item.innerHTML = `
+                    <span class="status-icon">${available ? '✅' : '❌'}</span>
+                    <span>${cli}</span>
+                `;
+                listEl.appendChild(item);
+            }
+        };
+
+        // Connect to agent
+        window.connectToAgent = async function() {
+            const url = document.getElementById('tunnelUrl').value;
+            if (!url) {
+                window.log('Please enter tunnel URL', 'error');
+                return;
+            }
+
+            window.log('Connecting to ' + url, 'info');
+            window.updateStatus(false);
+
+            try {
+                window.client = new LocalAgentClient(url);
+
+                window.client.on('message', (data) => {
+                    if (data.type === 'init') {
+                        window.log('✅ Initialized with CLIs: ' + JSON.stringify(data.data.clis), 'success');
+                        window.updateStatus(true, data.data.clis);
+                    }
+                });
+
+                window.client.on('error', (err) => {
+                    window.log('❌ Error: ' + err.message, 'error');
+                });
+
+                window.client.on('disconnected', () => {
+                    window.log('❌ Disconnected from agent', 'warning');
+                    window.updateStatus(false);
+                });
+
+                await window.client.connect();
+                window.log('✅ WebSocket connected successfully', 'success');
+            } catch (err) {
+                window.log('❌ Connection failed: ' + err.message, 'error');
+                window.updateStatus(false);
+            }
+        };
+
+        // Run command
+        window.runCommand = async function(command, args = []) {
+            if (!window.client || !window.client.isConnected()) {
+                window.log('Not connected to agent', 'error');
+                return;
+            }
+
+            window.log(`Running: ${command} ${args.join(' ')}`, 'info');
+            try {
+                const result = await window.client.exec(command, args);
+                if (result.success) {
+                    window.log(`✅ Success (exit code: ${result.code})`, 'success');
+                    if (result.stdout) window.log('Output: ' + result.stdout.substring(0, 200), 'info');
+                } else {
+                    window.log(`❌ Failed (exit code: ${result.code})`, 'error');
+                    if (result.stderr) window.log('Error: ' + result.stderr.substring(0, 200), 'error');
+                }
+            } catch (err) {
+                window.log('❌ Error: ' + err.message, 'error');
+            }
+        };
+
+        // Run custom command
+        window.runCustomCommand = function() {
+            const cmd = document.getElementById('cmdInput').value;
+            const argsStr = document.getElementById('argsInput').value;
+            if (!cmd) {
+                window.log('Please enter a command', 'error');
+                return;
+            }
+            const args = argsStr ? argsStr.split(' ') : [];
+            window.runCommand(cmd, args);
+        };
+
+        // List files
+        window.listFiles = async function() {
+            if (!window.client || !window.client.isConnected()) {
+                window.log('Not connected to agent', 'error');
+                return;
+            }
+
+            const path = document.getElementById('filePath').value || '.';
+            window.log(`Listing files in: ${path}`, 'info');
+            try {
+                const result = await window.client.listFiles(path);
+                if (result.success) {
+                    window.log(`✅ Found ${result.files.length} items`, 'success');
+                    window.log('Files: ' + result.files.slice(0, 5).join(', ') + '...', 'info');
+                } else {
+                    window.log(`❌ Error: ${result.error}`, 'error');
+                }
+            } catch (err) {
+                window.log('❌ Error: ' + err.message, 'error');
+            }
+        };
+
+        // Read file
+        window.readFileTest = async function() {
+            if (!window.client || !window.client.isConnected()) {
+                window.log('Not connected to agent', 'error');
+                return;
+            }
+
+            const path = document.getElementById('filePath').value;
+            if (!path) {
+                window.log('Please enter file path', 'error');
+                return;
+            }
+
+            window.log(`Reading: ${path}`, 'info');
+            try {
+                const result = await window.client.readFile(path);
+                if (result.success) {
+                    window.log(`✅ File read (${result.content.length} bytes)`, 'success');
+                    window.log('Content preview: ' + result.content.substring(0, 100) + '...', 'info');
+                } else {
+                    window.log(`❌ Error: ${result.error}`, 'error');
+                }
+            } catch (err) {
+                window.log('❌ Error: ' + err.message, 'error');
+            }
+        };
+
+        // Get working directory
+        window.getWorkingDir = function() {
+            window.runCommand('pwd', []);
+        };
+
+        // Load saved tunnel URL
+        window.addEventListener('load', () => {
+            const saved = localStorage.getItem('localAgentUrl');
+            if (saved) {
+                document.getElementById('tunnelUrl').value = saved;
+            }
+        });
+
+        // Save tunnel URL on input
+        document.getElementById('tunnelUrl').addEventListener('change', (e) => {
+            localStorage.setItem('localAgentUrl', e.target.value);
+        });
+    </script>
+</body>
+</html>
