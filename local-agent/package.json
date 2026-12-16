@@ -1,0 +1,17 @@
+{
+  "name": "spidy-local-agent",
+  "version": "1.0.0",
+  "description": "Local agent server for Spidy AI Kit - connects CLI tools to browser dashboard",
+  "type": "module",
+  "main": "server.mjs",
+  "scripts": {
+    "start": "node server.mjs",
+    "dev": "PORT=3000 node server.mjs"
+  },
+  "dependencies": {
+    "ws": "^8.14.2"
+  },
+  "engines": {
+    "node": ">=16.0.0"
+  }
+}
