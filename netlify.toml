@@ -3,10 +3,20 @@
 [build]
   # Build output directory (the public folder with static assets)
   publish = "dashboard/public"
+  # Functions directory for serverless backend
+  functions = "netlify/functions"
+  # Command to build (if needed)
+  command = "echo 'Static site - no build needed'"
 
 # Configure environment variables
 [build.environment]
   REACT_APP_MODE = "remote"
+
+# API rewrites to Netlify Functions
+[[redirects]]
+  from = "/api/*"
+  to = "/.netlify/functions/api/:splat"
+  status = 200
 
 # Rewrite rules for single-page app
 [[redirects]]

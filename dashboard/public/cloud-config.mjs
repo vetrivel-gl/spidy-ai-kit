@@ -165,31 +165,35 @@ export async function initializeDataAPI() {
   window.__CLOUD_MODE__ = cloudMode;
 
   if (cloudMode) {
-    console.log('🌐 Cloud mode detected. Connecting to local agent...');
+    console.log('🌐 Cloud mode detected. Attempting to connect to local agent...');
 
-    // Dynamically import ws-client
-    const { default: AgentClient } = await import('./ws-client.mjs');
-
-    const agentUrl = getApiBaseUrl();
-    const agent = new AgentClient(agentUrl);
-
-    // Connect to agent
     try {
-      await agent.connect();
-      console.log('✅ Connected to local agent');
+      // Dynamically import ws-client
+      const { default: AgentClient } = await import('./ws-client.mjs');
+
+      const agentUrl = getApiBaseUrl();
+      const agent = new AgentClient(agentUrl);
+
+      // Connect to agent
+      try {
+        await agent.connect();
+        console.log('✅ Connected to local agent');
+
+        // Store for global access
+        window.__AGENT__ = agent;
+
+        // Return cloud API
+        return new CloudDataAPI(agent);
+      } catch (err) {
+        console.warn('⚠️  Could not connect to local agent, falling back to server API:', err.message);
+        // Fall back to local API
+        return new LocalDataAPI();
+      }
     } catch (err) {
-      console.error('❌ Failed to connect to agent:', err);
-      throw new Error(
-        'Could not connect to local agent. ' +
-        'Please ensure the local agent is running and the tunnel is configured correctly.'
-      );
+      console.warn('⚠️  Cloud mode setup failed, using server API instead:', err.message);
+      // Fall back to local API
+      return new LocalDataAPI();
     }
-
-    // Store for global access
-    window.__AGENT__ = agent;
-
-    // Return cloud API
-    return new CloudDataAPI(agent);
   } else {
     console.log('🖥️  Local mode detected. Using direct server API.');
 
