@@ -145,7 +145,6 @@ Bottom: Needs attention, Recently reviewed
 ## Related Features
 
 - **GitHub Multi-Account**: Switch accounts and see different PRs
-- **OAuth Support**: Auto-detect user from OAuth login
 - **Notifications**: Alert when new PRs assigned
 - **Custom Rules**: Filter PRs by org-specific labels
 

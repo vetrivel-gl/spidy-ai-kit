@@ -1115,7 +1115,8 @@ const FILE_WRITE = new Set([
 function reviewWriteRoots(ctx) {
   const roots = [os.tmpdir(), ctx.scratch];
   try {
-    const conf = JSON.parse(fs.readFileSync(path.join(os.homedir(), '.code-review-kit.json'), 'utf8'));
+    const userHome = ctx.env?.AI_KIT_USER_HOME || os.homedir();
+    const conf = JSON.parse(fs.readFileSync(path.join(userHome, '.code-review-kit.json'), 'utf8'));
     if (conf.reportsDir) roots.push(conf.reportsDir);
   } catch {
     /* no central reports folder */

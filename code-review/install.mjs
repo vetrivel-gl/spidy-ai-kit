@@ -269,9 +269,11 @@ function parseArgs(argv) {
  * the global git ignore file so it never shows up in `git status`. Re-run after updating the kit.
  */
 function installGlobal() {
-  // The AI kit installer (and its tests) move the user folder with these; the real home is never touched then.
-  const movedHome = !!process.env.AI_KIT_USER_HOME;
+  // The AI kit installer always passes these, also on a normal install: the user folder is moved (tests) only when it
+  // is not the OS home. The real home and git configuration are never touched then.
   const home = process.env.AI_KIT_USER_HOME || os.homedir();
+  const samePath = (p) => (process.platform === 'win32' ? path.resolve(p).toLowerCase() : path.resolve(p));
+  const movedHome = samePath(home) !== samePath(os.homedir());
   const dotHome = {
     '.claude': process.env.CLAUDE_HOME || path.join(home, '.claude'),
     '.cursor': process.env.CURSOR_HOME || path.join(home, '.cursor')

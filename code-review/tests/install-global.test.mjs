@@ -50,3 +50,45 @@ test('install --global writes only into the moved user folder (AI_KIT_USER_HOME,
     fs.rmSync(tmp, { recursive: true, force: true });
   }
 });
+
+test('install --global on a normal install (AI_KIT_USER_HOME is the OS home) uses the git ignore file git reads', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'crk-normal-'));
+  const home = path.join(tmp, 'home'); // stands in for the OS home
+  const custom = path.join(tmp, 'my-ignore');
+  const xdg = path.join(tmp, 'xdg');
+  const gitConfig = path.join(tmp, 'gitconfig');
+  fs.mkdirSync(home, { recursive: true });
+  const install = () => {
+    const r = spawnSync(process.execPath, [path.join(KIT, 'install.mjs'), '--global', '--tool', 'claude'], {
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        HOME: home,
+        USERPROFILE: home,
+        XDG_CONFIG_HOME: xdg,
+        GIT_CONFIG_GLOBAL: gitConfig,
+        AI_KIT_USER_HOME: home,
+        CLAUDE_HOME: path.join(home, '.claude'),
+        CURSOR_HOME: path.join(home, '.cursor')
+      }
+    });
+    assert.equal(r.status, 0, r.stderr || r.stdout);
+  };
+  try {
+    fs.writeFileSync(gitConfig, `[core]\n\texcludesFile = ${custom.split(path.sep).join('/')}\n`);
+    install();
+    assert.match(fs.readFileSync(custom, 'utf8'), /^reports\/review-reports\/$/m, 'core.excludesFile');
+    assert.ok(!fs.existsSync(path.join(xdg, 'git', 'ignore')));
+
+    fs.writeFileSync(gitConfig, '');
+    install();
+    assert.match(
+      fs.readFileSync(path.join(xdg, 'git', 'ignore'), 'utf8'),
+      /^reports\/review-reports\/$/m,
+      'XDG folder'
+    );
+    assert.ok(!fs.existsSync(path.join(home, '.config', 'git', 'ignore')));
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});

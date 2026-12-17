@@ -297,6 +297,24 @@ test('M6 the review agent cannot change the repo or GitHub; reports folder is fi
   assert.equal(bash('git checkout -b x'), 'none', 'the main session is not limited by M6');
 });
 
+test('M6 the central reports folder is read from the moved user folder (AI_KIT_USER_HOME)', () => {
+  const userHome = tmp();
+  const reports = path.join(path.dirname(ROOT), 'central-reports'); // outside the temp folder; never created
+  fs.writeFileSync(path.join(userHome, '.code-review-kit.json'), JSON.stringify({ reportsDir: reports }));
+  const write = (env) =>
+    evaluate(
+      {
+        tool_name: 'Write',
+        tool_input: { file_path: path.join(reports, 'a.md') },
+        cwd: ROOT,
+        agent_type: 'pr-reviewer'
+      },
+      env
+    ).decision;
+  assert.equal(write({ ...ENV, AI_KIT_USER_HOME: userHome }), 'none');
+  assert.equal(write({ ...ENV, AI_KIT_USER_HOME: tmp() }), 'deny', 'no settings file there');
+});
+
 test('R1 destructive commands ask; disposable folders and dry runs do not', () => {
   expectAll('ask', [
     'git push origin feat/x',

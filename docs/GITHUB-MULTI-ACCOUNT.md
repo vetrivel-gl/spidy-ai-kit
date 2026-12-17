@@ -161,5 +161,4 @@ Features:
 
 ## Related Documentation
 
-- [GitHub Integration](./github-setup.md)
 - [Connections/Integrations](./integrations.md)

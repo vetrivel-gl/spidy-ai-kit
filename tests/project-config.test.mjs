@@ -7,8 +7,7 @@ import { evaluate, loadConfig, stageHintFor } from '../hooks/guardrails.mjs';
 import { DEFAULT_PROJECT, isProjectRepo, loadProject } from '../scripts/lib/project.mjs';
 import { ruleFilesFor } from '../scripts/lib/repo.mjs';
 
-// The review scan (code-review/scripts/code-review-scan.mjs) has no project support yet: it exports nothing and runs
-// a scan when imported, so it is not imported here. Its test below stays skipped until the code-review kit adds it.
+// The review scan's own project support (code-review/scripts/review-project.mjs) is tested in code-review/tests/scan.test.mjs.
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aikit-project-'));
 const write = (name, data) => {
   const f = path.join(dir, name);
