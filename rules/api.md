@@ -1,4 +1,4 @@
-﻿# API test rules
+# API test rules
 
 Extends [core.md](core.md). Source: the repo's `AGENTS.md` (the repo file wins on a local detail). Read before changing specs, helpers, fixtures or the framework. `npm run check` (ESLint, `scripts/check-spec-rules.mjs`, Prettier, `tsc`) and `npm run test:unit` (framework tests) enforce the mechanical rules; the rest are on the author and reviewer. Rule ids (`A-n.m`) are cited by reviews.
 
@@ -13,7 +13,7 @@ Extends [core.md](core.md). Source: the repo's `AGENTS.md` (the repo file wins o
 | A-1.5  | Request bodies                    | `src/payloads/<module>/*.json`                                                  | Structure only, with `{{placeholders}}`; values come from helpers, `test-data.json` or `dataGenerator` at run time.                                   |
 | A-1.6  | Response contracts                | `src/schemas/<module>/*.schema.json`                                            | One per response shape; `additionalProperties: false` unless documented.                                                                              |
 | A-1.7  | Routes                            | `src/modules/<module>/endpoints.ts`                                             | Legacy and modern constants. Never a literal path in a spec.                                                                                          |
-| A-1.8  | Legacy â†’ modern map, write routes | `src/modules/<module>/routes.ts`                                                | Every modernised route (`mutating` required) and `writeRoutes` (every route that changes data). Startup fails if they disagree.                       |
+| A-1.8  | Legacy → modern map, write routes | `src/modules/<module>/routes.ts`                                                | Every modernised route (`mutating` required) and `writeRoutes` (every route that changes data). Startup fails if they disagree.                       |
 | A-1.9  | Known defects                     | `src/modules/<module>/known-defects.ts`                                         | One entry per defect/risk: id, kind, title, affected TC ids, **signature**, ticket. Never referenced from specs.                                      |
 | A-1.10 | Settings                          | `config/env.ts`                                                                 | The only reader of settings.                                                                                                                          |
 | A-1.11 | Console step log                  | `utils/logger.ts`                                                               | Specs never call it. The `_testLog` fixture prints the tree and the verdict (A-8).                                                                    |
@@ -77,9 +77,9 @@ Extends [core.md](core.md). Source: the repo's `AGENTS.md` (the repo file wins o
 
 ## A-8 Console step log
 
-- **A-8.1** Import `test` from `fixtures` so the auto fixture `_testLog` prints, per spec: `[INFO] Starting` â†’ `[STEP n] METHOD /path` â†’ `â”œâ”€ status ...` â†’ `â”œâ”€ [SUCCESS]` / `[ERROR]` â†’ `[PASSED|FAILED|SKIPPED <TC-ID>]`. The tree is how a run is read; Playwright's `âœ“` / `âœ˜` is not the verdict.
-- **A-8.2** A passing test prints `[PASSED <TC-ID>] All steps completed successfully âœ“` as the **last line of that test**. A `âœ“` without that line is a logger bug, not a pass. Flush the tree, then print the verdict (`[SUCCESS]` after `[PASSED]` is wrong).
-- **A-8.3** HTTP status is a fact (`logger.addDetail` in the HTTP client), not a check: `400` / `401` on a passing negative test is `â”œâ”€ status 400`, never `[ERROR]`. Only a failed `assert.*` prints `[ERROR]`.
+- **A-8.1** Import `test` from `fixtures` so the auto fixture `_testLog` prints, per spec: `[INFO] Starting` → `[STEP n] METHOD /path` → `├─ status ...` → `├─ [SUCCESS]` / `[ERROR]` → `[PASSED|FAILED|SKIPPED <TC-ID>]`. The tree is how a run is read; Playwright's `✓` / `✘` is not the verdict.
+- **A-8.2** A passing test prints `[PASSED <TC-ID>] All steps completed successfully ✓` as the **last line of that test**. A `✓` without that line is a logger bug, not a pass. Flush the tree, then print the verdict (`[SUCCESS]` after `[PASSED]` is wrong).
+- **A-8.3** HTTP status is a fact (`logger.addDetail` in the HTTP client), not a check: `400` / `401` on a passing negative test is `├─ status 400`, never `[ERROR]`. Only a failed `assert.*` prints `[ERROR]`.
 - **A-8.4** The tree is written unbuffered (`writeSync` on stdout in `utils/logger.ts`). Do not switch the logger back to `console.log` (buffered worker pipe; the list reporter's cursor-up overwrites `[PASSED]`). Covered by `framework-tests/logger.test.ts`.
 - **A-8.5** Specs and helpers never print their own PASSED/FAILED lines (no `logger.logPassed()` at the end of each TC, the UI-repo pattern). The fixture owns the verdict so it prints even when a test throws.
 

@@ -1,4 +1,4 @@
-﻿import assert from 'node:assert/strict';
+import assert from 'node:assert/strict';
 import path from 'node:path';
 import test from 'node:test';
 import { checkDrift, compareRules, normalizeLine } from '../scripts/check-rule-drift.mjs';

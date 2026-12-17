@@ -1,4 +1,4 @@
-﻿---
+---
 description: Connect Jira, Confluence and GitHub tokens on this machine. No model.
 ---
 

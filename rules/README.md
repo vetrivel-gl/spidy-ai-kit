@@ -1,4 +1,4 @@
-﻿# Test Automation Rules
+# Test Automation Rules
 
 The global standard for test automation repos. Commands (`/qa`, `/check`, `/verify-code`, `/pr-code-review`, ...) load these files at run time; nothing is copied into a repo.
 
@@ -12,8 +12,8 @@ The global standard for test automation repos. Commands (`/qa`, `/check`, `/veri
 
 1. **The nearest repo `AGENTS.md` wins** on a local detail. Read it first; these files fill the rest.
 2. Otherwise detect the repo kind from the files present:
-   - **UI**: `pages/` + `playwright.config.*` + `locators/` â†’ core + UI.
-   - **API**: `src/modules/` + `src/schemas/` + `framework-tests/` â†’ core + API.
+   - **UI**: `pages/` + `playwright.config.*` + `locators/` → core + UI.
+   - **API**: `src/modules/` + `src/schemas/` + `framework-tests/` → core + API.
    - Neither: core only. Do not apply UI rules to an API repo or API rules to a UI repo.
 3. Reviews take the kind from the code-review scan (`meta.primaryKind`) and the default overlay, which cites these ids.
 

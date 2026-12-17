@@ -1,4 +1,4 @@
-﻿import assert from 'node:assert/strict';
+import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
@@ -136,7 +136,7 @@ test('server: key, cookie, host, origin and header checks', async () => {
     assert.equal((await request(port, { path: '/api/overview', headers: { ...auth, Host: 'evil.example' } })).status, 403, 'DNS rebinding host');
     assert.equal((await request(port, { path: '/api/overview', headers: { ...auth, Origin: 'http://evil.example' } })).status, 403);
     const ov = JSON.parse((await request(port, { path: '/api/overview', headers: auth })).body);
-    assert.equal(ov.project.name, 'example-org');
+    assert.equal(ov.project.name, 'Default');
     assert.equal(ov.reviews.length, 2);
     assert.equal(ov.history.length, 1, 'bad lines skipped');
     const pdf = await request(port, { path: '/files/kc-app-testing/pr-7/run-2/pr-7-run-2-rereview.pdf', headers: auth });
@@ -178,8 +178,8 @@ test('connections: env file keeps other lines, removes with null, hides tokens',
   assert.match(text, /^GITHUB_TOKEN=github_pat_abc_1234$/m);
   updateEnvFile(IP.envFile, { JIRA_EMAIL: 'me@kc.com' });
   const st = serviceStatus(IP);
-  assert.equal(st.github.token, 'â€¦1234');
-  assert.equal(st.jira.token, 'â€¦9876');
+  assert.equal(st.github.token, '…1234');
+  assert.equal(st.jira.token, '…9876');
   assert.equal(st.confluence.sharedToken, true, 'Cloud Confluence reuses the Jira token');
   assert.ok(!JSON.stringify(st).includes('ATATT-secret'), 'no token in the status');
   if (process.platform !== 'win32') assert.equal(fs.statSync(IP.envFile).mode & 0o777, 0o600);
@@ -408,20 +408,20 @@ test('secrets: private files cannot be attached or uploaded; saved tokens are hi
   assert.ok(!b.entries.some((e) => e.name === '.ai-kit'), 'token folder hidden in the browser');
 });
 
-test('projects: add, list, activate; the built-in example-org is always there', () => {
+test('projects: add, list, activate; the built-in default is always there', () => {
   assert.match(cleanProfile({}).error, /name/);
   assert.match(cleanProfile({ name: 'Acme', productionHosts: 'bad host!' }).error, /hosts/);
   const s = saveProfile({ name: 'Acme Corp', repoMatch: { prefixes: 'acme-', keywords: 'acme' }, rules: { core: 'acme-core.md' }, productionHosts: 'https://acme.com/x', root: R3 }, R3ENV);
   assert.equal(s.slug, 'acme-corp');
   assert.deepEqual(s.profile.productionHosts, ['acme.com']);
   const l = listProjects(R3ENV);
-  assert.deepEqual(l.profiles.map((p) => p.slug).sort(), ['acme-corp', 'example-org']);
+  assert.deepEqual(l.profiles.map((p) => p.slug).sort(), ['acme-corp', 'default']);
   const a = activateProfile('acme-corp', R3ENV);
   assert.equal(a.folders.root, path.resolve(R3));
   assert.equal(JSON.parse(fs.readFileSync(R3ENV.AI_KIT_PROJECT_CONFIG, 'utf8')).name, 'Acme Corp');
   assert.ok(!('folders' in JSON.parse(fs.readFileSync(R3ENV.AI_KIT_PROJECT_CONFIG, 'utf8'))));
-  activateProfile('example-org', R3ENV);
-  assert.equal(listProjects(R3ENV).active.name, 'example-org');
+  activateProfile('default', R3ENV);
+  assert.equal(listProjects(R3ENV).active.name, 'Default');
   assert.ok(activateProfile('nope', R3ENV).error);
 });
 
@@ -573,7 +573,18 @@ test('round 4: scan-only run shows the scan; usage is recorded; same task twice 
 test('round 4: repos say whether they belong to the project', () => {
   const root = path.join(tmp, 'r4repos');
   for (const n of ['kc-web', 'other-tool']) fs.mkdirSync(path.join(root, n, '.git'), { recursive: true });
-  const list = listRepos(root);
+  // The built-in project matches no repo, so give it a name prefix the way a user's project file would.
+  const cfg = path.join(tmp, 'r4-project.json');
+  fs.writeFileSync(cfg, JSON.stringify({ repoMatch: { prefixes: ['kc-'] } }));
+  const before = process.env.AI_KIT_PROJECT_CONFIG;
+  process.env.AI_KIT_PROJECT_CONFIG = cfg;
+  let list;
+  try {
+    list = listRepos(root);
+  } finally {
+    if (before === undefined) delete process.env.AI_KIT_PROJECT_CONFIG;
+    else process.env.AI_KIT_PROJECT_CONFIG = before;
+  }
   assert.equal(list.find((r) => r.name === 'kc-web').project, true);
   assert.equal(list.find((r) => r.name === 'other-tool').project, false);
 });
@@ -613,15 +624,15 @@ import { accessReason, parseGhStatus, setGithubPreference } from '../dashboard/g
 
 test('round 6: gh accounts are read from gh auth status; GitHub refusals say what to do', () => {
   const text = `github.com
-  âœ” Logged in to github.com account test-user-1 (keyring)
+  ✔ Logged in to github.com account test-user-1 (keyring)
   - Active account: true
   - Git operations protocol: https
-  âœ” Logged in to github.com account test-user-2 (keyring)
+  ✔ Logged in to github.com account test-user-2 (keyring)
   - Active account: false
-  âœ” Logged in to github.com account test-account-3 (keyring)
+  ✔ Logged in to github.com account test-account-3 (keyring)
   - Active account: false`;
   assert.deepEqual(parseGhStatus(text).map((a) => `${a.user}:${a.active}`), ['test-user-1:true', 'test-user-2:false', 'test-account-3:false']);
-  assert.equal(parseGhStatus('  âœ“ Logged in to github.com as old-user (oauth_token)')[0].active, true, 'older gh: the only account is active');
+  assert.equal(parseGhStatus('  ✓ Logged in to github.com as old-user (oauth_token)')[0].active, true, 'older gh: the only account is active');
   assert.match(accessReason(404), /Resource owner = the organisation/);
   assert.match(accessReason(403, 'Resource protected by organization SAML enforcement.'), /SSO/);
   assert.match(accessReason(403, 'The fine-grained personal access token has not been approved'), /not approved/);
@@ -736,7 +747,7 @@ test('review focus and quick depth reach the prompt; reviews use the pr-reviewer
 });
 
 test('reply options come only from what Claude offered', () => {
-  assert.deepEqual(replyOptions('Reply with one of:\n- yes all          â†’ apply every proposal\n- reject 2         â†’ never again\n- no               â†’ change nothing'), ['yes all', 'reject 2', 'no']);
+  assert.deepEqual(replyOptions('Reply with one of:\n- yes all          → apply every proposal\n- reject 2         → never again\n- no               → change nothing'), ['yes all', 'reject 2', 'no']);
   assert.deepEqual(replyOptions('Here is the review. Score 91.'), []);
 });
 
@@ -772,7 +783,7 @@ import zlib from 'node:zlib';
 test('rules: tables with or without an id column, bullets; local rules add / edit / remove / export', () => {
   const md = '# T\n\n## Checklist\n\n| Id | Gate | Check | Flag when |\n|----|------|-------|-----------|\n| FE-1 | Mandatory | No secrets | Token in the bundle |\n\n## Laws\n\n| Law | Rule | Severity |\n|---|---|---|\n| Genuine | Can fail | High |\n\n- **U-1.1** Pages model screens.\n';
   const rows = parseRules(md);
-  assert.deepEqual(rows.map((r) => r.id), ['FE-1', 'LawsÂ·1', 'U-1.1']);
+  assert.deepEqual(rows.map((r) => r.id), ['FE-1', 'Laws·1', 'U-1.1']);
   assert.equal(rows[1].check, 'Genuine');
   assert.equal(rows[1].flag, 'Can fail');
   const env = { ...process.env, AI_KIT_HOME: path.join(tmp, 'r9-home'), CODE_REVIEW_LOCAL_RULES: '' };
@@ -934,7 +945,7 @@ test('progress: Excel and CSV import with a guessed mapping, merge keeps comment
 });
 
 test('queue: repeat moves the due date, workflows only kit scripts, due ones are found', () => {
-  assert.equal(nextDue('2026-12-11T09:00:00Z', 'weekdays', Date.parse('2026-12-11T10:00:00Z')).slice(0, 10), '2026-12-14', 'Friday â†’ Monday');
+  assert.equal(nextDue('2026-12-11T09:00:00Z', 'weekdays', Date.parse('2026-12-11T10:00:00Z')).slice(0, 10), '2026-12-14', 'Friday → Monday');
   assert.equal(nextDue('2026-12-10T09:00:00Z', 'none'), null);
   const env = { ...process.env, AI_KIT_HOME: path.join(tmp, 'r9-queue') };
   assert.match(saveQueueItem({ title: 'x', kind: 'workflow', due: '2026-12-01T09:00:00Z', workflow: { action: 'ai-review' } }, { allowedActions: ['doctor'] }, env).error, /listed workflows/);
@@ -1242,7 +1253,7 @@ test('gh accounts: test one account, test a token, add another account (token ch
   assert.match((await ghAddAccount(`ghp_${'a'.repeat(36)}`, async () => ({ ok: false, status: 401, json: async () => ({}), headers: { get: () => null } }))).error, /not accepted/, 'a broken token never reaches gh');
 });
 
-test('folders: load more local folders, list their repos with GitHub info, hide (âˆ’) a local-only repo', async () => {
+test('folders: load more local folders, list their repos with GitHub info, hide (−) a local-only repo', async () => {
   const { allRepos, folderList } = await import('../dashboard/server.mjs');
   const { spawnSync } = await import('node:child_process');
   const base = fs.mkdtempSync(path.join(os.tmpdir(), 'aikit-folders-'));

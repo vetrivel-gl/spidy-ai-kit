@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env node
+#!/usr/bin/env node
 /**
  * Read-only slash-command list. No model, no repo changes.
  *
@@ -31,24 +31,24 @@ Code review kit:
 Setup:
   /doctor               Check machine + repo readiness (Node, install, gh, env names, drift)
   /dashboard            Open the kit dashboard in the browser (reviews, trends, tests, health)
-  /setup integrations   Jira / Confluence / GitHub tokens (~/.ai-kit/) â€” node <ai-kit>/scripts/setup-integrations.mjs
+  /setup integrations   Jira / Confluence / GitHub tokens (~/.ai-kit/) — node <ai-kit>/scripts/setup-integrations.mjs
 
 Fixes / undo:
   /update-context     Add a lasting repo rule
 
-Type /help <command> for details Â· /help flow for the chain.`;
+Type /help <command> for details · /help flow for the chain.`;
 
 const LIST = `Daily (agent mode):
   /qa       Triage, fix, re-run, new tests from a ticket (see QA below)
-  /check    Gate â†’ review scan â†’ test impact (script, no model)
-  /ship     Commit â†’ push â†’ PR (script, never merges) Â· /ship comments reads PR review comments
-  /help     This list (Claude Code: /kit-help â€” its built-in /help takes the name)
+  /check    Gate → review scan → test impact (script, no model)
+  /ship     Commit → push → PR (script, never merges) · /ship comments reads PR review comments
+  /help     This list (Claude Code: /kit-help — its built-in /help takes the name)
   Plain words work too: "only API tests for KEY-123", "raise the PR".
   "check my changes", "ship it", "run affected tests" are answered by the hook with no model turn.
 
 QA:
   /qa <KEY> [e2e|ui|api|regression|cd|all]
-  /qa affected Â· /qa cd Â· /qa report   (scripts, no model)
+  /qa affected · /qa cd · /qa report   (scripts, no model)
   /qa triage [report]   Group + rank failed tests (script)   "triage the failures"
   /qa fix group <n>     Fix failing tests, test-side only (agent)
   /qa impact            Which specs use the changed files (script)
@@ -57,11 +57,11 @@ QA:
   /qa history           Pass-rate trend, flaky candidates, recurring failures (script)
   /qa locators          Fragile locators across the suite, ranked by impact (script)
   /qa coverage [csv]    Which test cases are automated (script)
-  /qa <KEY> ui from-recording   Recording â†’ page objects + spec
+  /qa <KEY> ui from-recording   Recording → page objects + spec
 
 Code review:
-  /verify-code Â· /verify-functional   author checks before push
-  /pr-code-review Â· /re-review Â· /review-report Â· /address-review   reviewer flow
+  /verify-code · /verify-functional   author checks before push
+  /pr-code-review · /re-review · /review-report · /address-review   reviewer flow
   /review-help          review kit commands and report folders
 
 Setup:
@@ -70,21 +70,21 @@ Setup:
 Leads:
   /update-context     Add a lasting repo rule
 
-Advanced: /help advanced â€” the step commands the agents use
-Type /help <command> for details Â· /help flow for the chain.`;
+Advanced: /help advanced — the step commands the agents use
+Type /help <command> for details · /help flow for the chain.`;
 
 const FLOW = `Agent mode:
-  /qa <KEY> â†’ /check â†’ /verify-code â†’ /ship        (then /qa report yes)
+  /qa <KEY> → /check → /verify-code → /ship        (then /qa report yes)
 
 Review flow:
-  author: /verify-code â†’ fix â†’ /ship
-  reviewer: /pr-code-review â†’ /re-review â†’ /review-report
+  author: /verify-code → fix → /ship
+  reviewer: /pr-code-review → /re-review → /review-report
   author: /address-review (fix only after a yes)
 
 Next-step chain (step commands):
   /generate-ui-tests | /generate-api-tests | /generate-regression
-  /check â†’ /verify-code â†’ /ship
-  /check fail â†’ /check address â†’ /check yes
+  /check → /verify-code → /ship
+  /check fail → /check address → /check yes
 Skip a test layer when this repo has no runner for it.`;
 
 function commandFile(topic) {

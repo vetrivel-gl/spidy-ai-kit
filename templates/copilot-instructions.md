@@ -1,4 +1,4 @@
-﻿# Copilot instructions â€” example-org test automation
+# Copilot instructions — example-org test automation
 
 > The example-org AI kit is installed globally (`node install.mjs` in the ai-kit repo). Copilot has no global prompt folder, so these prompts and agents were written into this repo by `node install.mjs --copilot <repo>`.
 

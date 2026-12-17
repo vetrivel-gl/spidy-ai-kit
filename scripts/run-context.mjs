@@ -1,11 +1,11 @@
-﻿#!/usr/bin/env node
+#!/usr/bin/env node
 /**
  * Context pack: the ONE script every test automation command runs FIRST. It replaces the many exploratory file reads a
  * model would otherwise make. Read-only on the target repo, no network, no env VALUES printed (names only).
  *
  *   node scripts/run-context.mjs [--repo <path>] [--json] [--no-cache] [--base <ref>] [--max-bytes 3000]
  *
- * Exit: 0 ok Â· 2 usage / path error. Cached per git HEAD + working-tree hash under <AI_KIT_HOME|~/.ai-kit>/cache.
+ * Exit: 0 ok · 2 usage / path error. Cached per git HEAD + working-tree hash under <AI_KIT_HOME|~/.ai-kit>/cache.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -164,7 +164,7 @@ export function buildContext(
       fallback: rf.fallback,
       note: rulesDir
         ? 'repo AGENTS.md wins on a local detail; read these for the rest'
-        : 'global rules not found â€” run: node install.mjs'
+        : 'global rules not found — run: node install.mjs'
     },
     runner: runnerInfo(root, pkg),
     baseUrl: hostInfo
@@ -197,23 +197,23 @@ const list = (items, more, n) =>
 
 export function renderMarkdown(ctx, maxBytes = 3000) {
   const build = (n) => {
-    const out = ['# Context pack', `repo: ${ctx.root}`, `kind: ${ctx.kind} â€” ${ctx.evidence.join(', ')}`];
+    const out = ['# Context pack', `repo: ${ctx.root}`, `kind: ${ctx.kind} — ${ctx.evidence.join(', ')}`];
     if (ctx.git) {
       const c = ctx.git.counts;
       out.push(
-        `git: ${ctx.git.branch || '?'} Â· base ${ctx.git.base || '?'} Â· changed ${c.total} (staged ${c.staged}, unstaged ${c.unstaged}, new ${c.untracked}, committed ${c.committed})`
+        `git: ${ctx.git.branch || '?'} · base ${ctx.git.base || '?'} · changed ${c.total} (staged ${c.staged}, unstaged ${c.unstaged}, new ${c.untracked}, committed ${c.committed})`
       );
     } else out.push('git: not a git repo (no changed-file list)');
     out.push(
-      `AGENTS.md: ${ctx.agentsMd || 'none â€” global rules apply'}${ctx.agentsMd ? ' (wins on local detail)' : ''}`
+      `AGENTS.md: ${ctx.agentsMd || 'none — global rules apply'}${ctx.agentsMd ? ' (wins on local detail)' : ''}`
     );
     out.push(
-      `rules (${ctx.rules.source || 'missing'}): ${ctx.rules.files.length ? ctx.rules.files.join(' Â· ') : 'NOT FOUND â€” run node install.mjs'}`
+      `rules (${ctx.rules.source || 'missing'}): ${ctx.rules.files.length ? ctx.rules.files.join(' · ') : 'NOT FOUND — run node install.mjs'}`
     );
     if (ctx.rules.fallback) out.push(`generic fallback: ${ctx.rules.fallback}`);
     out.push(
       `runner: ${ctx.runner.name}${ctx.runner.configs.length ? ` (${ctx.runner.configs.join(', ')})` : ''}` +
-        `${ctx.baseUrl ? ` Â· baseURL host: ${ctx.baseUrl.host} [${ctx.baseUrl.class}${ctx.baseUrl.class === 'prod' ? ' â€” BLOCK: never run against production' : ''}]` : ' Â· baseURL: not found'}`
+        `${ctx.baseUrl ? ` · baseURL host: ${ctx.baseUrl.host} [${ctx.baseUrl.class}${ctx.baseUrl.class === 'prod' ? ' — BLOCK: never run against production' : ''}]` : ' · baseURL: not found'}`
     );
     const sn = Object.keys(ctx.scripts);
     if (sn.length) out.push(`scripts: ${sn.join(', ')}`);
@@ -229,7 +229,7 @@ export function renderMarkdown(ctx, maxBytes = 3000) {
     const e = ctx.env;
     if (e.exampleFile)
       out.push(
-        `env: ${e.declared} declared${e.localFile ? '' : ' Â· no .env'}${e.missingInEnv.items.length ? ` Â· missing in .env: ${list(e.missingInEnv.items, e.missingInEnv.more, 8)}` : ''}${e.emptyInEnv.items.length ? ` Â· empty: ${list(e.emptyInEnv.items, e.emptyInEnv.more, 8)}` : ''}`
+        `env: ${e.declared} declared${e.localFile ? '' : ' · no .env'}${e.missingInEnv.items.length ? ` · missing in .env: ${list(e.missingInEnv.items, e.missingInEnv.more, 8)}` : ''}${e.emptyInEnv.items.length ? ` · empty: ${list(e.emptyInEnv.items, e.emptyInEnv.more, 8)}` : ''}`
       );
     if (ctx.git?.changed.items.length)
       out.push(`changed: ${list(ctx.git.changed.items, ctx.git.changed.more, Math.max(4, n + 4))}`);
@@ -240,7 +240,7 @@ export function renderMarkdown(ctx, maxBytes = 3000) {
     const md = build(n);
     if (md.length <= maxBytes) return md;
   }
-  return `${build(0).slice(0, maxBytes - 1)}â€¦`;
+  return `${build(0).slice(0, maxBytes - 1)}…`;
 }
 
 function main() {

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Read-only repo inspection helpers for the hybrid scripts (run-context, check-rules, run-doctor, ...).
  * Zero dependencies. Never reads env VALUES for display, never writes to the target repo, never uses the network.
  */
@@ -12,7 +12,7 @@ import { hostOf } from './redact.mjs';
 import { loadProject } from './project.mjs';
 
 const LIB_DIR = path.dirname(fileURLToPath(import.meta.url));
-/** The kit checkout this script lives in (scripts/lib â†’ kit root). */
+/** The kit checkout this script lives in (scripts/lib → kit root). */
 export const KIT_ROOT = path.resolve(LIB_DIR, '..', '..');
 
 export const norm = (p) => String(p).replace(/\\/g, '/');

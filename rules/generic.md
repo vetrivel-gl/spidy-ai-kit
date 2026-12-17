@@ -1,4 +1,4 @@
-﻿# Generic test repo rules
+# Generic test repo rules
 
 Used only when the repo has no `AGENTS.md` and is neither a UI nor API layout. Read `core.md` too; these are the minimum, and the repo's own conventions win.
 

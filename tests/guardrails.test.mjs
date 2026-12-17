@@ -1,4 +1,4 @@
-﻿import assert from 'node:assert/strict';
+import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -20,10 +20,20 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const HOOK = path.join(ROOT, 'hooks', 'guardrails.mjs');
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'aikit-guard-'));
 const LOG_DIR = tmp();
+// The built-in host lists are empty, so the tests bring their own project file (never the machine's own).
+const PROJECT_FILE = path.join(LOG_DIR, 'project.json');
+fs.writeFileSync(
+  PROJECT_FILE,
+  JSON.stringify({
+    productionHosts: ['example-org.net', 'example-org.com'],
+    nonProductionHosts: ['stage.example-org.net', 'stageapi.example-org.net']
+  })
+);
 const ENV = {
   ...process.env,
   AI_KIT_GUARDRAILS_LOG: path.join(LOG_DIR, 'audit.jsonl'),
   AI_KIT_GUARDRAILS_CONFIG: path.join(LOG_DIR, 'none.json'),
+  AI_KIT_PROJECT_CONFIG: PROJECT_FILE,
   BASE_URL: '',
   KC_PROD_HOSTS: '',
   KC_NONPROD_HOSTS: ''
@@ -487,7 +497,7 @@ test.after(() => {
   fs.rmSync(CWD, { recursive: true, force: true });
 });
 
-test('T1â€“T3 token rules: whole reads of huge, generated or raw review files and the whole PR diff are denied; parts are fine', () => {
+test('T1–T3 token rules: whole reads of huge, generated or raw review files and the whole PR diff are denied; parts are fine', () => {
   const dir = tmp();
   fs.writeFileSync(path.join(dir, 'big.spec.ts'), 'const x = 1; // filler line for size\n'.repeat(2000));
   fs.writeFileSync(path.join(dir, 'small.ts'), 'export const a = 1;\n');
@@ -561,4 +571,3 @@ test('T1â€“T3 token rules: whole reads of huge, generated or raw review fil
   );
   fs.rmSync(dir, { recursive: true, force: true });
 });
-
