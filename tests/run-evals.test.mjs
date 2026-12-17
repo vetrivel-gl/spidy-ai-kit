@@ -49,8 +49,9 @@ test('missed defect, off-diff line, missing quote and wrong score fail', () => {
     'Critical/High quote the code',
     'Merge recommendation',
     'Score matches the formula'
-  ])
+  ]) {
     assert.ok(failed.includes(n), n);
+  }
   assert.equal(r.pass, false);
 });
 

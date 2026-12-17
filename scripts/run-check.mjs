@@ -110,10 +110,11 @@ export function planPaths(text) {
  */
 export function scopeCheck(changed, plan, testScopeOnly) {
   const product = changed.filter((f) => !NOT_PRODUCT.test(f.replace(/\\/g, '/')));
-  if (testScopeOnly)
+  if (testScopeOnly) {
     return product.length
       ? { ok: false, files: product, why: 'test-only task changed product code' }
       : { ok: true, files: [] };
+  }
   if (!plan) return null;
   const inPlan = (f) => plan.some((p) => f === p || f.endsWith(`/${p}`) || p.endsWith(`/${f}`));
   const outside = product.filter((f) => !inPlan(f));
@@ -161,9 +162,10 @@ export function readImpact(result, cwd = process.cwd()) {
 
 function main() {
   const notice = updateNotice();
-  if (notice)
+  if (notice) {
     console.log(`${notice}
 `);
+  }
   const opts = parseArgs(process.argv);
   if (opts.help) {
     console.log('run-check.mjs [--apply] [--base <branch>] [--waive-gate]');
@@ -212,10 +214,11 @@ function main() {
     `| Review | ${review ? `scan score ${review.score ?? 'n/a'} / 100 (target ${review.target}) · Critical ${review.counts.Critical} · High ${review.counts.High}${review.merge ? ` · ${review.merge}` : ''} — unconfirmed hits; /pr-code-review confirms` : 'see above'} |`
   );
   if (impact) console.log(`| Test impact | ${impact} |`);
-  if (scope)
+  if (scope) {
     console.log(
       `| Scope | ${scope.ok ? 'ok — only planned files changed' : `warning: ${scope.files.length} file(s) ${scope.why}: ${scope.files.slice(0, 5).join(', ')}${scope.files.length > 5 ? ' …' : ''}`} |`
     );
+  }
   console.log('');
   console.log('_Source: terminal scripts (exit codes, not AI judgment)._');
   console.log('Next: /pr-code-review for the confirmed review (or /ship)');

@@ -66,9 +66,11 @@ export function readConfig(raw) {
 
 export function envNames(texts) {
   const names = new Set();
-  for (const t of texts)
-    for (const m of String(t).matchAll(/process\.env\.([A-Z][A-Z0-9_]+)|process\.env\[['"]([A-Z][A-Z0-9_]+)['"]\]/g))
+  for (const t of texts) {
+    for (const m of String(t).matchAll(/process\.env\.([A-Z][A-Z0-9_]+)|process\.env\[['"]([A-Z][A-Z0-9_]+)['"]\]/g)) {
       names.add(m[1] || m[2]);
+    }
+  }
   for (const n of ['CI', 'NODE_ENV', 'DEBUG', 'PWDEBUG', 'HOME', 'PATH', 'USER', 'PORT']) names.delete(n);
   return [...names].sort();
 }
@@ -164,15 +166,18 @@ export async function preflight({ root = process.cwd(), dir = null, url = null }
   }
   const envSel = url ? null : envSelection(root, null);
   const envGuard = envSel ? prodCheck(targets, null, envSel) : null;
-  if (envGuard && !prod.length)
+  if (envGuard && !prod.length) {
     add(
       'Test environment',
       envGuard.ok ? OK : FAIL,
       envGuard.ok ? `${envGuard.note} — the suite picks its site from this` : envGuard.why
     );
-  else if (!url && targets.unresolved.length) add('Base URL', FAIL, `cannot verify: ${targets.unresolved.join('; ')}`);
-  if (!envGuard && !url && !targets.unresolved.length && !all.length && !targets.found)
+  } else if (!url && targets.unresolved.length) {
+    add('Base URL', FAIL, `cannot verify: ${targets.unresolved.join('; ')}`);
+  }
+  if (!envGuard && !url && !targets.unresolved.length && !all.length && !targets.found) {
     add('Base URL', WARN, 'no baseURL in the config — tests must use full URLs; pass one: /qa preflight <test-url>');
+  }
 
   const extra = [cfg.globalSetup, cfg.globalTeardown]
     .filter(Boolean)
@@ -180,7 +185,7 @@ export async function preflight({ root = process.cwd(), dir = null, url = null }
   const names = envNames([cfgText, ...extra, ...specs.slice(0, 200).map(read)]);
   const fromFile = dotenvNames(suite);
   const missing = names.filter((n) => !process.env[n] && !fromFile.has(n));
-  if (names.length)
+  if (names.length) {
     add(
       'Env variables',
       missing.length ? WARN : OK,
@@ -188,6 +193,7 @@ export async function preflight({ root = process.cwd(), dir = null, url = null }
         ? `not set here: ${missing.slice(0, 12).join(', ')}${missing.length > 12 ? ' …' : ''} (may be set by CI or a loader)`
         : `${names.length} referenced, all set`
     );
+  }
 
   if (cfg.storageState) {
     const f = path.resolve(suite, cfg.storageState);

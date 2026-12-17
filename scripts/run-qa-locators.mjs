@@ -70,10 +70,11 @@ export function formatLocators(rows, scanned) {
     ''
   );
   lines.push('| File | Fragile | Used by specs | Modules | Example |', '|---|---|---|---|---|');
-  for (const r of rows.slice(0, 20))
+  for (const r of rows.slice(0, 20)) {
     lines.push(
       `| ${r.file} | ${r.hits.length} | ${r.specs} | ${r.modules.join(', ') || '—'} | :${r.hits[0].line} ${r.hits[0].reason} — \`${r.hits[0].text.replace(/\|/g, '/').replace(/`/g, "'")}\` |`
     );
+  }
   if (rows.length > 20) lines.push('', `${rows.length - 20} more file(s) in .cursor/last-run/qa-locators.json.`);
   lines.push(
     '',

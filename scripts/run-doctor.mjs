@@ -82,29 +82,32 @@ export function guardrailsCheck(env = process.env) {
   const settings = readJson(path.join(claudeHome, 'settings.json'));
   const entries = Array.isArray(settings?.hooks?.PreToolUse) ? settings.hooks.PreToolUse : [];
   const on = entries.some((e) => JSON.stringify(e).includes('hooks/guardrails.mjs'));
-  if (!on)
+  if (!on) {
     return row(
       'Guardrails',
       'WARN',
       'guardrail hook is not in Claude Code settings',
       'Run: node install.mjs --update (from the ai-kit folder)'
     );
-  if (!exists(path.join(home, 'hooks', 'guardrails.mjs')))
+  }
+  if (!exists(path.join(home, 'hooks', 'guardrails.mjs'))) {
     return row(
       'Guardrails',
       'FAIL',
       'hook is configured but hooks/guardrails.mjs is missing',
       'Run: node install.mjs --update'
     );
+  }
   const user = readJson(env.AI_KIT_GUARDRAILS_CONFIG || path.join(home, 'guardrails.json'));
   const off = MANDATORY_GUARDS.filter((r) => user?.rules?.[r] === 'off');
-  if (off.length)
+  if (off.length) {
     return row(
       'Guardrails',
       'WARN',
       `mandatory rule(s) switched off: ${off.join(', ')}`,
       `Remove them from ${norm(path.join(home, 'guardrails.json'))}`
     );
+  }
   return row('Guardrails', 'PASS', 'on (Claude Code)');
 }
 
@@ -117,13 +120,14 @@ export function tokenMeterCheck(env = process.env) {
   const on = ['UserPromptSubmit', 'Stop'].every((ev) =>
     JSON.stringify(hooks[ev] || []).includes('hooks/token-meter.mjs')
   );
-  if (!on)
+  if (!on) {
     return row(
       'Token meter',
       'WARN',
       'token meter is not in Claude Code settings',
       'Run: node install.mjs --update (from the ai-kit folder)'
     );
+  }
   let turns = 0;
   try {
     turns = fs
@@ -143,10 +147,12 @@ export function tokenMeterCheck(env = process.env) {
 
 function ghCheck() {
   const r = spawnSync('gh', ['auth', 'status'], { encoding: 'utf8', timeout: 8000, windowsHide: true });
-  if (r.error && r.error.code === 'ENOENT')
+  if (r.error && r.error.code === 'ENOENT') {
     return row('GitHub CLI', 'WARN', 'gh is not installed', 'Install GitHub CLI (needed for /ship PRs and PR reviews)');
-  if (r.error)
+  }
+  if (r.error) {
     return row('GitHub CLI', 'WARN', `gh did not answer (${r.error.code || 'error'})`, 'Run: gh auth status');
+  }
   if (r.status !== 0) return row('GitHub CLI', 'WARN', 'gh is not logged in', 'Run: gh auth login');
   return row('GitHub CLI', 'PASS', 'logged in');
 }
@@ -238,9 +244,9 @@ export function runDoctor({ repo = process.cwd(), env = process.env } = {}) {
 
   const drift = checkDrift({ repo: given, env });
   if (drift.error) rows.push(row('Rule drift', 'WARN', drift.error, 'Run: node install.mjs'));
-  else if (drift.notes?.length && !drift.findings.length)
+  else if (drift.notes?.length && !drift.findings.length) {
     rows.push(row('Rule drift', 'PASS', 'no repo AGENTS.md: global rules apply'));
-  else if (drift.findings.some((f) => f.severity === 'fail')) {
+  } else if (drift.findings.some((f) => f.severity === 'fail')) {
     const n = drift.findings.filter((f) => f.severity === 'fail').length;
     rows.push(
       row(

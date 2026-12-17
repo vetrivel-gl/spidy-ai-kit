@@ -41,9 +41,11 @@ export function secretValues(envFile, env = process.env) {
   } catch {
     saved = {};
   }
-  for (const src of [saved, env])
-    for (const [k, v] of Object.entries(src || {}))
+  for (const src of [saved, env]) {
+    for (const [k, v] of Object.entries(src || {})) {
       if (SECRET_KEY.test(k) && typeof v === 'string' && v.length >= 8) vals.add(v);
+    }
+  }
   return [...vals].sort((a, b) => b.length - a.length);
 }
 
@@ -84,8 +86,9 @@ function cleanName(name) {
 /** Save one uploaded file (base64) in its own folder. Returns { id, name, size }. */
 export function saveUpload({ name, data }, env = process.env) {
   const n = cleanName(name);
-  if (!UPLOAD_EXT.test(n))
+  if (!UPLOAD_EXT.test(n)) {
     return { error: `${n}: this file type is not accepted (text, code, CSV, JSON, PDF, images, Excel, Word)` };
+  }
   if (isSecretPath(n) || PRIVATE_NAME.test(n)) return { error: `${n} looks like a secret file and is not accepted` };
   let buf;
   try {
@@ -138,8 +141,9 @@ export function resolveAttachments(list, env = process.env) {
     } else if (a && typeof a.path === 'string') {
       p = path.resolve(a.path);
     } else return { error: 'bad attachment' };
-    if (isPrivateFile(p, env))
+    if (isPrivateFile(p, env)) {
       return { error: `${path.basename(p)} holds tokens or private settings and cannot be attached` };
+    }
     let st;
     try {
       st = fs.statSync(p);
@@ -231,8 +235,9 @@ export async function browse(p, { files = false } = {}) {
           (isSecretPath(`${full}/x`) ||
             isPrivateFile(full) ||
             /^\.(ssh|aws|gnupg|ai-kit|claude|cursor|azure|kube|docker)$/i.test(e.name))
-        )
+        ) {
           return null;
+        }
         const item = { name: e.name, path: full, dir: isD, mtime: st?.mtimeMs || 0 };
         if (!isD) {
           item.size = st?.size || 0;
@@ -271,8 +276,9 @@ export function guardrailsView(kit, env = process.env) {
         .replace(/^\||\|$/g, '')
         .split(/(?<!\\)\|/)
         .map((c) => c.trim().replace(/\\\|/g, '|'));
-      if (cells.length >= 4 && /^[MRT]\d$/.test(cells[0]))
+      if (cells.length >= 4 && /^[MRT]\d$/.test(cells[0])) {
         docs[cells[0]] = { what: cells[2].replace(/\*\*/g, ''), instead: cells[3] };
+      }
     }
   } catch {
     /* docs missing */
@@ -390,8 +396,9 @@ export function saveEvalCase(input = {}, env = process.env) {
     .slice(0, 60);
   if (id.length < 3) return { error: 'give the case a short id (letters, digits, -)' };
   const prUrl = String(input.prUrl || '').trim();
-  if (prUrl && !/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+$/.test(prUrl))
+  if (prUrl && !/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+$/.test(prUrl)) {
     return { error: 'the PR link should look like https://github.com/org/repo/pull/12' };
+  }
   const SEV = ['Critical', 'High', 'Medium', 'Low'];
   const expect = (Array.isArray(input.expect) ? input.expect : [])
     .map((e, k) => {
@@ -509,8 +516,9 @@ export function cleanProfile(input = {}) {
     );
   const ph = hosts(input.productionHosts);
   const nh = hosts(input.nonProductionHosts);
-  if ([...ph, ...nh].some((h) => !hostRe.test(h)))
+  if ([...ph, ...nh].some((h) => !hostRe.test(h))) {
     return { error: 'hosts: names like app.example.com, separated by commas' };
+  }
   const folder = (v) => {
     const s = String(v || '').trim();
     return s && isDir(s) ? path.resolve(s) : s ? null : '';
@@ -559,13 +567,14 @@ export function listProjects(env = process.env) {
   } catch {
     /* no profiles yet */
   }
-  if (!out.some((p) => p.slug === 'ai-kit'))
+  if (!out.some((p) => p.slug === 'ai-kit')) {
     out.unshift({
       ...JSON.parse(JSON.stringify(DEFAULT_PROJECT)),
       slug: 'ai-kit',
       builtIn: true,
       folders: { root: '', reportsDir: '' }
     });
+  }
   return { active: { ...active }, activeSlug: slug(active.name), profiles: out, file: projectConfigFile(env) };
 }
 
@@ -692,13 +701,14 @@ export function commandSync({ kit, claudeHome }) {
     } catch {
       return;
     }
-    for (const n of names)
+    for (const n of names) {
       pairs.push({
         kind,
         name: n.replace(/\.md$/, ''),
         source: path.join(srcDir, n),
         installed: path.join(claudeHome, dest, n)
       });
+    }
   };
   add('command', path.join(kit, 'commands'), 'commands');
   add('command', path.join(kit, 'code-review', 'cursor', 'commands'), 'commands');

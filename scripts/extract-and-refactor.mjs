@@ -12,14 +12,16 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, '..');
 const APP_JS = path.join(ROOT, 'src/dashboard/public/app.js');
 const ROUTES_DIR = path.join(ROOT, 'src/dashboard/public/routes');
+// eslint-disable-next-line no-unused-vars -- kept for the unfinished src/ restructure
 const COMPONENTS_DIR = path.join(ROOT, 'src/dashboard/public/components');
+// eslint-disable-next-line no-unused-vars -- kept for the unfinished src/ restructure
 const UI_DIR = path.join(ROOT, 'src/dashboard/public/ui');
 
 // Read app.js
 const appContent = fs.readFileSync(APP_JS, 'utf8');
 
 // Helper: extract a code block from source
-function extractBlock(source, startMarker, endMarker) {
+function extractBlock(source, startMarker, _endMarker) {
   const startIdx = source.indexOf(startMarker);
   if (startIdx === -1) return null;
 
@@ -27,7 +29,6 @@ function extractBlock(source, startMarker, endMarker) {
   let braceCount = 0;
   let inString = false;
   let stringChar = null;
-  let idx = contentStart - 1;
 
   for (let i = contentStart - 1; i < source.length; i++) {
     const ch = source[i];
@@ -58,6 +59,7 @@ function extractBlock(source, startMarker, endMarker) {
 }
 
 // Extract helper functions used by routes
+// eslint-disable-next-line no-unused-vars -- kept for the unfinished src/ restructure
 const helperFunctions = {
   latestReviews: extractBlock(appContent, 'function latestReviews(d)', '}'),
   stat: extractBlock(appContent, 'const stat = ', ';').replace(/^const stat = /, 'export const stat = '),

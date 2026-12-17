@@ -130,8 +130,9 @@ export function buildContext(
   const missing = Object.keys(example).filter((n) => !(n in local));
   const emptyInEnv = Object.keys(example).filter((n) => n in local && !local[n]);
   const scripts = {};
-  for (const [n, cmd] of Object.entries(pkg?.scripts || {}))
+  for (const [n, cmd] of Object.entries(pkg?.scripts || {})) {
     if (SCRIPT_RE.test(n)) scripts[n] = String(cmd).slice(0, 110);
+  }
   const scriptNames = Object.keys(scripts);
   const scriptCap = cap(scriptNames, CAPS.scripts);
 
@@ -217,8 +218,8 @@ export function renderMarkdown(ctx, maxBytes = 3000) {
     );
     const sn = Object.keys(ctx.scripts);
     if (sn.length) out.push(`scripts: ${sn.join(', ')}`);
-    for (const [k, v] of Object.entries(ctx.inventory))
-      if (n > 0)
+    for (const [k, v] of Object.entries(ctx.inventory)) {
+      if (n > 0) {
         out.push(
           `${k} (${v.total}): ${list(
             v.items.map((i) => i.name),
@@ -226,13 +227,17 @@ export function renderMarkdown(ctx, maxBytes = 3000) {
             n
           )}`
         );
+      }
+    }
     const e = ctx.env;
-    if (e.exampleFile)
+    if (e.exampleFile) {
       out.push(
         `env: ${e.declared} declared${e.localFile ? '' : ' · no .env'}${e.missingInEnv.items.length ? ` · missing in .env: ${list(e.missingInEnv.items, e.missingInEnv.more, 8)}` : ''}${e.emptyInEnv.items.length ? ` · empty: ${list(e.emptyInEnv.items, e.emptyInEnv.more, 8)}` : ''}`
       );
-    if (ctx.git?.changed.items.length)
+    }
+    if (ctx.git?.changed.items.length) {
       out.push(`changed: ${list(ctx.git.changed.items, ctx.git.changed.more, Math.max(4, n + 4))}`);
+    }
     out.push(`cache: ${ctx.cache.hit ? 'hit' : 'miss'}`);
     return out.join('\n');
   };

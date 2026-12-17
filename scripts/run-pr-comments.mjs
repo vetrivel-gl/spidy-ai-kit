@@ -71,9 +71,11 @@ async function githubThreadStates({ api, owner, repo, number, headers }) {
       );
       const threads = res?.data?.repository?.pullRequest?.reviewThreads;
       if (!threads) return null;
-      for (const t of threads.nodes || [])
-        for (const c of t.comments?.nodes || [])
+      for (const t of threads.nodes || []) {
+        for (const c of t.comments?.nodes || []) {
           map.set(c.databaseId, { resolved: t.isResolved, outdated: t.isOutdated });
+        }
+      }
       if (!threads.pageInfo?.hasNextPage) break;
       after = threads.pageInfo.endCursor;
     }
@@ -91,7 +93,7 @@ export function fromGitHub({ inline = [], reviews = [], conversation = [], threa
     const t = threads?.get(c.id);
     const state = t?.resolved
       ? 'resolved'
-      : t?.outdated || (c.position == null && c.line == null)
+      : t?.outdated || ((c.position === null || c.position === undefined) && (c.line === null || c.line === undefined))
         ? 'outdated'
         : 'open';
     const item = {
@@ -105,12 +107,12 @@ export function fromGitHub({ inline = [], reviews = [], conversation = [], threa
       replies: []
     };
     byId.set(c.id, item);
-    if (c.in_reply_to_id && byId.has(c.in_reply_to_id))
+    if (c.in_reply_to_id && byId.has(c.in_reply_to_id)) {
       byId.get(c.in_reply_to_id).replies.push(`${item.author}: ${item.body}`);
-    else out.push(item);
+    } else out.push(item);
   }
-  for (const r of reviews)
-    if (r.body && r.body.trim())
+  for (const r of reviews) {
+    if (r.body && r.body.trim()) {
       out.push({
         id: r.id,
         kind: `review (${String(r.state || '')
@@ -123,7 +125,9 @@ export function fromGitHub({ inline = [], reviews = [], conversation = [], threa
         state: 'open',
         replies: []
       });
-  for (const c of conversation)
+    }
+  }
+  for (const c of conversation) {
     out.push({
       id: c.id,
       kind: 'conversation',
@@ -134,6 +138,7 @@ export function fromGitHub({ inline = [], reviews = [], conversation = [], threa
       state: 'open',
       replies: []
     });
+  }
   return out;
 }
 

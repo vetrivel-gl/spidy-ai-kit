@@ -56,8 +56,9 @@ export function findSuites(root) {
   const pkg = readJson(path.join(root, 'package.json'));
   if (pkg?.scripts) {
     for (const name of Object.keys(pkg.scripts)) {
-      if (CD_SCRIPT.test(name) && !NOT_CD.test(name))
+      if (CD_SCRIPT.test(name) && !NOT_CD.test(name)) {
         suites.push({ id: name, dir: '.', script: name, kind: 'post-deploy script', byDefault: true });
+      }
     }
   }
   const walk = (dir, depth) => {
@@ -69,8 +70,9 @@ export function findSuites(root) {
       return;
     }
     for (const e of entries) {
-      if (!e.isDirectory() || /^(node_modules|\.git|dist|build|coverage|\.cursor|\.claude|\.github)$/.test(e.name))
+      if (!e.isDirectory() || /^(node_modules|\.git|dist|build|coverage|\.cursor|\.claude|\.github)$/.test(e.name)) {
         continue;
+      }
       const rel = dir === '.' ? e.name : `${dir}/${e.name}`;
       const sub = readJson(path.join(root, rel, 'package.json'));
       const deps = { ...(sub?.dependencies || {}), ...(sub?.devDependencies || {}) };
@@ -88,8 +90,9 @@ export function findSuites(root) {
 export function findCiFiles(root) {
   const found = CI_FILES.filter((f) => fs.existsSync(path.join(root, f)));
   const wf = path.join(root, '.github', 'workflows');
-  if (fs.existsSync(wf))
+  if (fs.existsSync(wf)) {
     for (const f of fs.readdirSync(wf)) if (/\.ya?ml$/.test(f)) found.push(`.github/workflows/${f}`);
+  }
   // Jenkinsfile.<name> at the root, or Jenkinsfiles under .jenkins/ or jenkins/ (one level of folders).
   try {
     for (const f of fs.readdirSync(root)) if (/^Jenkinsfile\..+/.test(f)) found.push(f);
@@ -101,9 +104,11 @@ export function findCiFiles(root) {
     if (!fs.existsSync(abs) || !fs.statSync(abs).isDirectory()) continue;
     for (const e of fs.readdirSync(abs, { withFileTypes: true })) {
       if (e.isFile() && /^Jenkinsfile/.test(e.name)) found.push(`${dir}/${e.name}`);
-      else if (e.isDirectory())
-        for (const f of fs.readdirSync(path.join(abs, e.name)))
+      else if (e.isDirectory()) {
+        for (const f of fs.readdirSync(path.join(abs, e.name))) {
           if (/^Jenkinsfile/.test(f)) found.push(`${dir}/${e.name}/${f}`);
+        }
+      }
     }
   }
   const ci = path.join(root, 'ci');
@@ -158,8 +163,9 @@ export function stagePreview(ciFiles) {
   if (ciFiles.some((f) => f.startsWith('azure-pipelines'))) {
     blocks.push(['Azure Pipelines', ['- script: ' + line, '  displayName: CD tests']]);
   }
-  if (ciFiles.includes('.gitlab-ci.yml'))
+  if (ciFiles.includes('.gitlab-ci.yml')) {
     blocks.push(['GitLab CI', ['cd-tests:', '  stage: test', `  script: ${line}`]]);
+  }
   return blocks;
 }
 
@@ -234,8 +240,9 @@ function main() {
 
   console.log('| Suite | Folder | Kind | Runs by default |');
   console.log('|---|---|---|---|');
-  for (const s of suites)
+  for (const s of suites) {
     console.log(`| ${s.id} | ${s.dir} | ${s.kind} | ${s.byDefault ? 'yes' : 'only with --suite'} |`);
+  }
   if (!suites.length) console.log('| (none) | — | — | — |');
   console.log('');
   console.log(`CI files: ${ciFiles.length ? ciFiles.join(', ') : 'none'}`);
@@ -265,8 +272,9 @@ function main() {
   }
   const pkgScripts = (readJson(path.join(root, 'package.json')) || {}).scripts || {};
   for (const id of opts.suites) {
-    if (!suites.some((s) => s.id === id) && pkgScripts[id])
+    if (!suites.some((s) => s.id === id) && pkgScripts[id]) {
       suites.push({ id, dir: '.', script: id, kind: 'package script', byDefault: false });
+    }
   }
   const unknown = opts.suites.filter((id) => !suites.some((s) => s.id === id));
   if (unknown.length) {
@@ -304,8 +312,9 @@ function main() {
   persist({ ts: new Date().toISOString(), env: opts.env, results, ran: true });
   console.log('| Suite | Result | Time |');
   console.log('|---|---|---|');
-  for (const r of results)
+  for (const r of results) {
     console.log(`| ${r.id} | **${r.code === 0 ? 'pass' : 'fail'}** (exit ${r.code}) | ${r.ms}ms |`);
+  }
   console.log('');
   for (const r of results.filter((x) => x.code !== 0)) {
     console.log(`### ${r.id} — last lines`);

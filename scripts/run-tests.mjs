@@ -182,10 +182,10 @@ async function main() {
     output: clip(out, 20000)
   });
 
-  console.log(`# Tests`);
+  console.log('# Tests');
   console.log('');
-  console.log(`| Field | Value |`);
-  console.log(`|-------|-------|`);
+  console.log('| Field | Value |');
+  console.log('|-------|-------|');
   console.log(`| Command | \`${[cmd, ...args].join(' ')}\` |`);
   console.log(`| Exit | **${code}** |`);
   console.log(`| Duration | ${ms}ms |`);

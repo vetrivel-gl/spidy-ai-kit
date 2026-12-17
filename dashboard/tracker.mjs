@@ -17,6 +17,7 @@ const id = (p) => `${p}${Date.now().toString(36)}${crypto.randomBytes(3).toStrin
 const now = () => new Date().toISOString();
 const text = (v, max = 200) =>
   String(v ?? '')
+    // eslint-disable-next-line no-control-regex -- strips control characters on purpose
     .replace(/[\u0000-\u001f\u007f]/g, ' ')
     .trim()
     .slice(0, max);
@@ -98,8 +99,9 @@ export function readXlsx(buf) {
   );
   const shared = [];
   const ss = files.get('xl/sharedStrings.xml')?.toString('utf8') || '';
-  for (const m of ss.matchAll(/<si>([\s\S]*?)<\/si>/g))
+  for (const m of ss.matchAll(/<si>([\s\S]*?)<\/si>/g)) {
     shared.push(xmlText((m[1].match(/<t[^>]*>[\s\S]*?<\/t>/g) || []).join('')));
+  }
   const wb = files.get('xl/workbook.xml')?.toString('utf8') || '';
   const rels = files.get('xl/_rels/workbook.xml.rels')?.toString('utf8') || '';
   const attr = (tag, name) => new RegExp(`\\b${name}="([^"]*)"`).exec(tag)?.[1] || '';
@@ -137,7 +139,7 @@ export function readXlsx(buf) {
 
 /** CSV (comma, semicolon or tab) with quoted fields. */
 export function readCsv(textIn) {
-  const t = String(textIn).replace(/^﻿/, '');
+  const t = String(textIn).replace(/^\uFEFF/, '');
   const first = t.split(/\r?\n/, 1)[0] || '';
   const sep = [',', ';', '\t'].sort((a, b) => first.split(b).length - first.split(a).length)[0];
   const rows = [];
@@ -210,8 +212,9 @@ export function guessMapping(rows) {
 
 const excelDate = (v) => {
   const n = Number(v);
-  if (Number.isFinite(n) && n > 30000 && n < 60000)
+  if (Number.isFinite(n) && n > 30000 && n < 60000) {
     return new Date(Math.round((n - 25569) * 864e5)).toISOString().slice(0, 10);
+  }
   const d = Date.parse(v);
   return Number.isFinite(d) ? new Date(d).toISOString().slice(0, 10) : text(v, 20);
 };
@@ -299,8 +302,9 @@ export function modulesFromTests(repoPath, recorded = null) {
     if (!canon.has(k)) canon.set(k, n);
     return canon.get(k);
   };
-  if (!root && !recordedNames.length)
+  if (!root && !recordedNames.length) {
     return { error: 'no tests/, e2e/ or specs/ folder in this repo, and no Run history', modules: [] };
+  }
   const counts = new Map();
   const walk = (dir, mod, depth) => {
     if (depth > 6) return;
@@ -485,10 +489,11 @@ function cleanModule(input, old = {}) {
   for (const k of ['total', 'passed', 'failed', 'blocked']) if (input[k] !== undefined) m[k] = int(input[k]);
   if (input.status !== undefined) m.status = STATUSES.includes(input.status) ? input.status : autoStatus(m);
   for (const k of ['owner', 'repo']) if (input[k] !== undefined) m[k] = text(input[k], 80);
-  for (const k of ['start', 'due'])
+  for (const k of ['start', 'due']) {
     if (input[k] !== undefined) m[k] = /^\d{4}-\d{2}-\d{2}$/.test(input[k]) ? input[k] : '';
+  }
   if (input.notes !== undefined) m.notes = text(input.notes, 1000);
-  if (input.prs !== undefined)
+  if (input.prs !== undefined) {
     m.prs = [
       ...new Set(
         String(Array.isArray(input.prs) ? input.prs.join(' ') : input.prs).match(
@@ -496,9 +501,11 @@ function cleanModule(input, old = {}) {
         ) || []
       )
     ].slice(0, 20);
+  }
   if (!m.name) return { error: 'give the module a name' };
-  if (m.total && m.passed + m.failed + (m.blocked || 0) > m.total)
+  if (m.total && m.passed + m.failed + (m.blocked || 0) > m.total) {
     return { error: 'passed + failed + blocked is more than the total' };
+  }
   m.status ||= autoStatus(m);
   return { module: m };
 }
@@ -529,8 +536,9 @@ export function saveModule(project, input, env = process.env) {
         }
   );
   if (r.error) return r;
-  if (i < 0 && d.modules.some((m) => m.name.toLowerCase() === r.module.name.toLowerCase()))
+  if (i < 0 && d.modules.some((m) => m.name.toLowerCase() === r.module.name.toLowerCase())) {
     return { error: 'a module with that name exists' };
+  }
   r.module.updated = now();
   if (i >= 0) {
     const before = d.modules[i];
@@ -575,10 +583,11 @@ export function attachFile(project, mid, { name, data }, env = process.env) {
   const n = String(name || '')
     .replace(/[\\/]/g, '_')
     .trim();
-  if (!FILE_NAME.test(n))
+  if (!FILE_NAME.test(n)) {
     return {
       error: `${n || 'that file'}: use a report, image, sheet or document (pdf, png, jpg, csv, xlsx, docx, txt, md, html, json, zip)`
     };
+  }
   const buf = Buffer.from(String(data || ''), 'base64');
   if (!buf.length || buf.length > 15 * 1024 * 1024) return { error: 'the file is empty or larger than 15 MB' };
   const dir = path.join(trackerDir(env), 'files', mid);
@@ -660,8 +669,9 @@ export function removeSheet(project, sheetId, { keepModules = false } = {}, env 
   if (!sh) return { error: 'sheet not found' };
   d.sheets = d.sheets.filter((s) => s.id !== sheetId);
   const before = d.modules.length;
-  if (!keepModules)
+  if (!keepModules) {
     d.modules = d.modules.filter((m) => !(m.source === 'sheet' && (m.sheetId === sheetId || m.sourceFile === sh.file)));
+  }
   const removed = before - d.modules.length;
   if (!d.modules.length) delete d.syncedFrom;
   logIt(
@@ -790,8 +800,9 @@ function applyResults(old, m, repo) {
     resultsAt: m.resultsAt,
     updated: now()
   });
-  if (!['Merged', 'Done', 'Blocked', 'In review'].includes(old.status) || (old.status === 'Done' && m.failed))
+  if (!['Merged', 'Done', 'Blocked', 'In review'].includes(old.status) || (old.status === 'Done' && m.failed)) {
     old.status = autoStatus(old);
+  }
 }
 
 /**
@@ -962,19 +973,22 @@ export function saveQueueItem(input, { allowedActions = [] } = {}, env = process
   if (input.kind !== undefined) it.kind = KINDS.includes(input.kind) ? input.kind : 'task';
   it.kind ||= 'task';
   if (input.notes !== undefined) it.notes = text(input.notes, 1500);
-  if (input.due !== undefined)
+  if (input.due !== undefined) {
     it.due = input.due && Number.isFinite(Date.parse(input.due)) ? new Date(input.due).toISOString() : null;
+  }
   if (input.repeat !== undefined) it.repeat = REPEATS.includes(input.repeat) ? input.repeat : 'none';
   it.repeat ||= 'none';
-  if (input.priority !== undefined)
+  if (input.priority !== undefined) {
     it.priority = ['high', 'normal', 'low'].includes(input.priority) ? input.priority : 'normal';
+  }
   if (input.project !== undefined) it.project = text(input.project, 60);
   if (input.link !== undefined) it.link = /^https?:\/\/|^#\//.test(String(input.link)) ? text(input.link, 300) : '';
-  if (input.checklist !== undefined)
+  if (input.checklist !== undefined) {
     it.checklist = (Array.isArray(input.checklist) ? input.checklist : [])
       .map((c) => ({ text: text(c.text ?? c, 200), done: !!c.done }))
       .filter((c) => c.text)
       .slice(0, 50);
+  }
   if (input.workflow !== undefined) {
     const w = input.workflow || {};
     if (!allowedActions.includes(w.action)) return { error: 'pick one of the listed workflows' };

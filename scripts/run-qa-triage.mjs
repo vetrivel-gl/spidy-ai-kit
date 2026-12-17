@@ -123,6 +123,7 @@ export function maskSecrets(text) {
 export function cleanError(text) {
   let t = maskSecrets(
     String(text || '')
+      // eslint-disable-next-line no-control-regex -- strips ANSI colour codes on purpose
       .replace(/\x1b\[[0-9;]*m/g, '')
       .replace(/\r\n/g, '\n')
   );
@@ -222,13 +223,13 @@ function moduleOf(file, fallback) {
   return after[0] || fallback || 'root';
 }
 
-export function fromPlaywrightJson(data, root = '') {
+export function fromPlaywrightJson(data, _root = '') {
   const out = [];
   const walk = (suite, trail) => {
     for (const spec of suite.specs || []) {
       for (const test of spec.tests || []) {
         const results = test.results || [];
-        const status = test.status; // expected | unexpected | flaky | skipped
+        const { status } = test; // expected | unexpected | flaky | skipped
         const failed =
           results.find((r) => r.status !== 'passed' && r.status !== 'skipped') || results[results.length - 1] || {};
         const err = failed.error || (failed.errors || [])[0] || {};
@@ -261,8 +262,9 @@ export function fromPlaywrightJson(data, root = '') {
         });
       }
     }
-    for (const child of suite.suites || [])
+    for (const child of suite.suites || []) {
       walk(child, [...trail, child.title && !/\.[jt]sx?$/.test(child.title) ? child.title : '']);
+    }
   };
   for (const s of data.suites || []) walk(s, []);
   return out;
@@ -324,7 +326,7 @@ export function parseCsv(text) {
   let row = [];
   let cell = '';
   let q = false;
-  const s = String(text || '').replace(/^﻿/, '');
+  const s = String(text || '').replace(/^\uFEFF/, '');
   const sep = csvDelimiter(s);
   for (let i = 0; i < s.length; i++) {
     const c = s[i];
@@ -534,8 +536,9 @@ export function formatTriage(result, file, top = 8) {
       `| ${g.id} | ${g.tests.length} | ${g.modules.slice(0, 3).join(', ')}${g.modules.length > 3 ? ' …' : ''} | ${g.kind} | ${g.confidence} | ${g.priority} | ${g.why} | ${err.replace(/\|/g, '/').slice(0, 120)} | ${g.where || '—'} |`
     );
   }
-  if (groups.length > top)
+  if (groups.length > top) {
     lines.push('', `${groups.length - top} more group(s) in docs/reports/qa-triage.md (\`--top ${groups.length}\`).`);
+  }
   const first = groups.find((g) => TEST_SIDE.has(g.kind)) || groups.find((g) => g.kind !== 'flaky') || groups[0];
   lines.push(
     '',
@@ -544,14 +547,16 @@ export function formatTriage(result, file, top = 8) {
     'What next?'
   );
   const opts = [];
-  if (first.kind !== 'flaky')
+  if (first.kind !== 'flaky') {
     opts.push(`\`/qa rerun group ${first.id} yes\` — confirm it is a real, repeatable failure first`);
-  if (first.kind !== 'flaky')
+  }
+  if (first.kind !== 'flaky') {
     opts.push(
       TEST_SIDE.has(first.kind)
         ? `\`/qa fix group ${first.id}\` — recommended fix: ${first.tests.length} test(s), ${first.kind}`
         : `\`/qa fix group ${first.id}\` — look closer: ${first.kind} (nothing is changed unless it is a test-side cause)`
     );
+  }
   const second = groups.find((g) => g.id !== first.id && g.kind !== 'flaky');
   if (second) opts.push(`\`/qa fix group ${second.id}\` — ${second.tests.length} test(s), ${second.kind}`);
   if (groups.some((g) => g.kind === 'flaky')) opts.push('`flaky` groups — leave them; re-run to confirm, do not patch');

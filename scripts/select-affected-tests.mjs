@@ -139,15 +139,17 @@ export function selectTests(changed, tests, readText = (f) => fs.readFileSync(f,
 function detectRunner(root) {
   if (fs.existsSync(path.join(root, 'package.json'))) return 'node';
   if (fs.existsSync(path.join(root, 'pom.xml'))) return 'maven';
-  if (fs.existsSync(path.join(root, 'build.gradle')) || fs.existsSync(path.join(root, 'build.gradle.kts')))
+  if (fs.existsSync(path.join(root, 'build.gradle')) || fs.existsSync(path.join(root, 'build.gradle.kts'))) {
     return 'gradle';
+  }
   if (fs.existsSync(path.join(root, 'go.mod'))) return 'go';
   if (
     fs.existsSync(path.join(root, 'pyproject.toml')) ||
     fs.existsSync(path.join(root, 'pytest.ini')) ||
     fs.existsSync(path.join(root, 'requirements.txt'))
-  )
+  ) {
     return 'python';
+  }
   if (fs.readdirSync(root).some((f) => /\.(csproj|sln)$/.test(f))) return 'dotnet';
   return null;
 }

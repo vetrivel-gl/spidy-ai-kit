@@ -152,8 +152,9 @@ export function formatCoverage(tests, cmp, source) {
   if (cmp.rows.length > 40) lines.push('', `${cmp.rows.length - 40} more in .cursor/last-run/qa-coverage.json.`);
   lines.push('', 'What next?');
   const missing = cmp.rows.filter((r) => r.status === 'not automated');
-  if (missing.length)
+  if (missing.length) {
     lines.push(`1. \`/qa <KEY> ui\` or \`api\` — automate "${missing[0].name || missing[0].id}" (preview first)`);
+  }
   lines.push(
     `${missing.length ? 2 : 1}. Add the case ID to each test title or a \`{ type: 'issue', description: '<ID>' }\` annotation so matching is exact`
   );

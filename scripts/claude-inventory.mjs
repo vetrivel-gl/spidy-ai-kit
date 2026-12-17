@@ -148,14 +148,16 @@ function check(item, text, all) {
   );
   const builtin = same.filter((x) => x.source === 'builtin');
   const others = same.filter((x) => x.source !== 'builtin');
-  if (builtin.length)
+  if (builtin.length) {
     issues.push(
       `replaces Claude Code's own ${item.type === 'command' ? '/' : ''}${item.name}: typing it runs this one`
     );
-  if (others.length)
+  }
+  if (others.length) {
     issues.push(
       `same name as ${others.map((x) => SOURCE_LABEL[x.source] + (x.repo ? ` (${x.repo})` : '')).join(', ')}: only one of them runs`
     );
+  }
   return issues;
 }
 
@@ -208,7 +210,7 @@ function scanFolder(base, source, extra = {}) {
     for (const e of list(d)) {
       const f = path.join(d, e.name);
       if (e.isDirectory()) walkCmd(f, `${prefix}${e.name}:`);
-      else if (/\.md(\.disabled)?$/i.test(e.name))
+      else if (/\.md(\.disabled)?$/i.test(e.name)) {
         out.push(
           readItem({
             type: 'command',
@@ -219,11 +221,12 @@ function scanFolder(base, source, extra = {}) {
             ...extra
           })
         );
+      }
     }
   };
   walkCmd(path.join(base, 'commands'), '');
   for (const e of list(path.join(base, 'agents'))) {
-    if (e.isFile() && /\.md(\.disabled)?$/i.test(e.name))
+    if (e.isFile() && /\.md(\.disabled)?$/i.test(e.name)) {
       out.push(
         readItem({
           type: 'agent',
@@ -234,6 +237,7 @@ function scanFolder(base, source, extra = {}) {
           ...extra
         })
       );
+    }
   }
   for (const e of list(path.join(base, 'skills'))) {
     if (!e.isDirectory()) continue;
@@ -258,9 +262,11 @@ function pluginItems(claudeHome) {
       seen.add(d);
       out.push(...scanFolder(d, 'plugin', { plugin: path.basename(d) }));
     }
-    for (const k of kids)
-      if (k.isDirectory() && !['commands', 'agents', 'skills', 'node_modules', '.git'].includes(k.name))
+    for (const k of kids) {
+      if (k.isDirectory() && !['commands', 'agents', 'skills', 'node_modules', '.git'].includes(k.name)) {
         walk(path.join(d, k.name), depth + 1);
+      }
+    }
   };
   if (isDir(root)) walk(root, 0);
   return out;
@@ -270,9 +276,11 @@ function pluginItems(claudeHome) {
 function kitSources(kit) {
   const out = new Map();
   const add = (type, dir) => {
-    for (const e of list(dir))
-      if (e.isFile() && e.name.endsWith('.md'))
+    for (const e of list(dir)) {
+      if (e.isFile() && e.name.endsWith('.md')) {
         out.set(`${type}:${e.name.replace(/\.md$/, '')}`, path.join(dir, e.name));
+      }
+    }
   };
   add('command', path.join(kit, 'commands'));
   add('command', path.join(kit, 'code-review', 'cursor', 'commands'));
@@ -318,8 +326,9 @@ export function usageCounts(claudeHome, days = 30) {
       for (const m of text.matchAll(/"subagent_type"\s*:\s*"([\w:.-]+)"/g)) bump(`agent:${m[1]}`);
       for (const m of text.matchAll(
         /"name"\s*:\s*"Skill"\s*,\s*"input"\s*:\s*\{\s*"(?:skill|command)"\s*:\s*"([\w:.-]+)"/g
-      ))
+      )) {
         bump(`skill:${m[1]}`);
+      }
     }
   }
   return { counts, days, transcripts: Math.min(files, 401) };
@@ -336,7 +345,7 @@ export function inventory({
   usage = false
 } = {}) {
   const items = [];
-  for (const [name, description] of BUILTIN_COMMANDS)
+  for (const [name, description] of BUILTIN_COMMANDS) {
     items.push({
       type: 'command',
       source: 'builtin',
@@ -346,7 +355,8 @@ export function inventory({
       access: ACCESS.builtin[0],
       accessNote: ACCESS.builtin[1]
     });
-  for (const [name, description] of BUILTIN_AGENTS)
+  }
+  for (const [name, description] of BUILTIN_AGENTS) {
     items.push({
       type: 'agent',
       source: 'builtin',
@@ -356,6 +366,7 @@ export function inventory({
       access: ACCESS.builtin[0],
       accessNote: ACCESS.builtin[1]
     });
+  }
 
   const kitSrc = kitSources(kit);
   const mine = scanFolder(claudeHome, 'yours');
@@ -387,8 +398,9 @@ export function inventory({
       const shadow = items.filter(
         (x) => x !== it && x.type === it.type && x.name.toLowerCase() === it.name.toLowerCase()
       );
-      if (shadow.length)
+      if (shadow.length) {
         it.issues.push(`replaced by ${shadow.map((x) => SOURCE_LABEL[x.source]).join(', ')} /${it.name}`);
+      }
     } else it.issues = check(it, it._text, items);
   }
   let used = null;
@@ -450,8 +462,9 @@ function printTable(inv) {
     }
     lines.push('');
   }
-  if (inv.items.some((x) => x.source === 'builtin'))
+  if (inv.items.some((x) => x.source === 'builtin')) {
     lines.push(`Built-in list as of ${inv.builtinVersion}; type /help in Claude Code for your version.`);
+  }
   return lines.join('\n');
 }
 
@@ -460,8 +473,9 @@ async function main() {
     bool: ['json', 'usage'],
     string: ['repos', 'claude-home']
   });
-  if (errors.length || rest.length)
+  if (errors.length || rest.length) {
     return usageError('claude-inventory', errors.length ? errors : [`unexpected ${rest[0]}`], USAGE);
+  }
   const inv = inventory({
     claudeHome: flags['claude-home'] || undefined,
     repos: reposIn(flags.repos),

@@ -169,7 +169,7 @@ export function resolveRulesDir(env = process.env) {
   if (env.AI_KIT_HOME) candidates.push({ dir: path.join(env.AI_KIT_HOME, 'rules'), source: 'AI_KIT_HOME' });
   candidates.push({ dir: path.join(os.homedir(), '.ai-kit', 'rules'), source: 'home' });
   candidates.push({ dir: path.join(KIT_ROOT, 'rules'), source: 'kit' });
-  const core = loadProject(env).rules.core;
+  const { core } = loadProject(env).rules;
   for (const c of candidates) if (exists(path.join(c.dir, core))) return { ...c, dir: norm(path.resolve(c.dir)) };
   return null;
 }

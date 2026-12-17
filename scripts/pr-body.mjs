@@ -92,19 +92,21 @@ export function checksSummary(root, { branch = null, changed = [] } = {}) {
       ? `${scan.meta.score.total} / 100 (target ${scan.meta.score.target ?? 85}, unconfirmed hits) · ${scan.meta.mergeHint?.mergeRecommendation || '—'}`
       : 'not run'
   );
-  if (readJson(root, '.cursor/last-run/tests.json'))
+  if (readJson(root, '.cursor/last-run/tests.json')) {
     view(
       '.cursor/last-run/tests.json',
       'Tests',
       (t) => `${t.code === 0 ? 'pass' : 'fail'} · ${t.files?.length || 0} file(s)`
     );
+  }
   const affected = readJson(root, '.cursor/last-run/affected.json');
-  if (affected?.ran)
+  if (affected?.ran) {
     view(
       '.cursor/last-run/affected.json',
       'Affected existing tests',
       (a) => `${a.code === 0 ? 'pass' : 'fail'} · ${a.selected?.length || 0} selected`
     );
+  }
   const impact = readJson(root, '.cursor/last-run/qa-impact.json');
   const shared = (impact?.rows || []).filter((r) => r.specs?.length && !/\.(spec|test)\./.test(r.file));
   if (shared.length) {
@@ -168,11 +170,12 @@ export function buildPrBody({
 } = {}) {
   const ticket = ticketFrom(branch);
   const lines = [];
-  if (ticket)
+  if (ticket) {
     lines.push(
       `**Ticket:** ${jiraHost && !isTestCaseKey(ticket) ? `[${ticket}](${jiraHost.replace(/\/$/, '')}/browse/${ticket})` : ticket}`,
       ''
     );
+  }
   const planFile = ticket ? path.join(root, 'docs', 'reports', `${ticket}-plan.md`) : null;
   const plan = planFile && fs.existsSync(planFile) ? planSummary(fs.readFileSync(planFile, 'utf8')) : null;
   if (plan && plan.steps.length) lines.push('## What changed', '', ...plan.steps, '');
@@ -182,20 +185,22 @@ export function buildPrBody({
     const tests = files.filter((f) => TEST.test(f));
     const code = files.filter((f) => !TEST.test(f));
     lines.push(`## Files (${files.length})`, '');
-    if (code.length)
+    if (code.length) {
       lines.push(
         `Code: ${code
           .slice(0, 15)
           .map((f) => `\`${f}\``)
           .join(', ')}${code.length > 15 ? ` and ${code.length - 15} more` : ''}`
       );
-    if (tests.length)
+    }
+    if (tests.length) {
       lines.push(
         `Tests: ${tests
           .slice(0, 10)
           .map((f) => `\`${f}\``)
           .join(', ')}${tests.length > 10 ? ` and ${tests.length - 10} more` : ''}`
       );
+    }
     lines.push('');
   }
   lines.push(

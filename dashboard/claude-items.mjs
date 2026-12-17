@@ -48,10 +48,11 @@ function backup(file, env) {
 
 const editable = (it, confirmedRepo) => {
   if (it.source === 'yours') return null;
-  if (it.source === 'repo')
+  if (it.source === 'repo') {
     return confirmedRepo
       ? null
       : `This file is inside ${it.repo}: confirm to change the repo's file (nothing is committed).`;
+  }
   return `${it.accessNote}.`;
 };
 
@@ -105,8 +106,9 @@ export function newClaudeItem({ type, name, description }, env = process.env) {
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, 300);
-  if (d.length < 10)
+  if (d.length < 10) {
     return { error: 'add a description of at least 10 characters: Claude uses it to decide when to run it' };
+  }
   const home = claudeHomeOf(env);
   const file = type === 'skill' ? path.join(home, 'skills', n, 'SKILL.md') : path.join(home, `${type}s`, `${n}.md`);
   if (fs.existsSync(file) || fs.existsSync(`${file}.disabled`)) return { error: `${n} already exists` };

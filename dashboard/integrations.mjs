@@ -112,8 +112,9 @@ function cleanHost(v, { optional = false } = {}) {
     return { error: 'that address is not a valid URL' };
   }
   const local = ['127.0.0.1', 'localhost'].includes(u.hostname);
-  if (u.protocol !== 'https:' && !local)
+  if (u.protocol !== 'https:' && !local) {
     return { error: 'use an https:// address, so the token is not sent in clear text' };
+  }
   if (u.username || u.password) return { error: 'put the token in the token field, not in the address' };
   return { value: `${u.protocol}//${u.host}${u.pathname.replace(/\/+$/, '')}` };
 }
@@ -260,8 +261,9 @@ export async function testConnection(service, cfg, fetchImpl = fetch) {
       out.tokenKind = scopes !== null && scopes !== undefined ? 'classic' : 'fine-grained';
       if (scopes) {
         out.scopes = scopes;
-        if (/\b(delete_repo|admin:org|admin:repo_hook|write:packages)\b/.test(scopes))
+        if (/\b(delete_repo|admin:org|admin:repo_hook|write:packages)\b/.test(scopes)) {
           out.warning = 'This token can do much more than the kit needs. A fine-grained, read-only token is safer.';
+        }
       }
     }
     return out;
@@ -292,8 +294,9 @@ export function updateEnvFile(file, changes) {
     out.push(line);
   }
   while (out.length && out[out.length - 1] === '') out.pop();
-  for (const [k, v] of Object.entries(changes))
+  for (const [k, v] of Object.entries(changes)) {
     if (!done.has(k) && v !== null && v !== undefined && v !== '') out.push(`${k}=${v}`);
+  }
   writePrivate(file, `${out.join('\n')}\n`);
 }
 
@@ -384,12 +387,13 @@ export function ghLoginWithSavedToken(paths) {
     windowsHide: true,
     env: { ...process.env, GH_TOKEN: '', GITHUB_TOKEN: '' }
   });
-  if (r.status !== 0)
+  if (r.status !== 0) {
     return {
       error: `gh did not accept the token: ${String(r.stderr || r.stdout || '')
         .trim()
         .slice(0, 300)}`
     };
+  }
   return { ok: true, status: ghStatus() };
 }
 
@@ -434,18 +438,21 @@ function parked(paths) {
 export function listMcp(paths, repos = []) {
   const out = [];
   const claude = readJson(paths.claudeJson) || {};
-  for (const [name, cfg] of Object.entries(claude.mcpServers || {}))
+  for (const [name, cfg] of Object.entries(claude.mcpServers || {})) {
     out.push({ tool: 'claude', scope: 'user', name, on: true, ...describeServer(cfg) });
+  }
   for (const [proj, data] of Object.entries(claude.projects || {})) {
-    for (const [name, cfg] of Object.entries(data?.mcpServers || {}))
+    for (const [name, cfg] of Object.entries(data?.mcpServers || {})) {
       out.push({ tool: 'claude', scope: 'local', project: proj, name, on: true, ...describeServer(cfg) });
+    }
   }
   const cursor = readJson(paths.cursorMcp) || {};
-  for (const [name, cfg] of Object.entries(cursor.mcpServers || {}))
+  for (const [name, cfg] of Object.entries(cursor.mcpServers || {})) {
     out.push({ tool: 'cursor', scope: 'user', name, on: true, ...describeServer(cfg) });
+  }
   for (const r of repos) {
     const shared = readJson(path.join(r.path, '.mcp.json'));
-    for (const [name, cfg] of Object.entries(shared?.mcpServers || {}))
+    for (const [name, cfg] of Object.entries(shared?.mcpServers || {})) {
       out.push({
         tool: 'claude',
         scope: 'project',
@@ -456,6 +463,7 @@ export function listMcp(paths, repos = []) {
         readOnly: true,
         ...describeServer(cfg)
       });
+    }
   }
   for (const p of Object.values(parked(paths))) {
     if (out.some((s) => idOf(s) === idOf(p))) continue;
@@ -474,8 +482,9 @@ export function listMcp(paths, repos = []) {
 
 function findServer(paths, id) {
   const [tool, scope, project, name] = String(id || '').split('|');
-  if (!['claude', 'cursor'].includes(tool) || !['user', 'local'].includes(scope) || !MCP_NAME_RE.test(name || ''))
+  if (!['claude', 'cursor'].includes(tool) || !['user', 'local'].includes(scope) || !MCP_NAME_RE.test(name || '')) {
     return null;
+  }
   if (scope === 'local' && !project) return null;
   return { tool, scope, project: project || '', name };
 }
@@ -560,21 +569,24 @@ export function addGithubMcp(paths, { url, token = '', tools = ['claude'], repla
   for (const tool of tools) {
     if (tool === 'claude') {
       const has = !!(readJson(paths.claudeJson) || {}).mcpServers?.github;
-      if (has && !replace)
+      if (has && !replace) {
         return { error: 'Claude Code already has a server named github. Tick "Replace" or turn it off first.', done };
+      }
       if (has) {
         const r = runClaude(['mcp', 'remove', 'github', '-s', 'user']);
         if (r.error) return { error: `Claude Code could not remove the old server: ${r.error}`, done };
       }
       const r = runClaude(['mcp', 'add-json', 'github', JSON.stringify(cfg), '-s', 'user']);
       if (r.error) return { error: `Claude Code could not add it: ${r.error}`, done };
-      if (!(readJson(paths.claudeJson) || {}).mcpServers?.github)
+      if (!(readJson(paths.claudeJson) || {}).mcpServers?.github) {
         return { error: 'Claude Code did not add the server', done };
+      }
       done.push('Claude Code');
     } else if (tool === 'cursor') {
       const data = readJson(paths.cursorMcp) || { mcpServers: {} };
-      if (data.mcpServers?.github && !replace)
+      if (data.mcpServers?.github && !replace) {
         return { error: 'Cursor already has a server named github. Tick "Replace" or turn it off first.', done };
+      }
       if (fs.existsSync(paths.cursorMcp)) fs.copyFileSync(paths.cursorMcp, `${paths.cursorMcp}.bak.${Date.now()}`);
       const { type, ...rest } = cfg;
       data.mcpServers = { ...(data.mcpServers || {}), github: rest };

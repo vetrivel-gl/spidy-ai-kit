@@ -213,8 +213,9 @@ function contentFor(job, homes) {
     for (const [re, s] of ASCII) text = text.replace(re, s);
     text = text.replace(/\r\n/g, '\n');
     const fm = frontMatterDescription(text);
-    if (fm && !/^\s*mode\s*:/m.test(fm))
+    if (fm && !/^\s*mode\s*:/m.test(fm)) {
       text = text.replace(/^---\n([\s\S]*?)\n---\n/, (m, body) => `---\n${body}\nmode: 'agent'\n---\n`);
+    }
   }
   return text;
 }

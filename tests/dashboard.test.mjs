@@ -111,8 +111,9 @@ test('action inputs are checked', () => {
     'https://github.com/a/b/pull/1; rm -rf /',
     'https://github.com/a/b/pull/1 --dangerously-skip-permissions',
     '/pr-code-review x'
-  ])
+  ]) {
     assert.ok(checkParams('ai-review', { repo: 'kc-app-testing', prUrl: bad }, ctx).error, bad);
+  }
   assert.equal(
     checkParams(
       'ai-review',
@@ -305,7 +306,7 @@ test('connections: the test call reports the account and warns on broad tokens',
       headers: { get: (k) => (k === 'x-oauth-scopes' ? (scopes ?? null) : null) }
     };
   };
-  let f = fake(200, { login: 'ayush' }, null);
+  const f = fake(200, { login: 'ayush' }, null);
   let r = await testConnection('github', { api: 'https://api.github.com', token: 't' }, f);
   assert.equal(r.ok, true);
   assert.equal(r.account, 'ayush');
@@ -419,11 +420,12 @@ test('reply options are read from what Claude asked', () => {
 
 test('catalog lists the kit agents and commands with their kind', () => {
   const c = catalog();
-  for (const a of ['api-tester', 'qa-scope', 'regression-writer', 'test-fixer', 'ui-tester', 'pr-reviewer'])
+  for (const a of ['api-tester', 'qa-scope', 'regression-writer', 'test-fixer', 'ui-tester', 'pr-reviewer']) {
     assert.ok(
       c.agents.some((x) => x.name === a),
       a
     );
+  }
   assert.equal(c.agents.find((x) => x.name === 'pr-reviewer').writes, false, 'the reviewer is read-only');
   assert.equal(c.agents.find((x) => x.name === 'test-fixer').writes, true);
   assert.ok(c.commands.some((x) => x.name === 'pr-code-review' && x.reviewOnly));
@@ -571,8 +573,9 @@ test('claude arguments: model per task, instructions, attachments, gap pass, add
   const val = (flag) => a[a.indexOf(flag) + 1];
   assert.equal(val('--model'), 'opus');
   const sys = val('--append-system-prompt');
-  for (const part of ['Short answers.', 'Check test-case IDs.', 'Focus on the archive flow', att, 'second reviewer'])
+  for (const part of ['Short answers.', 'Check test-case IDs.', 'Focus on the archive flow', att, 'second reviewer']) {
     assert.ok(sys.includes(part), part);
+  }
   assert.equal(val('--add-dir'), R3);
   assert.match(val('--disallowedTools'), /Bash\(git push:\*\).*Edit/);
   assert.equal(
@@ -608,8 +611,9 @@ test('secrets: private files cannot be attached or uploaded; saved tokens are hi
     path.join(R3, '.env'),
     path.join(R3, 'prod.env'),
     path.join(R3, 'id_rsa')
-  ])
+  ]) {
     assert.ok(isPrivateFile(p, R3ENV), p);
+  }
   assert.ok(!isPrivateFile(path.join(R3, 'cases.csv'), R3ENV));
   assert.match(resolveAttachments([{ path: envFile }], R3ENV).error, /tokens/);
   assert.match(resolveAttachments([{ path: path.join(R3, 'missing.csv') }], R3ENV).error, /not found/);
@@ -720,14 +724,14 @@ test('GitHub: PR list with the kit review linked, details with reviewers, people
     assert.equal(init.headers.Authorization, 'Bearer github_pat_test_0000000000');
     let body = [];
     if (/\/pulls\?state=open/.test(url)) body = [pr(5, 'ayush')];
-    else if (/\/pulls\?state=all/.test(url))
+    else if (/\/pulls\?state=all/.test(url)) {
       body = [pr(5, 'ayush'), pr(4, 'priya', 'closed', new Date().toISOString()), pr(3, 'dependabot[bot]')];
-    else if (/\/pulls\/\d+\/reviews/.test(url))
+    } else if (/\/pulls\/\d+\/reviews/.test(url)) {
       body = [
         { user: { login: 'priya' }, state: 'APPROVED', submitted_at: '2026-12-09T10:00:00Z' },
         { user: { login: 'priya' }, state: 'COMMENTED', submitted_at: '2026-12-09T11:00:00Z' }
       ];
-    else if (/\/pulls\/\d+\/commits/.test(url))
+    } else if (/\/pulls\/\d+\/commits/.test(url)) {
       body = [
         {
           sha: 'abcdef123456',
@@ -735,8 +739,9 @@ test('GitHub: PR list with the kit review linked, details with reviewers, people
           commit: { message: 'first\nbody', committer: { date: '2026-12-09T09:00:00Z' } }
         }
       ];
-    else if (/\/pulls\/\d+$/.test(url))
+    } else if (/\/pulls\/\d+$/.test(url)) {
       body = { ...pr(5, 'ayush'), commits: 1, additions: 10, deletions: 2, changed_files: 3, merged_by: null };
+    }
     return { ok: true, status: 200, json: async () => body, headers: { get: () => null } };
   };
   const list = await listPRs({
@@ -780,8 +785,12 @@ test('server: settings validate models; token saver turns /doctor into a script 
     const post = (p, body) => request(port, { method: 'POST', path: p, headers: auth, body });
     assert.equal((await post('/api/settings', { models: { review: 'opus; rm -rf' } })).status, 400);
     assert.equal(
+      // Saving drops --root / --reports from the start flags, so save the test folders too; otherwise the server
+      // falls back to folders next to the kit on this machine.
       (
         await post('/api/settings', {
+          root: ROOT,
+          reportsDir: REPORTS,
           models: { review: 'opus', tests: 'sonnet', agents: '', ask: 'haiku' },
           scriptsFirst: true,
           instructions: { review: 'Check IDs' }
@@ -2342,8 +2351,9 @@ test('github mcp: handshake test reads JSON or SSE; add writes Cursor / asks Cla
   const calls = [];
   const run = (args) => {
     calls.push(args);
-    if (args[1] === 'add-json')
+    if (args[1] === 'add-json') {
       fs.writeFileSync(paths.claudeJson, JSON.stringify({ mcpServers: { github: JSON.parse(args[3]) } }));
+    }
     return { ok: true };
   };
   const r = addGithubMcp(

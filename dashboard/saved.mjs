@@ -11,6 +11,7 @@ const MAX_TEXT = 40_000;
 const savedFile = (env) => path.join(env.AI_KIT_HOME || path.join(os.homedir(), '.ai-kit'), 'saved.json');
 const clean = (v, max) =>
   String(v ?? '')
+    // eslint-disable-next-line no-control-regex -- strips control characters on purpose
     .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, ' ')
     .slice(0, max);
 

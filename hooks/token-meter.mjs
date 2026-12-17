@@ -91,7 +91,7 @@ export function summarize(lines, { days = 30, now = new Date() } = {}) {
   for (const e of lines) {
     if (!e || Date.parse(e.time) < since) continue;
     const key = e.command || e.followUpOf || '(no command)';
-    if (!groups.has(key))
+    if (!groups.has(key)) {
       groups.set(key, {
         command: key,
         turns: 0,
@@ -103,6 +103,7 @@ export function summarize(lines, { days = 30, now = new Date() } = {}) {
         subagent: 0,
         max: 0
       });
+    }
     const g = groups.get(key);
     g.turns += 1;
     if (e.command) g.runs += 1;
@@ -122,8 +123,9 @@ const k = (n) =>
   n >= 1_000_000 ? `${(n / 1_000_000).toFixed(1)}M` : n >= 1000 ? `${Math.round(n / 1000)}k` : String(n);
 
 export function reportMarkdown(rows, days) {
-  if (!rows.length)
+  if (!rows.length) {
     return `No measured turns in the last ${days} days. The meter logs after each reply once the hook is installed (node install.mjs).`;
+  }
   const out = [
     `Tokens per command, last ${days} days. Follow-up turns count to their command.`,
     'Processed = cache read + new input + output. Cache reads (re-reading the conversation) cost far less than new input; new input and output are what a shorter review saves.',
@@ -131,10 +133,11 @@ export function reportMarkdown(rows, days) {
     '| Command | Runs | Turns | Processed | Per run | Largest turn | Cache read | New input | Output | Sub-agent in+out |',
     '|:--------|-----:|------:|----------:|--------:|-------------:|-----------:|----------:|-------:|-----------------:|'
   ];
-  for (const r of rows)
+  for (const r of rows) {
     out.push(
       `| ${r.command} | ${r.runs} | ${r.turns} | ${k(r.processed)} | ${k(r.perRun)} | ${k(r.max)} | ${k(r.cacheRead)} | ${k(r.fresh)} | ${k(r.output)} | ${k(r.subagent)} |`
     );
+  }
   return out.join('\n');
 }
 

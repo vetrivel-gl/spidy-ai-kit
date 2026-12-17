@@ -345,8 +345,9 @@ test('M8 dashboard runs never publish; read-only runs change no files', () => {
       'gh pr view 3',
       'gh api repos/a/b/pulls',
       'node scripts/post-review-comments.mjs --pr 2 --findings f.json --dry-run'
-    ])
+    ]) {
       assert.equal(b(c, env), 'none', c);
+    }
   }
   assert.equal(b('sed -i s/a/b/ src/x.ts', ro), 'deny');
   const src = path.join(ROOT, 'src', 'a.ts').replace(/\\/g, '/'); // the temp folder itself is always writable

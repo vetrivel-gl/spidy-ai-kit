@@ -550,6 +550,7 @@ test('qa triage groups failures by cause, cleans errors, and keeps flaky apart',
   assert.equal(r.groups[0].kind, 'locator / UI change');
   assert.equal(r.groups[0].where, 'pages/OrdersPage.ts:42');
   assert.equal(r.groups.at(-1).kind, 'flaky');
+  // eslint-disable-next-line no-control-regex -- checks that no ANSI escape is left
   assert.doesNotMatch(cleanError(data.suites[0].specs[0].tests[0].results[0].error.message), /dom|\u001b|Call log/);
   assert.equal(kindOf('Expected: "Saved"\nReceived: "Draft"'), 'assertion — possible defect');
   assert.equal(kindOf('net::ERR_CONNECTION_REFUSED'), 'environment');
@@ -779,8 +780,9 @@ test('guardrails: secrets masked, production refused, scope warning, agent deny 
   const masked = cleanError(
     'Error: 401 https://bob:hunter2@test.example.com/a?token=abc123 Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N password=Secret123 ghp_abcdefghijklmnop1234'
   );
-  for (const secret of ['hunter2', 'abc123', 'eyJhbGci', 'Secret123', 'ghp_abcdefghijklmnop1234'])
+  for (const secret of ['hunter2', 'abc123', 'eyJhbGci', 'Secret123', 'ghp_abcdefghijklmnop1234']) {
     assert.doesNotMatch(masked, new RegExp(secret));
+  }
 
   const { suiteBaseUrl } = await import('../scripts/run-qa-rerun.mjs');
   const { looksLikeProd } = await import('../scripts/run-cd-tests.mjs');
@@ -827,8 +829,9 @@ test('guardrails: secrets masked, production refused, scope warning, agent deny 
     'Bash(curl:*)',
     'Read(./.env)',
     'Read(~/.ai-kit/**)'
-  ])
+  ]) {
     assert.ok(settings.permissions.deny.includes(rule), rule);
+  }
   assert.ok(settings.hooks.UserPromptSubmit, 'hooks kept');
 });
 

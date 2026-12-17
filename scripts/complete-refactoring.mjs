@@ -36,6 +36,7 @@ function readFile(filepath) {
 }
 
 // Step 1: Create app.js refactored version with imports
+// eslint-disable-next-line no-unused-vars -- kept for the unfinished src/ restructure
 function createAppJsRefactored() {
   console.log('\n🔄 Creating refactored app.js...');
 

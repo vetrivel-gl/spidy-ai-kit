@@ -127,8 +127,9 @@ export function makeGenericRepo({ git: useGit = true, extra = {} } = {}) {
 export function makeKitHome({ manifest = null } = {}) {
   const home = tmp('kc-home-');
   fs.mkdirSync(path.join(home, 'rules'), { recursive: true });
-  for (const f of ['core.md', 'ui.md', 'api.md'])
+  for (const f of ['core.md', 'ui.md', 'api.md']) {
     fs.copyFileSync(path.join(KIT, 'rules', f), path.join(home, 'rules', f));
+  }
   if (manifest) fs.writeFileSync(path.join(home, '.install-manifest.json'), JSON.stringify(manifest));
   return home;
 }

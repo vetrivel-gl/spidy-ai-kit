@@ -100,9 +100,10 @@ function main() {
   if (!topic || topic === '--help' || topic === '-h') {
     console.log(LIST);
     const notice = updateNotice();
-    if (notice)
+    if (notice) {
       console.log(`
 ${notice}`);
+    }
     process.exit(0);
   }
   if (topic === 'advanced') {

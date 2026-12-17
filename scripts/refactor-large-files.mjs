@@ -23,7 +23,9 @@ function refactorAppJs() {
   console.log('📊 Analyzing app.js (5662 lines)...');
 
   // Extract utilities that don't depend on DOM
+  // eslint-disable-next-line no-unused-vars -- kept for the unfinished src/ restructure
   const utilityFunctions = new Map();
+  // eslint-disable-next-line no-unused-vars -- kept for the unfinished src/ restructure
   const utilitySections = {
     dom: ['$', '$$', 'esc', 'cls'],
     time: ['ago', 'dateStr', 'duration'],
@@ -85,7 +87,6 @@ export { esc } from './escape.js';
  */
 function refactorServerMjs() {
   const serverPath = path.join(ROOT, 'src/dashboard/server.mjs');
-  const stats = fs.statSync(serverPath);
   const lines = fs.readFileSync(serverPath, 'utf8').split('\n').length;
 
   console.log(`📊 Analyzing server.mjs (${lines} lines)...`);
@@ -119,7 +120,7 @@ function refactorGuardrailsMjs() {
 /**
  * Creates comprehensive refactoring report
  */
-function generateReport(results) {
+function generateReport(_results) {
   const report = `# Automated Refactoring Report
 
 Generated: ${new Date().toISOString()}

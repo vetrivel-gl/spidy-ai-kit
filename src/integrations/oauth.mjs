@@ -14,12 +14,11 @@
  */
 import crypto from 'node:crypto';
 import fs from 'node:fs';
-import http from 'node:http';
-import os from 'node:os';
 import path from 'node:path';
 
 const OAUTH_SCOPES = ['repo', 'read:org', 'read:user'];
 const STATE_EXPIRY = 10 * 60 * 1000; // 10 minutes
+// eslint-disable-next-line no-unused-vars -- kept for the unfinished src/ restructure
 const TOKEN_EXPIRY = 1000 * 60 * 60 * 24 * 90; // 90 days (GitHub's default is 8 hours for user tokens)
 
 /** OAuth state store - tracks pending authorizations to prevent CSRF. */
@@ -163,7 +162,7 @@ export async function validateToken(token) {
  * Save OAuth token to integrations.env securely.
  */
 export function saveOAuthToken(token, integrationPaths) {
-  const envFile = integrationPaths.envFile;
+  const { envFile } = integrationPaths;
   const dir = path.dirname(envFile);
 
   try {

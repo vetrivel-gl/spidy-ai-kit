@@ -35,9 +35,9 @@ export function resolveImport(
   aliases = repoAliases()
 ) {
   let base;
-  if (spec.startsWith('.'))
+  if (spec.startsWith('.')) {
     base = path.posix.normalize(path.posix.join(path.posix.dirname(fromFile.replace(/\\/g, '/')), spec));
-  else {
+  } else {
     const a = aliases.find((x) => spec.startsWith(x.prefix));
     if (!a) return null;
     base = path.posix.normalize(path.posix.join(a.target, spec.slice(a.prefix.length)));

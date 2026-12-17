@@ -112,9 +112,9 @@ test('analyse: stale TCs, unpinned defects, risks without a signature are fine; 
 });
 
 test('a healthy register exits 0', () => {
-  const healthy = KNOWN.replace(/\{\n    id: 'B5'[\s\S]*?ticket: 'KC-12',\n  \},\n/, '')
-    .replace(/\{\n    id: 'B6'[\s\S]*?ticket: 'KC-13',\n  \},\n/, '')
-    .replace(/\{\n    id: 'B8'[\s\S]*?source: 'x',\n  \},\n/, '');
+  const healthy = KNOWN.replace(/\{\n {4}id: 'B5'[\s\S]*?ticket: 'KC-12',\n {2}\},\n/, '')
+    .replace(/\{\n {4}id: 'B6'[\s\S]*?ticket: 'KC-13',\n {2}\},\n/, '')
+    .replace(/\{\n {4}id: 'B8'[\s\S]*?source: 'x',\n {2}\},\n/, '');
   const repo = apiRepo({ 'src/modules/location/known-defects.ts': healthy });
   try {
     const r = analyse({ repo });

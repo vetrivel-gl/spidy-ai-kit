@@ -109,12 +109,13 @@ export function ghSwitch(user, host = 'github.com') {
     env: { ...process.env, ...NO_ENV_TOKENS }
   });
   if (r.error) return { error: 'GitHub CLI (gh) is not installed' };
-  if (r.status !== 0)
+  if (r.status !== 0) {
     return {
       error: String(r.stderr || r.stdout || 'gh auth switch failed')
         .trim()
         .slice(0, 300)
     };
+  }
   cache.clear();
   return { ok: true };
 }
@@ -195,9 +196,10 @@ export function githubToken(envFile, env = process.env, fetchImpl = fetch) {
       if (!token || seen.has(token)) continue;
       seen.add(token);
       const r = await checkToken(api, token, fetchImpl);
-      if (r.ok)
+      if (r.ok) {
         return { token, source: c.source, label: c.label, login: r.login, api: saved.GITHUB_API_URL || '', problems };
-      if (r.ok === null)
+      }
+      if (r.ok === null) {
         fallback = fallback || {
           token,
           source: c.source,
@@ -207,7 +209,7 @@ export function githubToken(envFile, env = process.env, fetchImpl = fetch) {
           problems,
           unverified: true
         };
-      else problems.push({ source: c.source, label: c.label, status: r.status, hint: HINT[c.source] });
+      } else problems.push({ source: c.source, label: c.label, status: r.status, hint: HINT[c.source] });
     }
     return (
       fallback || {
@@ -308,15 +310,19 @@ async function call(api, p, token, fetchImpl) {
 export function accessReason(status, message = '', rateLeft = null, sso = null) {
   const m = String(message || '');
   if (status === 401) return 'the GitHub token was not accepted (expired or wrong)';
-  if (status === 403 && (sso || /SAML|SSO/i.test(m)))
+  if (status === 403 && (sso || /SAML|SSO/i.test(m))) {
     return 'the organisation uses SSO: on GitHub open Settings → Developer settings → your token → Configure SSO → Authorize for the organisation';
+  }
   if (status === 403 && rateLeft === '0') return 'GitHub rate limit reached; try again in a few minutes';
-  if (status === 403 && /fine-grained|not been approved|pending|policy/i.test(m))
+  if (status === 403 && /fine-grained|not been approved|pending|policy/i.test(m)) {
     return 'the organisation has not approved this fine-grained token yet (an org owner approves it under Settings → Personal access tokens → Pending requests)';
-  if (status === 403)
+  }
+  if (status === 403) {
     return `the token has no permission here${m ? ` (${m})` : ''}: give it Contents and Pull requests read access`;
-  if (status === 404)
+  }
+  if (status === 404) {
     return 'the token cannot see this repo: for a fine-grained token set Resource owner = the organisation and include this repo under Repository access (or use your gh login)';
+  }
   return `GitHub answered ${status}${m ? `: ${m}` : ''}`;
 }
 
@@ -328,8 +334,9 @@ export async function checkRepoAccess({ repos, envFile, fetchImpl = fetch }) {
   await Promise.all(
     repos.map(async (r) => {
       const rem = remoteOf(r.path, tok.api);
-      if (!rem)
+      if (!rem) {
         return out.push({ repo: r.name, ok: false, skipped: true, reason: 'no GitHub origin remote in this clone' });
+      }
       try {
         const d = await call(rem.api, `/repos/${rem.owner}/${rem.repo}`, tok.token, fetchImpl);
         out.push({
@@ -378,7 +385,7 @@ function shapePr(repo, p) {
 /** Pull requests of every local repo that lives on GitHub. state: open | closed | all. */
 export async function listPRs({ repos, state = 'open', envFile, fetchImpl = fetch }) {
   const tok = await githubToken(envFile, process.env, fetchImpl);
-  if (!tok.token)
+  if (!tok.token) {
     return {
       error: tok.problems.length
         ? `No working GitHub token: ${tok.problems.map((p) => `${p.label} was rejected (${p.status})`).join('; ')}. ${tok.problems[0].hint}`
@@ -386,6 +393,7 @@ export async function listPRs({ repos, state = 'open', envFile, fetchImpl = fetc
       items: [],
       repos: []
     };
+  }
   const st = ['open', 'closed', 'all'].includes(state) ? state : 'open';
   const out = [];
   const status = [];
@@ -437,8 +445,9 @@ export async function prDetails({ repoPath, repoName, number, envFile, fetchImpl
       if (!rv.user || rv.state === 'PENDING') continue;
       const prev = latest.get(rv.user.login);
       // A comment after an approval does not undo the approval.
-      if (!prev || rv.state !== 'COMMENTED' || prev.state === 'COMMENTED')
+      if (!prev || rv.state !== 'COMMENTED' || prev.state === 'COMMENTED') {
         latest.set(rv.user.login, { user: rv.user.login, state: rv.state, at: rv.submitted_at, bot: isBot(rv.user) });
+      }
     }
     const last = commits[commits.length - 1];
     const committers = [...new Set(commits.map((c) => c.author?.login || c.commit?.author?.name).filter(Boolean))];
@@ -594,15 +603,18 @@ export function commentPriority(body, source = 'person') {
     /\b(critical|blocker|blocking|security|vulnerab\w*|injection|leak\w*|data loss|severity:\s*(critical|high)|high severity|p0|p1)\b|🔴|🚨/i.test(
       t
     )
-  )
+  ) {
     return 'High';
+  }
   if (
     /\b(nit|nitpick|minor|optional|style|typo|cosmetic|low|consider|could|maybe|suggestion)\b|🟡|🔵|💡/i.test(t) &&
     !/\b(must|bug|wrong|broken|fails?)\b/i.test(t)
-  )
+  ) {
     return 'Low';
-  if (/\b(major|bug|must|incorrect|wrong|broken|fails?|error|medium|race|missing|should not)\b|🟠|⚠/i.test(t))
+  }
+  if (/\b(major|bug|must|incorrect|wrong|broken|fails?|error|medium|race|missing|should not)\b|🟠|⚠/i.test(t)) {
     return 'Medium';
+  }
   return source === 'person' ? 'Medium' : 'Low';
 }
 
@@ -632,8 +644,9 @@ export async function prComments({ repoPath, repoName, number, envFile, fetchImp
     ]);
     const points = [];
     const replies = new Map();
-    for (const c of inline)
+    for (const c of inline) {
       if (c.in_reply_to_id) replies.set(c.in_reply_to_id, [...(replies.get(c.in_reply_to_id) || []), c]);
+    }
     for (const c of inline) {
       if (c.in_reply_to_id) continue;
       const source = commentSource(c.user);

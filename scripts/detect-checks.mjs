@@ -284,10 +284,11 @@ function goTasks(root, gate) {
     }),
     task({ ecosystem: 'go', check: 'typecheck', cmd: 'go', args: ['vet', './...'], display: 'go vet ./...', pattern })
   ];
-  if (gate)
+  if (gate) {
     tasks.push(
       task({ ecosystem: 'go', check: 'test', cmd: 'go', args: ['test', './...'], display: 'go test ./...', pattern })
     );
+  }
   return tasks;
 }
 
@@ -322,10 +323,11 @@ function rustTasks(root, gate) {
     }),
     task({ ecosystem: 'rust', check: 'typecheck', cmd: 'cargo', args: ['check'], display: 'cargo check', pattern })
   ];
-  if (gate)
+  if (gate) {
     tasks.push(
       task({ ecosystem: 'rust', check: 'test', cmd: 'cargo', args: ['test'], display: 'cargo test', pattern })
     );
+  }
   return tasks;
 }
 
@@ -346,15 +348,15 @@ function pythonTasks(root, gate) {
   const pattern = /\.py$|pyproject\.toml$|requirements.*\.txt$|Pipfile$/i;
   const has = (name) => new RegExp(`\\b${name}\\b`, 'i').test(text);
   const tasks = [];
-  if (has('ruff'))
+  if (has('ruff')) {
     tasks.push(
       task({ ecosystem: 'python', check: 'lint', cmd: 'ruff', args: ['check', '.'], display: 'ruff check .', pattern })
     );
-  else if (has('flake8'))
+  } else if (has('flake8')) {
     tasks.push(task({ ecosystem: 'python', check: 'lint', cmd: 'flake8', args: ['.'], display: 'flake8 .', pattern }));
-  else if (has('pylint'))
+  } else if (has('pylint')) {
     tasks.push(task({ ecosystem: 'python', check: 'lint', cmd: 'pylint', args: ['.'], display: 'pylint .', pattern }));
-  else {
+  } else {
     tasks.push(
       task({
         ecosystem: 'python',
@@ -366,7 +368,7 @@ function pythonTasks(root, gate) {
       })
     );
   }
-  if (has('ruff'))
+  if (has('ruff')) {
     tasks.push(
       task({
         ecosystem: 'python',
@@ -377,7 +379,7 @@ function pythonTasks(root, gate) {
         pattern
       })
     );
-  else if (has('black'))
+  } else if (has('black')) {
     tasks.push(
       task({
         ecosystem: 'python',
@@ -388,7 +390,7 @@ function pythonTasks(root, gate) {
         pattern
       })
     );
-  else {
+  } else {
     tasks.push(
       task({
         ecosystem: 'python',
@@ -400,13 +402,13 @@ function pythonTasks(root, gate) {
       })
     );
   }
-  if (has('mypy'))
+  if (has('mypy')) {
     tasks.push(task({ ecosystem: 'python', check: 'typecheck', cmd: 'mypy', args: ['.'], display: 'mypy .', pattern }));
-  else if (has('pyright'))
+  } else if (has('pyright')) {
     tasks.push(
       task({ ecosystem: 'python', check: 'typecheck', cmd: 'pyright', args: ['.'], display: 'pyright .', pattern })
     );
-  else {
+  } else {
     tasks.push(
       task({
         ecosystem: 'python',
@@ -470,7 +472,7 @@ function dotnetTasks(gate) {
       pattern
     })
   ];
-  if (gate)
+  if (gate) {
     tasks.push(
       task({
         ecosystem: 'dotnet',
@@ -481,6 +483,7 @@ function dotnetTasks(gate) {
         pattern
       })
     );
+  }
   return tasks;
 }
 
@@ -564,8 +567,9 @@ function makeTasks(root, gate) {
   const pattern = null;
   const pick = (check, candidates) => {
     const name = candidates.find((item) => names.has(item));
-    if (!name)
+    if (!name) {
       return task({ ecosystem: 'make', check, skip: true, detail: `no ${candidates[0]} target in Makefile`, pattern });
+    }
     return task({ ecosystem: 'make', check, cmd: 'make', args: [name], display: `make ${name}`, pattern });
   };
   const tasks = [

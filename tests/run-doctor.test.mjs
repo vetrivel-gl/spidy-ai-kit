@@ -50,8 +50,9 @@ test('healthy UI repo: every check passes (gh may only warn) and the run is ok',
       'Env names',
       'Target host',
       'Rule drift'
-    ])
+    ]) {
       assert.equal(status(r, check), 'PASS', check);
+    }
     assert.ok(['PASS', 'WARN'].includes(status(r, 'GitHub CLI')));
     assert.equal(r.kind, 'ui');
   } finally {

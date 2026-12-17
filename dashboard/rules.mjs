@@ -78,11 +78,12 @@ export function parseRules(text) {
         // A rule table: an id column, or a column that holds the rule itself (Check / Rule / Law / Area).
         const h = cells.map((c) => c.replace(/[*`]/g, '').toLowerCase());
         const ruleCol = h.findIndex((x) => /^(check|rule|law|area|what)/.test(x));
-        if (/^\s*\|?\s*:?-{2,}/.test(lines[i + 1] || '') && (/^(id|#|rule id)$/.test(h[0]) || ruleCol >= 0))
+        if (/^\s*\|?\s*:?-{2,}/.test(lines[i + 1] || '') && (/^(id|#|rule id)$/.test(h[0]) || ruleCol >= 0)) {
           header = { cols: h, hasId: /^(id|#|rule id)$/.test(h[0]), n: 0 };
+        }
         continue;
       }
-      let rid = header.hasId ? cells[0].replace(/[*`]/g, '') : '';
+      const rid = header.hasId ? cells[0].replace(/[*`]/g, '') : '';
       if (header.hasId && !/^[A-Za-z][\w.-]*\d/.test(rid)) continue;
       const at = (...names) =>
         header.cols.findIndex((x, j) => (!header.hasId || j > 0) && names.some((n) => x.startsWith(n)));
@@ -92,8 +93,9 @@ export function parseRules(text) {
       const check = ci >= 0 ? cells[ci] || '' : '';
       if (!check) continue;
       let fi = at('flag', 'how', 'when', 'fail', 'meaning', 'why', 'evidence');
-      if (fi < 0 || fi === ci)
+      if (fi < 0 || fi === ci) {
         fi = header.cols.findIndex((x, j) => j !== ci && j !== gi && (!header.hasId || j > 0) && cells[j]);
+      }
       rows.push({
         id: rid || `${section.split(/\s+/)[0].replace(/\W/g, '').slice(0, 6) || 'row'}·${++header.n}`,
         gate: gi >= 0 ? cells[gi] || '' : '',
@@ -169,8 +171,9 @@ export function checklistCatalog({ kit, env = process.env, project = null }) {
   for (const n of ls(path.join(skill, 'references'))) add('lens', path.join(skill, 'references', n));
   for (const n of ls(path.join(skill, 'overlays'))) add('overlay', path.join(skill, 'overlays', n));
   for (const n of ls(path.join(kit, 'rules'))) add('project', path.join(kit, 'rules', n));
-  for (const lens of Object.keys(LOCAL_LENSES))
+  for (const lens of Object.keys(LOCAL_LENSES)) {
     add('local', localFile(lens, env), { lens, keepEmpty: fs.existsSync(localFile(lens, env)) });
+  }
   return {
     sources,
     steps: reviewSteps(kit),
@@ -234,8 +237,9 @@ function clean(input) {
     .trim()
     .slice(0, 900);
   const replaces = String(input.replaces || '').trim();
-  if (replaces && !/^[A-Za-z][\w.-]{0,40}$/.test(replaces))
+  if (replaces && !/^[A-Za-z][\w.-]{0,40}$/.test(replaces)) {
     return { error: 'the rule to replace has an unexpected id' };
+  }
   if (check.length < 5) return { error: 'say what to check (a few words)' };
   if (flag.length < 5) return { error: 'say when it is a problem (a few words)' };
   return { lens, gate, check, flag: replaces ? `Replaces ${replaces}. ${flag}` : flag };
@@ -246,9 +250,10 @@ export function addLocalRule(input, env = process.env) {
   const c = clean(input);
   if (c.error) return c;
   const rows = localRows(c.lens, env);
-  const prefix = LOCAL_LENSES[c.lens].prefix;
-  if (rows.some((r) => r.check.toLowerCase() === c.check.toLowerCase()))
+  const { prefix } = LOCAL_LENSES[c.lens];
+  if (rows.some((r) => r.check.toLowerCase() === c.check.toLowerCase())) {
     return { error: 'you already have a rule with that check' };
+  }
   const n = Math.max(0, ...rows.map((r) => Number(new RegExp(`^${prefix}-(\\d+)$`).exec(r.id)?.[1] || 0))) + 1;
   const row = { id: `${prefix}-${n}`, gate: c.gate, check: c.check, flag: c.flag };
   writeLocal(c.lens, [...rows, row], env);

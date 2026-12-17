@@ -48,7 +48,7 @@ function readJson(rel) {
 
 export function buildRows(last) {
   const rows = [];
-  const tests = last.tests;
+  const { tests } = last;
   rows.push([
     'New / changed tests',
     tests ? (tests.code === 0 ? 'pass' : 'fail') : 'not run',
@@ -62,14 +62,15 @@ export function buildRows(last) {
       ? `${reg.selected?.length || 0} tests selected${reg.uncovered?.length ? ` · ${reg.uncovered.length} changed files with no test` : ''}`
       : '—'
   ]);
-  const cd = last.cd;
+  const { cd } = last;
   if (cd?.ran) {
-    for (const r of cd.results || [])
+    for (const r of cd.results || []) {
       rows.push([`CD · ${r.id}`, r.code === 0 ? 'pass' : 'fail', `${cd.env} · ${r.ms}ms`]);
+    }
   } else {
     rows.push(['CD (post-deploy)', 'not run', '—']);
   }
-  const scan = last.scan;
+  const { scan } = last;
   if (scan) {
     const auto = (scan.checklist || []).filter(
       (c) => /Automation|API testing/.test(c.area) && /fail|❌/i.test(String(c.result))
@@ -110,7 +111,7 @@ export function buildMaintenance(last, fixPreviews = []) {
     md.push(
       '## Execution summary',
       '',
-      `Report \`${tri.report}\` · total ${c.total} · passed ${c.passed} · failed ${c.failed} · flaky ${c.flaky} · skipped ${c.skipped}${tri.passRate == null ? '' : ` · pass rate ${tri.passRate}%`}`,
+      `Report \`${tri.report}\` · total ${c.total} · passed ${c.passed} · failed ${c.failed} · flaky ${c.flaky} · skipped ${c.skipped}${tri.passRate === null || tri.passRate === undefined ? '' : ` · pass rate ${tri.passRate}%`}`,
       ''
     );
     md.push(
@@ -148,10 +149,11 @@ export function buildMaintenance(last, fixPreviews = []) {
       '| Test | Before | After (re-run) | Note |',
       '|---|---|---|---|'
     );
-    for (const r of rr.rows || [])
+    for (const r of rr.rows || []) {
       md.push(
         `| ${String(r.title).replace(/\|/g, '/')} | failed${r.original ? ` (${r.original})` : ''} | ${r.status} | ${r.note} |`
       );
+    }
     md.push('');
   }
   const imp = last.impact;
@@ -161,10 +163,11 @@ export function buildMaintenance(last, fixPreviews = []) {
     const specs = new Set(imp.rows.flatMap((r) => r.specs));
     rows.push(['Change impact', risk, `${imp.rows.length} changed file(s) · ${specs.size} spec(s) to re-run`]);
     md.push('## Regression impact', '', '| Changed file | Specs | Modules | Risk |', '|---|---|---|---|');
-    for (const r of imp.rows)
+    for (const r of imp.rows) {
       md.push(
         `| ${r.file} | ${r.specs.length} | ${(r.modules || []).join(', ') || '—'} | ${r.risk}${r.shared ? ' (shared)' : ''} |`
       );
+    }
     md.push('');
   }
   if (fixPreviews.length) {

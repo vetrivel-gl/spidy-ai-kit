@@ -358,9 +358,9 @@ function main() {
     // format — only a check script the repo defined. Do not invent eslint or prettier --check.
     const formatScript = formatCheckScript(scripts);
     if (!needLint) push('format', '—', 'skipped', 'no lintable files in diff');
-    else if (!formatScript)
+    else if (!formatScript) {
       push('format', '—', 'skipped', 'no format check script in package.json', installCommand(pm));
-    else {
+    } else {
       const { cmd, args } = pmRun(pm, formatScript);
       const r = run(cmd, args, { timeoutMs: opts.timeoutMs });
       push('format', r.cmd, r.code === 0 ? 'pass' : 'fail', `exit ${r.code} · ${r.ms}ms`);
@@ -407,14 +407,14 @@ function main() {
     // test
     if (!needTest) push('test', '—', 'skipped', 'no test-relevant files in diff');
     else if (!scripts.test) push('test', '—', 'skipped', 'no test script in package.json');
-    else if (testRunsUiSuite(scripts))
+    else if (testRunsUiSuite(scripts)) {
       push(
         'test',
         '—',
         'skipped',
         'the test script runs the UI suite — use /qa impact, then /qa rerun or your suite command'
       );
-    else {
+    } else {
       const { cmd, args } = pmRun(pm, 'test');
       const r = run(cmd, args, { timeoutMs: opts.timeoutMs });
       push('test', r.cmd, r.code === 0 ? 'pass' : 'fail', `exit ${r.code} · ${r.ms}ms`);

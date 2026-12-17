@@ -64,7 +64,6 @@ import {
   commandSync,
   evalsView,
   guardrailsView,
-  localEvalsDir,
   removeCustomGuardrail,
   removeEvalCase,
   saveCustomGuardrail,
@@ -278,8 +277,9 @@ export function resolveSettings(flags = {}, env = process.env) {
       .map((p) => path.resolve(p));
     reports = candidates.find(hasReports) || candidates.find(isDir) || central;
   }
-  if (!reports && saved.root && hasReports(path.join(saved.root, 'review-reports')))
+  if (!reports && saved.root && hasReports(path.join(saved.root, 'review-reports'))) {
     reports = path.join(saved.root, 'review-reports');
+  }
   const guessedRoot = reports && isDir(reports) ? path.dirname(path.resolve(reports)) : path.dirname(KIT);
   const root = flags.root || saved.root || guessedRoot;
   const str = (v, d = '') => (typeof v === 'string' ? v : d);
@@ -392,7 +392,7 @@ function repoFacts(name, dir) {
   if (hit && hit.key === key) return hit.value;
   let kind = 'generic';
   try {
-    kind = detectKind(dir).kind;
+    ({ kind } = detectKind(dir));
   } catch {
     /* unknown layout */
   }
@@ -551,8 +551,6 @@ export function usageSummary(days = 30, env = process.env) {
   );
   return { days: Number(days) || 30, rows: list, total, recent: rows.slice(-15).reverse() };
 }
-
-const SEVERITIES = ['Critical', 'High', 'Medium', 'Low'];
 
 function countSeverities(findings) {
   const counts = { Critical: 0, High: 0, Medium: 0, Low: 0 };
@@ -894,8 +892,9 @@ export function scriptCommandOf(line) {
     const name = words.slice(0, n).join(' ').toLowerCase();
     if (SCRIPT_COMMANDS[name] && fs.existsSync(kitScript(SCRIPT_COMMANDS[name]))) {
       const args = words.slice(n);
-      if (args.some((a) => !/^[\w@#:/.,=+%-]{1,200}$/.test(a)))
+      if (args.some((a) => !/^[\w@#:/.,=+%-]{1,200}$/.test(a))) {
         return { error: 'the arguments have unexpected characters' };
+      }
       return { name, script: SCRIPT_COMMANDS[name], args };
     }
   }
@@ -1070,6 +1069,7 @@ export const ACTIONS = {
 
 const cleanText = (v, max) =>
   String(v ?? '')
+    // eslint-disable-next-line no-control-regex -- strips control characters on purpose
     .replace(/[\u0000-\u001f\u007f]/g, ' ')
     .trim()
     .slice(0, max);
@@ -1086,8 +1086,9 @@ export function checkParams(action, input, ctx) {
       p.repo = repo;
     } else if (k === 'prUrl') {
       const u = cleanText(input.prUrl, 300);
-      if (!PR_URL_RE.test(u))
+      if (!PR_URL_RE.test(u)) {
         return { error: 'paste a GitHub pull request link, like https://github.com/org/repo/pull/12' };
+      }
       p.prUrl = u.replace(/\/$/, '');
     } else if (k === 'rule') {
       const v = cleanText(input.rule, 200);
@@ -1095,8 +1096,9 @@ export function checkParams(action, input, ctx) {
       p.rule = v.split('/')[0].trim();
     } else if (k === 'file') {
       const v = cleanText(input.file, 300).replace(/:\d+(-\d+)?$/, '');
-      if (!v || /(^|[\\/])\.\.([\\/]|$)/.test(v) || path.isAbsolute(v) || !/^[A-Za-z0-9 _./*@()[\]{}+-]+$/.test(v))
+      if (!v || /(^|[\\/])\.\.([\\/]|$)/.test(v) || path.isAbsolute(v) || !/^[A-Za-z0-9 _./*@()[\]{}+-]+$/.test(v)) {
         return { error: 'file must be a path inside the repo' };
+      }
       p.file = v;
     } else if (k === 'agent') {
       const a = catalog().agents.find((x) => x.name === input.agent);
@@ -1105,15 +1107,17 @@ export function checkParams(action, input, ctx) {
     } else if (k === 'command') {
       const c = catalog().commands.find((x) => x.name === input.command);
       if (!c) return { error: 'pick one of the listed commands' };
-      if (TERMINAL_ONLY.has(c.name))
+      if (TERMINAL_ONLY.has(c.name)) {
         return {
           error: `/${c.name} commits and pushes, and the dashboard never does that: run it yourself in a terminal (Terminal button)`
         };
+      }
       p.command = c.name;
       p.changes = CHANGING_COMMANDS.has(c.name);
       const args = cleanText(input.args, 500);
-      if (args && !/^[\w\s@#:/.,=+()'"?!&%-]*$/u.test(args))
+      if (args && !/^[\w\s@#:/.,=+()'"?!&%-]*$/u.test(args)) {
         return { error: 'the arguments have unexpected characters' };
+      }
       p.args = args;
     } else if (k === 'line') {
       const sc = scriptCommandOf(input.line);
@@ -1134,11 +1138,12 @@ export function checkParams(action, input, ctx) {
     p.allowEdits = input.allowEdits === true;
     // /update-rules needs the edit tools; the guardrails keep its changes inside the kit (and the reports folder).
     if (p.command === 'update-rules') p.allowEdits = true;
-    else if (p.allowEdits && ctx.settings && !ctx.settings.allowEdits)
+    else if (p.allowEdits && ctx.settings && !ctx.settings.allowEdits) {
       return {
         error:
           'file edits from the dashboard are off (Settings → Safety). Turn them on there first, or make the change yourself'
       };
+    }
     p.focus = Object.hasOwn(FOCUS, input.focus) ? input.focus : 'auto';
     p.depth = input.depth === 'quick' ? 'quick' : 'full';
     p.useLocal = input.useLocal !== false;
@@ -1152,13 +1157,14 @@ export function checkParams(action, input, ctx) {
     if (pc && typeof pc === 'object') {
       const br = (v) => (typeof v === 'string' && /^[\w./-]{1,200}$/.test(v) ? v : null);
       const n = Number(pc.number);
-      if (Number.isInteger(n) && n > 0)
+      if (Number.isInteger(n) && n > 0) {
         p.prContext = {
           number: n,
           head: br(pc.head),
           base: br(pc.base),
           sha: /^[0-9a-f]{7,40}$/i.test(pc.sha || '') ? pc.sha : null
         };
+      }
     }
     const att = resolveAttachments(input.attachments, ctx.env);
     if (att.error) return att;
@@ -1296,16 +1302,19 @@ export function extraSystemPrompt(kind, params, settings) {
   const si = settings.instructions || {};
   if (si.all) parts.push(`Standing instructions from the user:\n${si.all}`);
   const group = kind === 'review' ? 'review' : kind === 'tests' || kind === 'agents' ? 'tests' : null;
-  if (group && si[group])
+  if (group && si[group]) {
     parts.push(`Standing instructions for ${group === 'review' ? 'reviews' : 'testing'}:\n${si[group]}`);
-  if (params.instructions)
+  }
+  if (params.instructions) {
     parts.push(
       `Extra instructions for this run, from the user (apply them in addition to the kit rules and checklist):\n${params.instructions}`
     );
-  if (params.attachments?.length)
+  }
+  if (params.attachments?.length) {
     parts.push(
       `The user attached these files for this work. Read them with the Read tool and use them (test cases, scripts, specs):\n${params.attachments.map((f) => `- ${f}`).join('\n')}`
     );
+  }
   if (params.prContext?.head) {
     const c = params.prContext;
     parts.push(
@@ -1329,7 +1338,7 @@ export function extraSystemPrompt(kind, params, settings) {
   if (params.command === 'update-rules') {
     const dir = localRulesDir();
     parts.push(
-      `Started from the dashboard: put accepted rules into this machine's LOCAL rules, not into the kit files. ` +
+      "Started from the dashboard: put accepted rules into this machine's LOCAL rules, not into the kit files. " +
         `They are overlays in ${dir}: local-general.md, local-ui-testing.md, local-api-testing.md, local-frontend.md, local-backend.md (one per lens; the review reads them like any overlay). ` +
         'Append one table row per rule (| Id | Gate | Check | Flag when |) with the next free id of that file (LOC-GEN-n, LOC-UI-n, LOC-API-n, LOC-FE-n, LOC-BE-n); create the file with the same front matter and header as the others if it is missing ' +
         `(front matter: name: local-<lens>, appliesTo: ${Object.entries(LOCAL_LENSES)
@@ -1341,10 +1350,11 @@ export function extraSystemPrompt(kind, params, settings) {
   }
   // Reviews follow the command exactly as in the terminal, including handing the work to the pr-reviewer agent: an
   // earlier "do it yourself" note made dashboard reviews skip the agent and its report format (no summary, no score).
-  if (kind === 'review' && params.useLocal === false)
+  if (kind === 'review' && params.useLocal === false) {
     parts.push(
       'For this review the user switched off their local rules: skip the overlays whose name starts with local- even if the scan lists them.'
     );
+  }
   const mine = params.useMine === false ? {} : rulesPrompt(settings, process.env, kind);
   if (mine.text) parts.push(mine.text);
   return parts.join('\n\n');
@@ -1394,12 +1404,13 @@ function runClaudeSync(settings, args, cwd) {
     windowsVerbatimArguments: !!c.verbatim
   });
   if (r.error) return { error: r.error.message };
-  if (r.status !== 0)
+  if (r.status !== 0) {
     return {
       error: String(r.stderr || r.stdout || `exit ${r.status}`)
         .trim()
         .slice(0, 400)
     };
+  }
   return { ok: true };
 }
 
@@ -1427,8 +1438,9 @@ function pushLog(job, kind, raw) {
 /** Claude stream-json events → short readable lines. */
 export function describeClaudeEvent(ev) {
   if (!ev || typeof ev !== 'object') return [];
-  if (ev.type === 'system' && ev.subtype === 'init')
+  if (ev.type === 'system' && ev.subtype === 'init') {
     return [{ kind: 'info', text: `Claude ${ev.session_id ? 'session ready' : 'started'} (${ev.model || 'model'})` }];
+  }
   if (ev.type === 'assistant' && Array.isArray(ev.message?.content)) {
     const out = [];
     for (const c of ev.message.content) {
@@ -1475,7 +1487,7 @@ function filesSince(reportsDir, sinceMs) {
       else if (parts.length === 3 && /\.(pdf|html|md|json)$/.test(e.name)) {
         try {
           const st = fs.statSync(p);
-          if (st.mtimeMs >= sinceMs - 1000)
+          if (st.mtimeMs >= sinceMs - 1000) {
             out.push({
               parts: [...parts, e.name],
               name: e.name,
@@ -1484,6 +1496,7 @@ function filesSince(reportsDir, sinceMs) {
               size: st.size,
               path: p
             });
+          }
         } catch {
           /* gone */
         }
@@ -1508,16 +1521,19 @@ export function replyOptions(text) {
       s.length <= 40 &&
       /^[a-z0-9][a-z0-9 _/-]*$/i.test(s) &&
       !found.some((x) => x.toLowerCase() === s.toLowerCase())
-    )
+    ) {
       found.push(s);
+    }
   };
-  for (const m of t.matchAll(/\breply(?:\s+with)?\s*[:\-]?\s*\**\s*[`"“]([^`"”\n]{1,40})[`"”]/gi)) add(m[1]);
-  for (const m of t.matchAll(/`((?:yes|no|ok|apply|skip|fix|preview|post|all|none)(?: [a-z0-9-]{1,20}){0,3})`/gi))
+  for (const m of t.matchAll(/\breply(?:\s+with)?\s*[:-]?\s*\**\s*[`"“]([^`"”\n]{1,40})[`"”]/gi)) add(m[1]);
+  for (const m of t.matchAll(/`((?:yes|no|ok|apply|skip|fix|preview|post|all|none)(?: [a-z0-9-]{1,20}){0,3})`/gi)) {
     add(m[1]);
+  }
   for (const m of t.matchAll(
     /^\s*[-*]\s*`?((?:yes|no|ok|reject|skip|apply|all|none)(?: [a-z0-9,-]{1,20}){0,3})`?\s*(?:→|->|—|:)/gim
-  ))
+  )) {
     add(m[1].replace(/\s*,\s*/g, ','));
+  }
   if (/\((?:yes|y)\s*\/\s*(?:no|n)\)|\byes or no\b/i.test(t)) ['yes', 'no'].forEach(add);
   return found.slice(0, 6);
 }
@@ -1599,8 +1615,9 @@ function runTurn(job, c, cwd, reportsDir) {
         pushLog(job, 'out', `${line}\n`);
         continue;
       }
-      if (typeof ev.session_id === 'string' && /^[A-Za-z0-9-]{8,80}$/.test(ev.session_id))
+      if (typeof ev.session_id === 'string' && /^[A-Za-z0-9-]{8,80}$/.test(ev.session_id)) {
         job.sessionId = ev.session_id;
+      }
       if (ev.type === 'result' && typeof ev.result === 'string') job.lastResult = job.redact(ev.result);
       if (ev.type === 'result') recordUsage(job, ev);
       trackSteps(job, ev);
@@ -1651,7 +1668,7 @@ export function trackSteps(job, ev, now = Date.now()) {
   const content = Array.isArray(ev.message?.content) ? ev.message.content : [];
   if (ev.type === 'assistant') {
     for (const c of content) {
-      if (c.type === 'text' && c.text?.trim() && f.steps.length < MAX_STEPS)
+      if (c.type === 'text' && c.text?.trim() && f.steps.length < MAX_STEPS) {
         f.steps.push({
           id: `t${f.steps.length}`,
           name: 'Text',
@@ -1660,6 +1677,7 @@ export function trackSteps(job, ev, now = Date.now()) {
           end: now,
           parent
         });
+      }
       if (c.type !== 'tool_use' || f.steps.length >= MAX_STEPS) continue;
       const i = c.input || {};
       const what = String(
@@ -1698,12 +1716,14 @@ export function trackSteps(job, ev, now = Date.now()) {
   if (ev.type === 'result') {
     f.endedAt = now;
     for (const st of f.steps) if (!st.end) st.end = now;
-    if (Array.isArray(ev.permission_denials))
-      for (const d of ev.permission_denials.slice(0, 50))
+    if (Array.isArray(ev.permission_denials)) {
+      for (const d of ev.permission_denials.slice(0, 50)) {
         f.denials.push({
           tool: String(d.tool_name || ''),
           what: String(d.tool_input?.command || d.tool_input?.file_path || '').slice(0, 200)
         });
+      }
+    }
   }
 }
 
@@ -1789,8 +1809,11 @@ const prNumberOf = (s) =>
 export function hasEarlierReview(reportsDir, repo, n) {
   if (!n) return false;
   const tag = `pr-${n}`;
-  if (listReviews(reportsDir).some((r) => r.repo === repo?.name && r.tag === tag && r.runs.some((x) => x.hasFindings)))
+  if (
+    listReviews(reportsDir).some((r) => r.repo === repo?.name && r.tag === tag && r.runs.some((x) => x.hasFindings))
+  ) {
     return true;
+  }
   const local = repo?.path ? path.join(repo.path, 'reports', 'review-reports', tag) : null;
   try {
     if (local && isDir(local)) {
@@ -1904,8 +1927,9 @@ function replyJob(job, text, allowEdits, settings, model) {
   if (!job.sessionId) return { error: 'this run has no Claude session to continue' };
   const msg = cleanText(text, 4000);
   if (!msg) return { error: 'type a reply' };
-  if (allowEdits && !settings.allowEdits && job.params?.command !== 'update-rules')
+  if (allowEdits && !settings.allowEdits && job.params?.command !== 'update-rules') {
     return { error: 'file edits from the dashboard are off (Settings → Safety)' };
+  }
   job.allowEdits = !!allowEdits || job.params?.command === 'update-rules';
   const m = cleanText(model, 60);
   if (m && !MODEL_RE.test(m)) return { error: 'unknown model name' };
@@ -2047,7 +2071,7 @@ export function activityReport(days = 30, env = process.env) {
 function stopJob(job) {
   if (!job.proc || job.status !== 'running') return false;
   job.stopped = true;
-  const pid = job.proc.pid;
+  const { pid } = job.proc;
   try {
     if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(pid), '/t', '/f'], { windowsHide: true });
     else process.kill(-pid, 'SIGTERM');
@@ -2174,10 +2198,12 @@ const sameKey = (a, b) => {
 };
 
 export function createServer({
-  flags = {},
+  flags: startFlags = {},
   env = process.env,
   key = crypto.randomBytes(18).toString('base64url')
 } = {}) {
+  // The start flags; saving Settings drops --root / --reports from them (see below).
+  let flags = startFlags;
   let settings = resolveSettings(flags, env);
   const ipaths = integrationPaths(env);
   setGithubPreference(settings.githubPreference);
@@ -2190,9 +2216,10 @@ export function createServer({
       const port = server.address()?.port;
       const host = String(req.headers.host || '');
       if (host !== `127.0.0.1:${port}` && host !== `localhost:${port}`) return send(res, 403, { error: 'wrong host' });
-      const origin = req.headers.origin;
-      if (origin && origin !== `http://127.0.0.1:${port}` && origin !== `http://localhost:${port}`)
+      const { origin } = req.headers;
+      if (origin && origin !== `http://127.0.0.1:${port}` && origin !== `http://localhost:${port}`) {
         return send(res, 403, { error: 'wrong origin' });
+      }
 
       const url = new URL(req.url, `http://${host}`);
       const authed = sameKey(cookieOf(req, COOKIE), key);
@@ -2211,8 +2238,9 @@ export function createServer({
       }
 
       if (!authed) {
-        if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/files/'))
+        if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/files/')) {
           return send(res, 401, { error: 'open the link printed in the terminal' });
+        }
         return send(res, 200, lockedPage(), TYPES['.html']);
       }
 
@@ -2257,8 +2285,9 @@ export function createServer({
       ext === '.html'
         ? { 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; img-src data:" }
         : {};
-    if (url.searchParams.get('download') === '1')
+    if (url.searchParams.get('download') === '1') {
       extra['Content-Disposition'] = `attachment; filename="${path.basename(file).replace(/"/g, '')}"`;
+    }
     send(res, 200, fs.readFileSync(file), type, extra);
   }
 
@@ -2316,10 +2345,11 @@ export function createServer({
       }
       if (p === 'history') return send(res, 200, history(settings.reportsDir));
       if (p === 'ideas') return send(res, 200, ruleIdeas(settings.reportsDir));
-      if (p === 'suppressions')
+      if (p === 'suppressions') {
         return send(res, 200, {
           text: NAME_RE.test(q('repo') || '') ? suppressions(settings.reportsDir, q('repo')) : ''
         });
+      }
       if (p === 'doctor') {
         const repo = listRepos(settings.root).find((r) => r.name === q('repo'));
         const args = [kitScript('scripts/run-doctor.mjs'), '--json'];
@@ -2336,15 +2366,16 @@ export function createServer({
       }
       if (p === 'jobs') return send(res, 200, [...jobs.values()].map(publicJob).reverse());
       if (p === 'catalog') return send(res, 200, catalog(env));
-      if (p === 'pulse')
+      if (p === 'pulse') {
         return send(res, 200, {
           pulse: pulse(settings.reportsDir),
           running: [...jobs.values()].filter((j) => j.status === 'running').length,
           stale: serverIsStale()
         });
+      }
       if (p === 'usage-runs') return send(res, 200, usageSummary(Number(q('days')) || 30, env));
       if (p === 'saved') return send(res, 200, { items: listSaved(env) });
-      if (p === 'command-sync')
+      if (p === 'command-sync') {
         return send(
           res,
           200,
@@ -2353,6 +2384,7 @@ export function createServer({
             claudeHome: env.CLAUDE_HOME || path.join(env.AI_KIT_USER_HOME || os.homedir(), '.claude')
           })
         );
+      }
       if (p === 'activity-report') return send(res, 200, activityReport(Number(q('days')) || 30, env));
       if (p === 'checklist') return send(res, 200, checklistCatalog({ kit: KIT, env, project: loadProject(env) }));
       if (p === 'checklist/file') {
@@ -2397,7 +2429,7 @@ export function createServer({
           }))
         });
       }
-      if (p === 'docs')
+      if (p === 'docs') {
         return send(res, 200, {
           items: listDocs({
             reportsDir: settings.reportsDir,
@@ -2405,6 +2437,7 @@ export function createServer({
             trackerExports: path.join(trackerDir(env), 'exports')
           })
         });
+      }
       if (p === 'doc') {
         const f = docPath(
           {
@@ -2425,8 +2458,9 @@ export function createServer({
           ext === '.html'
             ? { 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; img-src data:" }
             : {};
-        if (q('download') === '1' || type === 'application/octet-stream')
+        if (q('download') === '1' || type === 'application/octet-stream') {
           extra['Content-Disposition'] = `attachment; filename="${path.basename(f).replace(/"/g, '')}"`;
+        }
         return send(res, 200, fs.readFileSync(f), type, extra);
       }
       if (p === 'pr-comments') {
@@ -2472,8 +2506,9 @@ export function createServer({
                 number: pr.number,
                 envFile: ipaths.envFile
               });
-              for (const pt of r.points || [])
+              for (const pt of r.points || []) {
                 points.push({ ...pt, prTitle: pr.title, prAuthor: pr.author, prUrl: pr.url });
+              }
             } catch (e) {
               problems.push(`${pr.repo} #${pr.number}: ${e.message}`);
             }
@@ -2507,7 +2542,7 @@ export function createServer({
         const reviews = listReviews(settings.reportsDir);
         for (const it of r.items || []) {
           const rv = reviews.find((x) => x.repo === it.repo && x.pr === it.number);
-          if (rv)
+          if (rv) {
             it.review = {
               tag: rv.tag,
               score: rv.latest?.score ?? null,
@@ -2515,6 +2550,7 @@ export function createServer({
               runs: rv.runs.length,
               updated: rv.updated
             };
+          }
         }
         return send(res, 200, { ...r, hidden });
       }
@@ -2669,10 +2705,11 @@ export function createServer({
       // Uploads carry the file (base64): up to 8 MB attachments, 15 MB module files and sheets. Everything else is small.
       const big = ['uploads', 'progress/attach', 'progress/import'].includes(p);
       let body = await readBody(req, big ? 22 * 1024 * 1024 : 64 * 1024).catch((e) => ({ __error: e.message }));
-      if (body.__error)
+      if (body.__error) {
         return send(res, 413, {
           error: body.__error === 'too large' ? 'the file is too large' : 'the request could not be read'
         });
+      }
       if (p === 'jobs') {
         const c = ctx();
         // Token saver: a script-only command (/doctor, /check, /qa triage …) runs its script, not Claude.
@@ -2684,31 +2721,35 @@ export function createServer({
         const checked = checkParams(String(body.action || ''), body.params || {}, c);
         if (checked.error) return send(res, 400, { error: checked.error });
         const def = ACTIONS[body.action];
-        if ((def.writes || checked.params.allowEdits || checked.params.changes) && body.confirmed !== true)
+        if ((def.writes || checked.params.allowEdits || checked.params.changes) && body.confirmed !== true) {
           return send(res, 400, { error: 'please confirm first' });
+        }
         const running = [...jobs.values()].filter((j) => j.status === 'running');
         const sig = jobSignature(body.action, checked.params);
         const twin = running.find((j) => j.sig === sig);
-        if (twin)
+        if (twin) {
           return send(res, 409, {
             error: `"${twin.label}" is already running for ${twin.target || 'this repo'}; open it from the dock instead of starting it twice`,
             jobId: twin.id
           });
-        if (def.ai && running.some((j) => j.ai))
+        }
+        if (def.ai && running.some((j) => j.ai)) {
           return send(res, 409, {
             error:
               'an AI task is already running; wait for it, stop it, or reply in it (one at a time, so runs never touch the same files or waste tokens in parallel)'
           });
+        }
         if (running.length >= 4) return send(res, 409, { error: 'four jobs are running; wait for one to finish' });
         // /re-review needs an earlier review of the PR. With none on this machine, the full first review runs instead.
-        let action = body.action;
+        let { action } = body;
         // Same PR, same commit, already reviewed: ask before spending tokens on the same result again.
         const again = repeatedReview(action, checked.params, c.settings.reportsDir);
-        if (again && body.confirmedRepeat !== true)
+        if (again && body.confirmedRepeat !== true) {
           return send(res, 409, { error: again.message, confirm: 'repeat', review: again.review });
+        }
         const fb = rereviewFallback(action, checked.params, c.settings.reportsDir);
         if (fb) {
-          action = fb.action;
+          ({ action } = fb);
           Object.assign(checked.params, fb.params);
         }
         const r = startJob(action, checked.params, c.settings, await githubEnv(ipaths.envFile));
@@ -2722,10 +2763,12 @@ export function createServer({
       if (rp) {
         const job = jobs.get(rp[1]);
         if (!job) return send(res, 404, { error: 'no such job' });
-        if (body.allowEdits === true && body.confirmed !== true)
+        if (body.allowEdits === true && body.confirmed !== true) {
           return send(res, 400, { error: 'please confirm file edits first' });
-        if (job.ai && [...jobs.values()].some((j) => j !== job && j.ai && j.status === 'running'))
+        }
+        if (job.ai && [...jobs.values()].some((j) => j !== job && j.ai && j.status === 'running')) {
           return send(res, 409, { error: 'another AI task is running; wait for it or stop it' });
+        }
         const auth = await githubEnv(ipaths.envFile);
         job.envOverride = auth.env;
         const r = replyJob(job, body.text, body.allowEdits === true, settings, body.model);
@@ -2744,13 +2787,15 @@ export function createServer({
         // Retry: the old run is stopped and forgotten, and the same task starts again from the beginning.
         const old = jobs.get(rt[1]);
         if (!old) return send(res, 404, { error: 'no such job' });
-        if (!old.startParams)
+        if (!old.startParams) {
           return send(res, 400, { error: 'this run cannot be started again; start it from its screen' });
+        }
         if (
           body.confirmed !== true &&
           (ACTIONS[old.action]?.writes || old.startParams.allowEdits || old.startParams.changes)
-        )
+        ) {
           return send(res, 400, { error: 'please confirm first' });
+        }
         if (old.status === 'running') {
           stopJob(old);
           await new Promise((r) => {
@@ -2758,8 +2803,9 @@ export function createServer({
             setTimeout(() => (clearInterval(t), r()), 8000);
           });
         }
-        if (old.ai && [...jobs.values()].some((j) => j !== old && j.ai && j.status === 'running'))
+        if (old.ai && [...jobs.values()].some((j) => j !== old && j.ai && j.status === 'running')) {
           return send(res, 409, { error: 'another AI task is running; wait for it or stop it' });
+        }
         for (const l of old.listeners) l({ type: 'gone', next: null });
         jobs.delete(old.id);
         const c = ctx();
@@ -2777,8 +2823,9 @@ export function createServer({
           start: typeof body.start === 'string' ? body.start : '',
           md: body.md === true
         });
-        if (r.path && isPrivateFile(r.path, env))
+        if (r.path && isPrivateFile(r.path, env)) {
           return send(res, 400, { error: 'that file or folder holds tokens or private settings' });
+        }
         return r.error ? send(res, r.unsupported ? 501 : 400, r) : send(res, 200, r);
       }
       const st = /^jobs\/([\w-]+)\/stop$/.exec(p);
@@ -2799,8 +2846,9 @@ export function createServer({
       if (p.startsWith('integrations/') || p.startsWith('mcp/')) return await integrationsApi(res, p, body);
       if (p === 'github/prefer') {
         const v = String(body.source || 'auto');
-        if (!/^(auto|saved|gh:[A-Za-z0-9-]{1,39})$/.test(v))
+        if (!/^(auto|saved|gh:[A-Za-z0-9-]{1,39})$/.test(v)) {
           return send(res, 400, { error: 'pick one of the listed accounts' });
+        }
         saveSettings({ githubPreference: v }, env);
         settings = resolveSettings(flags, env);
         setGithubPreference(v);
@@ -2826,11 +2874,12 @@ export function createServer({
       if (p === 'points/check') {
         // Is a reviewer's comment valid? Script first: an outdated comment (its line changed since) is reported as
         // such without AI. Otherwise one short, read-only Claude run on the comment and its diff lines.
-        if (body.outdated && body.force !== true)
+        if (body.outdated && body.force !== true) {
           return send(res, 200, {
             stale: true,
             note: 'GitHub marks this comment outdated: the lines it was on changed after it was written, so it is probably fixed or moved. Check it with AI only if you want to be sure.'
           });
+        }
         const c = ctx();
         const where = body.path
           ? `${String(body.path).slice(0, 200)}${body.line ? `:${Number(body.line) || ''}` : ''}`
@@ -2852,6 +2901,7 @@ export function createServer({
           c
         );
         if (checked.error) return send(res, 400, checked);
+        // eslint-disable-next-line no-control-regex -- strips control characters on purpose
         checked.params.task = task.replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, ' ').slice(0, 5000); // keep the line breaks of the diff
         const r = startJob('ai-ask', checked.params, c.settings, await githubEnv(ipaths.envFile));
         if (r.error) return send(res, 400, r);
@@ -2906,8 +2956,13 @@ export function createServer({
         const dirOf = evalsView(KIT, env).cases.find((c) => c.id === caseId && !c.template);
         const runDir = path.resolve(String(body.runDir || ''));
         if (!dirOf) return send(res, 400, { error: 'pick one of your cases' });
-        if (!settings.reportsDir || !runDir.startsWith(path.resolve(settings.reportsDir) + path.sep) || !isDir(runDir))
+        if (
+          !settings.reportsDir ||
+          !runDir.startsWith(path.resolve(settings.reportsDir) + path.sep) ||
+          !isDir(runDir)
+        ) {
           return send(res, 400, { error: 'pick a review run from the reports folder' });
+        }
         const r = startJob('run-eval', { caseId, runDir, casesDir: dirOf.dir }, settings, { env: {} });
         return r.error ? send(res, 400, r) : send(res, 200, r.job);
       }
@@ -2926,10 +2981,12 @@ export function createServer({
       }
       if (p === 'rules/local/export') {
         const dest = String(body.dest || '');
-        if (!dest || !path.isAbsolute(dest) || !isDir(dest))
+        if (!dest || !path.isAbsolute(dest) || !isDir(dest)) {
           return send(res, 400, { error: 'pick a folder to export to' });
-        if (isPrivateFile(path.join(dest, 'x.md'), env))
+        }
+        if (isPrivateFile(path.join(dest, 'x.md'), env)) {
           return send(res, 400, { error: 'pick a folder outside the kit settings' });
+        }
         const r = exportLocalRules(dest, env);
         return r.error ? send(res, 400, r) : send(res, 200, r);
       }
@@ -2937,31 +2994,31 @@ export function createServer({
         const project = loadProject(env).name;
         let r;
         if (p === 'progress/module') r = saveModule(project, body, env);
-        else if (p === 'progress/module/remove')
+        else if (p === 'progress/module/remove') {
           r =
             body.confirmed === true
               ? removeModule(project, String(body.id || ''), env)
               : { error: 'please confirm first' };
-        else if (p === 'progress/comment')
+        } else if (p === 'progress/comment') {
           r = addComment(project, String(body.id || ''), body.text, body.by || '', env);
-        else if (p === 'progress/attach') r = attachFile(project, String(body.id || ''), body, env);
-        else if (p === 'progress/attach/remove')
+        } else if (p === 'progress/attach') r = attachFile(project, String(body.id || ''), body, env);
+        else if (p === 'progress/attach/remove') {
           r = removeAttachment(project, String(body.id || ''), String(body.name || ''), env);
-        else if (p === 'progress/import') r = importSheet(project, body, env);
+        } else if (p === 'progress/import') r = importSheet(project, body, env);
         else if (p === 'progress/import/apply') r = applySheet(project, body, env);
-        else if (p === 'progress/sheet/remove')
+        else if (p === 'progress/sheet/remove') {
           r =
             body.confirmed === true
               ? removeSheet(project, String(body.id || ''), { keepModules: body.keepModules === true }, env)
               : { error: 'please confirm first' };
-        else if (p === 'progress/group/remove')
+        } else if (p === 'progress/group/remove') {
           r =
             body.confirmed === true
               ? removeGroup(project, String(body.key || ''), env)
               : { error: 'please confirm first' };
-        else if (p === 'progress/reset')
+        } else if (p === 'progress/reset') {
           r = body.confirmed === true ? resetProgress(project, env) : { error: 'please confirm first' };
-        else if (p === 'progress/sheet') r = sheetForImport(project, String(body.id || ''), env);
+        } else if (p === 'progress/sheet') r = sheetForImport(project, String(body.id || ''), env);
         else if (p === 'progress/sync-tests') {
           const repo = listRepos(settings.root).find((x) => x.name === body.repo);
           r = repo ? syncFromTests(project, repo, env) : { error: 'pick one of the listed repos' };
@@ -3023,10 +3080,11 @@ export function createServer({
         const r = removeSaved(String(body.id || ''), env);
         return r.error ? send(res, 400, r) : send(res, 200, r);
       }
-      if (p === 'saved/clear')
+      if (p === 'saved/clear') {
         return body.confirmed === true
           ? send(res, 200, clearSaved(env))
           : send(res, 400, { error: 'please confirm first' });
+      }
       if (p === 'queue/remove') {
         const r = removeQueueItem(String(body.id || ''), env);
         return r.error ? send(res, 400, r) : send(res, 200, r);
@@ -3081,11 +3139,12 @@ export function createServer({
           if (body.path) {
             const f = readForImport(body.path, env);
             if (f.error) return send(res, 400, f);
-            text = f.text;
+            ({ text } = f);
           } else if (body.form) text = customTemplate(kind, body.form);
           if (!text) return send(res, 400, { error: 'pick a file or fill in the form' });
-          if (kind === 'rule' && body.scope)
+          if (kind === 'rule' && body.scope) {
             text = withRuleScope(text, Object.hasOwn(RULE_SCOPES, body.scope) ? body.scope : 'all');
+          }
           const r = saveCustom(
             kind,
             { name: body.name || body.form?.name, text, overwrite: body.overwrite === true },
@@ -3183,8 +3242,9 @@ export function createServer({
         for (const k of ['root', 'reportsDir']) {
           if (body[k] === undefined) continue;
           const v = cleanText(body[k], 500);
-          if (v && !isDir(v))
+          if (v && !isDir(v)) {
             return send(res, 400, { error: `${k === 'root' ? 'Repos folder' : 'Reports folder'} not found: ${v}` });
+          }
           patch[k] = v ? path.resolve(v) : undefined;
         }
         if (body.claudePath !== undefined) {
@@ -3195,16 +3255,18 @@ export function createServer({
         }
         if (body.allowedTools !== undefined) {
           const v = cleanText(body.allowedTools, 1000);
-          if (v && !/^[A-Za-z0-9_,:*() ./-]+$/.test(v))
+          if (v && !/^[A-Za-z0-9_,:*() ./-]+$/.test(v)) {
             return send(res, 400, { error: 'allowed tools: use names like Read,Grep,Bash(git diff:*)' });
+          }
           patch.allowedTools = cleanTools(v);
         }
         if (body.models && typeof body.models === 'object') {
           const m = {};
           for (const t of MODEL_TASKS) {
             const v = cleanText(body.models[t], 60);
-            if (v && !MODEL_RE.test(v))
+            if (v && !MODEL_RE.test(v)) {
               return send(res, 400, { error: `model for ${t}: use opus, sonnet, haiku or a model id` });
+            }
             m[t] = v;
           }
           patch.models = m;
@@ -3216,14 +3278,16 @@ export function createServer({
         if (typeof body.autoRefresh === 'boolean') patch.autoRefresh = body.autoRefresh;
         if (body.refreshMinutes !== undefined) {
           const n = Number(body.refreshMinutes);
-          if (![1, 2, 5, 10, 15, 30, 60].includes(n))
+          if (![1, 2, 5, 10, 15, 30, 60].includes(n)) {
             return send(res, 400, { error: 'refresh every 1, 2, 5, 10, 15, 30 or 60 minutes' });
+          }
           patch.refreshMinutes = n;
         }
         if (body.maxTurns !== undefined) {
           const n = Number(body.maxTurns);
-          if (!Number.isInteger(n) || n < 0 || n > 500)
+          if (!Number.isInteger(n) || n < 0 || n > 500) {
             return send(res, 400, { error: 'stop after: a whole number from 0 (no limit) to 500' });
+          }
           patch.maxTurns = n;
         }
         if (body.instructions && typeof body.instructions === 'object') {
@@ -3231,6 +3295,7 @@ export function createServer({
             ['all', 'review', 'tests'].map((k) => [
               k,
               String(body.instructions[k] ?? '')
+                // eslint-disable-next-line no-control-regex -- strips control characters on purpose
                 .replace(/\u0000/g, '')
                 .slice(0, 4000)
             ])
@@ -3314,7 +3379,7 @@ export function createServer({
   /** Start one queued workflow (a script action: no AI, no tokens). */
   function runWorkflow(it, scheduled) {
     const c = ctx();
-    const action = it.workflow.action;
+    const { action } = it.workflow;
     const checked = checkParams(
       action,
       { repo: it.workflow.repo || settings.defaultRepo || c.repos.find((r) => r.project)?.name },

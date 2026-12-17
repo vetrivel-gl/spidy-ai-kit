@@ -109,12 +109,13 @@ export function ghSwitch(user, host = 'github.com') {
     env: { ...process.env, ...NO_ENV_TOKENS }
   });
   if (r.error) return { error: 'GitHub CLI (gh) is not installed' };
-  if (r.status !== 0)
+  if (r.status !== 0) {
     return {
       error: String(r.stderr || r.stdout || 'gh auth switch failed')
         .trim()
         .slice(0, 300)
     };
+  }
   cache.clear();
   return { ok: true };
 }
@@ -126,8 +127,9 @@ export function ghSwitch(user, host = 'github.com') {
 export async function ghTestAccount(user, fetchImpl = fetch) {
   if (!/^[A-Za-z0-9-]{1,39}$/.test(String(user || ''))) return { ok: false, message: 'not a GitHub user name' };
   const token = ghLoginToken(user);
-  if (!token)
+  if (!token) {
     return { ok: false, user, message: `gh has no usable token for ${user}: run gh auth refresh --user ${user}` };
+  }
   return { user, ...(await tokenWhoAmI(token, fetchImpl)) };
 }
 
@@ -182,8 +184,9 @@ export async function tokenWhoAmI(token, fetchImpl = fetch) {
  */
 export async function ghAddAccount(token, fetchImpl = fetch) {
   const t = String(token || '').trim();
-  if (!/^(gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})$/.test(t))
+  if (!/^(gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})$/.test(t)) {
     return { error: 'paste a GitHub token (starts with ghp_ or github_pat_)' };
+  }
   const who = await tokenWhoAmI(t, fetchImpl);
   if (!who.ok) return { error: who.message };
   const r = spawnSync('gh', ['auth', 'login', '--hostname', 'github.com', '--with-token'], {
@@ -194,12 +197,13 @@ export async function ghAddAccount(token, fetchImpl = fetch) {
     env: { ...process.env, ...NO_ENV_TOKENS }
   });
   if (r.error) return { error: 'GitHub CLI (gh) is not installed' };
-  if (r.status !== 0)
+  if (r.status !== 0) {
     return {
       error: `gh did not accept the token: ${String(r.stderr || r.stdout || '')
         .trim()
         .slice(0, 300)}`
     };
+  }
   cache.clear();
   return { ok: true, login: who.login, gh: ghAccounts() };
 }
@@ -280,9 +284,10 @@ export function githubToken(envFile, env = process.env, fetchImpl = fetch) {
       if (!token || seen.has(token)) continue;
       seen.add(token);
       const r = await checkToken(api, token, fetchImpl);
-      if (r.ok)
+      if (r.ok) {
         return { token, source: c.source, label: c.label, login: r.login, api: saved.GITHUB_API_URL || '', problems };
-      if (r.ok === null)
+      }
+      if (r.ok === null) {
         fallback = fallback || {
           token,
           source: c.source,
@@ -292,7 +297,7 @@ export function githubToken(envFile, env = process.env, fetchImpl = fetch) {
           problems,
           unverified: true
         };
-      else problems.push({ source: c.source, label: c.label, status: r.status, hint: HINT[c.source] });
+      } else problems.push({ source: c.source, label: c.label, status: r.status, hint: HINT[c.source] });
     }
     return (
       fallback || {
@@ -393,15 +398,19 @@ async function call(api, p, token, fetchImpl) {
 export function accessReason(status, message = '', rateLeft = null, sso = null) {
   const m = String(message || '');
   if (status === 401) return 'the GitHub token was not accepted (expired or wrong)';
-  if (status === 403 && (sso || /SAML|SSO/i.test(m)))
+  if (status === 403 && (sso || /SAML|SSO/i.test(m))) {
     return 'the organisation uses SSO: on GitHub open Settings → Developer settings → your token → Configure SSO → Authorize for the organisation';
+  }
   if (status === 403 && rateLeft === '0') return 'GitHub rate limit reached; try again in a few minutes';
-  if (status === 403 && /fine-grained|not been approved|pending|policy/i.test(m))
+  if (status === 403 && /fine-grained|not been approved|pending|policy/i.test(m)) {
     return 'the organisation has not approved this fine-grained token yet (an org owner approves it under Settings → Personal access tokens → Pending requests)';
-  if (status === 403)
+  }
+  if (status === 403) {
     return `the token has no permission here${m ? ` (${m})` : ''}: give it Contents and Pull requests read access`;
-  if (status === 404)
+  }
+  if (status === 404) {
     return 'the token cannot see this repo: for a fine-grained token set Resource owner = the organisation and include this repo under Repository access (or use your gh login)';
+  }
   return `GitHub answered ${status}${m ? `: ${m}` : ''}`;
 }
 
@@ -413,8 +422,9 @@ export async function checkRepoAccess({ repos, envFile, fetchImpl = fetch }) {
   await Promise.all(
     repos.map(async (r) => {
       const rem = remoteOf(r.path, tok.api);
-      if (!rem)
+      if (!rem) {
         return out.push({ repo: r.name, ok: false, skipped: true, reason: 'no GitHub origin remote in this clone' });
+      }
       try {
         const d = await call(rem.api, `/repos/${rem.owner}/${rem.repo}`, tok.token, fetchImpl);
         out.push({
@@ -457,9 +467,9 @@ export async function accessMatrix({
   const savedApi = saved.GITHUB_API_URL || '';
   const api = githubApiBase(savedApi || env.GITHUB_API_URL || '');
   let cands;
-  if (token)
+  if (token) {
     cands = [{ id: null, source: 'pasted', label: 'the pasted token (not saved)', token: String(token).trim() }];
-  else if (current) {
+  } else if (current) {
     const t = await githubToken(envFile, env, fetchImpl);
     cands = t.token
       ? [{ id: t.source === 'saved' ? 'saved' : null, source: t.source, label: t.label, token: t.token }]
@@ -499,16 +509,18 @@ export async function accessMatrix({
       if (who.ok === false) {
         const reason =
           who.status === 401 ? 'token not accepted (expired or revoked)' : `token refused (HTTP ${who.status})`;
-        for (const r of list)
+        for (const r of list) {
           out.repos[r.name] = r.rem
             ? { ok: false, reason }
             : { ok: false, skipped: true, reason: 'no GitHub origin remote in this clone' };
+        }
         return out;
       }
       await Promise.all(
         list.map(async (r) => {
-          if (!r.rem)
+          if (!r.rem) {
             return (out.repos[r.name] = { ok: false, skipped: true, reason: 'no GitHub origin remote in this clone' });
+          }
           try {
             const d = await call(r.rem.api, `/repos/${r.rem.owner}/${r.rem.repo}`, c.token, fetchImpl);
             out.repos[r.name] = { ok: true, private: !!d.private, canPush: !!d.permissions?.push };
@@ -602,19 +614,20 @@ export async function diagnoseRepo({ name, repoPath, envFile, env = process.env,
       redirect: 'error',
       signal: AbortSignal.timeout(15_000)
     });
-    status = res.status;
+    ({ status } = res);
     sso = res.headers?.get?.('x-github-sso') || '';
   } catch (e) {
     add('Read the repo', false, `no answer from GitHub (${e.message})`);
   }
-  if (status)
+  if (status) {
     add(
       'Read the repo',
       status === 200,
       status === 200
         ? 'the access in use can see it'
-        : `GitHub answered HTTP ${status}${status === 404 ? ' (GitHub says "not found" when a token is not allowed to see a private repo)' : ''}${sso ? ` · SSO required` : ''}`
+        : `GitHub answered HTTP ${status}${status === 404 ? ' (GitHub says "not found" when a token is not allowed to see a private repo)' : ''}${sso ? ' · SSO required' : ''}`
     );
+  }
   let member = null;
   if (who.login && status !== 200) {
     try {
@@ -689,10 +702,11 @@ export async function diagnoseRepo({ name, repoPath, envFile, env = process.env,
       'Otherwise make a new token for the organisation (Paste a token tab).'
     ];
   }
-  if (status !== 200 && works.length)
+  if (status !== 200 && works.length) {
     fix.unshift(
       `Quickest fix: use ${works[0].label}${works[0].login ? ` (${works[0].login})` : ''}, it can see this repo.`
     );
+  }
   return {
     name,
     repo: `${rem.owner}/${rem.repo}`,
@@ -746,19 +760,21 @@ export async function testGithubMcp(token, fetchImpl = fetch, url = GITHUB_MCP_U
       }),
       signal: AbortSignal.timeout(20_000)
     });
-    if (res.status === 401)
+    if (res.status === 401) {
       return {
         ok: false,
         status: 401,
         message: 'GitHub MCP did not accept this access (401: expired, revoked, or the token type is not allowed)'
       };
-    if (res.status === 403)
+    }
+    if (res.status === 403) {
       return {
         ok: false,
         status: 403,
         message:
           'GitHub MCP refused this access (403): the organisation may block MCP / Copilot access for tokens, or SSO is needed'
       };
+    }
     if (!res.ok) return { ok: false, status: res.status, message: `GitHub MCP answered HTTP ${res.status}` };
     const text = await res.text();
     let body = null;
@@ -808,7 +824,7 @@ function shapePr(repo, p) {
 /** Pull requests of every local repo that lives on GitHub. state: open | closed | all. */
 export async function listPRs({ repos, state = 'open', envFile, fetchImpl = fetch }) {
   const tok = await githubToken(envFile, process.env, fetchImpl);
-  if (!tok.token)
+  if (!tok.token) {
     return {
       error: tok.problems.length
         ? `No working GitHub token: ${tok.problems.map((p) => `${p.label} was rejected (${p.status})`).join('; ')}. ${tok.problems[0].hint}`
@@ -816,6 +832,7 @@ export async function listPRs({ repos, state = 'open', envFile, fetchImpl = fetc
       items: [],
       repos: []
     };
+  }
   const st = ['open', 'closed', 'all'].includes(state) ? state : 'open';
   const out = [];
   const status = [];
@@ -867,8 +884,9 @@ export async function prDetails({ repoPath, repoName, number, envFile, fetchImpl
       if (!rv.user || rv.state === 'PENDING') continue;
       const prev = latest.get(rv.user.login);
       // A comment after an approval does not undo the approval.
-      if (!prev || rv.state !== 'COMMENTED' || prev.state === 'COMMENTED')
+      if (!prev || rv.state !== 'COMMENTED' || prev.state === 'COMMENTED') {
         latest.set(rv.user.login, { user: rv.user.login, state: rv.state, at: rv.submitted_at, bot: isBot(rv.user) });
+      }
     }
     const last = commits[commits.length - 1];
     const committers = [...new Set(commits.map((c) => c.author?.login || c.commit?.author?.name).filter(Boolean))];
@@ -1024,15 +1042,18 @@ export function commentPriority(body, source = 'person') {
     /\b(critical|blocker|blocking|security|vulnerab\w*|injection|leak\w*|data loss|severity:\s*(critical|high)|high severity|p0|p1)\b|🔴|🚨/i.test(
       t
     )
-  )
+  ) {
     return 'High';
+  }
   if (
     /\b(nit|nitpick|minor|optional|style|typo|cosmetic|low|consider|could|maybe|suggestion)\b|🟡|🔵|💡/i.test(t) &&
     !/\b(must|bug|wrong|broken|fails?)\b/i.test(t)
-  )
+  ) {
     return 'Low';
-  if (/\b(major|bug|must|incorrect|wrong|broken|fails?|error|medium|race|missing|should not)\b|🟠|⚠/i.test(t))
+  }
+  if (/\b(major|bug|must|incorrect|wrong|broken|fails?|error|medium|race|missing|should not)\b|🟠|⚠/i.test(t)) {
     return 'Medium';
+  }
   return source === 'person' ? 'Medium' : 'Low';
 }
 
@@ -1062,8 +1083,9 @@ export async function prComments({ repoPath, repoName, number, envFile, fetchImp
     ]);
     const points = [];
     const replies = new Map();
-    for (const c of inline)
+    for (const c of inline) {
       if (c.in_reply_to_id) replies.set(c.in_reply_to_id, [...(replies.get(c.in_reply_to_id) || []), c]);
+    }
     for (const c of inline) {
       if (c.in_reply_to_id) continue;
       const source = commentSource(c.user);

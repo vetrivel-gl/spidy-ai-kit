@@ -81,17 +81,20 @@ export function inspect(kind, text, fallbackName = '') {
   const t = String(text || '').replace(/\r\n/g, '\n');
   if (!t.trim()) problems.push('the file is empty');
   if (Buffer.byteLength(t) > MAX) problems.push('the file is larger than 64 KB');
+  // eslint-disable-next-line no-control-regex -- a NUL byte means the upload is not text
   if (/\u0000/.test(t)) problems.push('this is not a text file');
   const { fields, body } = frontMatterOf(t);
   const name = slug(fields.name || fallbackName);
   if (!NAME_RE.test(name)) problems.push('it needs a name: letters, digits and dashes');
   if (kind === 'agent') {
-    if (!fields.name)
+    if (!fields.name) {
       problems.push('an agent file starts with front matter: name, description (and optionally model, tools)');
+    }
     if (!fields.description) problems.push('add a description: Claude reads it to decide when to use the agent');
   }
-  if (kind === 'command' && !fields.description)
+  if (kind === 'command' && !fields.description) {
     problems.push('add a description in the front matter, so the command list can show what it does');
+  }
   if (!body.trim()) problems.push('there are no instructions after the front matter');
   return {
     name,
@@ -213,17 +216,20 @@ export function saveCustom(
     if (!i.text.trim()) return { error: 'the rule file is empty' };
     if (Buffer.byteLength(i.text) > MAX) return { error: 'the file is larger than 64 KB' };
   } else if (i.problems.length) return { error: i.problems.join('; ') };
-  if (kind === 'agent' && kitNames.agents.includes(n))
+  if (kind === 'agent' && kitNames.agents.includes(n)) {
     return { error: `the kit already has an agent called ${n}; pick another name so both keep working` };
-  if (kind === 'command' && kitNames.commands.includes(n))
+  }
+  if (kind === 'command' && kitNames.commands.includes(n)) {
     return { error: `the kit already has /${n}; pick another name so both keep working` };
+  }
   const target = path.join(dir, `${n}.md`);
   if (fs.existsSync(target)) {
-    if (!overwrite)
+    if (!overwrite) {
       return {
         error: `you already have ${kind === 'command' ? '/' : ''}${n}; tick "replace" to update it (the old one is kept as a backup)`,
         exists: true
       };
+    }
     fs.mkdirSync(p.backup, { recursive: true });
     fs.copyFileSync(target, path.join(p.backup, `${kind}-${n}-${new Date().toISOString().replace(/[:.]/g, '-')}.md`));
   }
@@ -271,8 +277,9 @@ export function template(kind, { name, description, model, tools, body, scope })
   const d = String(description || '')
     .replace(/\n/g, ' ')
     .trim();
-  if (kind === 'agent')
+  if (kind === 'agent') {
     return `---\nname: ${n}\ndescription: ${d}\nmodel: ${model || 'inherit'}\n${tools ? `tools: ${tools}\n` : ''}---\n\n${String(body || '').trim()}\n`;
+  }
   if (kind === 'command') return `---\ndescription: ${d}\n---\n\n${String(body || '').trim()}\n`;
   return withRuleScope(`# ${d || n}\n\n${String(body || '').trim()}\n`, scope);
 }

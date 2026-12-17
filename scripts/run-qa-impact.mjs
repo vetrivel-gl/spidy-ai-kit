@@ -150,11 +150,12 @@ export function impactOf(changed, files, rev) {
     const queue = [c];
     const specs = new Set(SPEC.test(c) ? [c] : []);
     // Config and global setup are loaded by the runner, not imported, so the graph never reaches the specs.
-    if (SUITE_WIDE.test(c))
+    if (SUITE_WIDE.test(c)) {
       for (const f of suiteSpecs(c, files)) {
         specs.add(f);
         seen.add(f);
       }
+    }
     while (queue.length) {
       const cur = queue.shift();
       for (const user of rev.get(cur) || []) {
@@ -208,10 +209,11 @@ export function formatImpact(rows) {
     '| Changed file | Used by specs | Modules | Risk |',
     '|---|---|---|---|'
   ];
-  for (const r of rows)
+  for (const r of rows) {
     lines.push(
       `| ${r.file} | ${r.specs.length} | ${r.modules.join(', ') || '—'} | ${r.risk}${r.shared ? ' (shared config / fixtures)' : ''} |`
     );
+  }
   if (all.length) {
     lines.push(
       '',
@@ -223,8 +225,9 @@ export function formatImpact(rows) {
     );
     if (all.length > 40) lines.push(`(${all.length - 40} more in .cursor/last-run/qa-impact.json)`);
   }
-  if (overall === 'High')
+  if (overall === 'High') {
     lines.push('', 'High risk: re-run every module listed before you push, and tell the owners of the other modules.');
+  }
   return lines.join('\n');
 }
 
