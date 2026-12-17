@@ -34,7 +34,9 @@ function historyFolder(root, env = process.env) {
   if (String(env.KCT_HISTORY_HOME || '').trim()) return path.resolve(root, env.KCT_HISTORY_HOME.trim());
   const name = path.basename(path.resolve(root));
   try {
-    const chosen = JSON.parse(fs.readFileSync(path.join(aiHome(env), 'run-history', 'choices.json'), 'utf8')).repos?.[name]?.folder;
+    const chosen = JSON.parse(fs.readFileSync(path.join(aiHome(env), 'run-history', 'choices.json'), 'utf8')).repos?.[
+      name
+    ]?.folder;
     if (typeof chosen === 'string' && chosen.trim()) return path.resolve(root, chosen.trim());
   } catch {
     /* no choices yet */
@@ -67,7 +69,7 @@ const COLUMNS = [
   'status',
   'attempts',
   'duration_s',
-  'error',
+  'error'
 ];
 const STATUSES = ['Pass', 'Fail', 'Flaky', 'Skipped'];
 // At the start of the title only: SEED / CLEANUP helpers name the TCs they serve later in their title and must not
@@ -248,8 +250,7 @@ function parseRunFile(text) {
     .replace(/^./u, (c) => (c.charCodeAt(0) === 0xfeff ? '' : c))
     .split(/\r?\n/)
     .filter((l) => l.length);
-  if (lines[0] !== FORMAT_TAG)
-    return { rows: [], complete: false, error: 'not a run-history file' };
+  if (lines[0] !== FORMAT_TAG) return { rows: [], complete: false, error: 'not a run-history file' };
   const head = splitCsvLine(lines[1] || '');
   const rows = [];
   let end = null;
@@ -382,8 +383,11 @@ function testModules(root, pattern = DEFAULT_TC_PATTERN) {
     }
     return entries.some((e) =>
       e.isDirectory()
-        ? depth < 6 && !e.name.startsWith('.') && e.name !== 'node_modules' && hasTcSpec(path.join(dir, e.name), depth + 1)
-        : SPEC_FILE.test(e.name) && hasTc(path.join(dir, e.name)),
+        ? depth < 6 &&
+          !e.name.startsWith('.') &&
+          e.name !== 'node_modules' &&
+          hasTcSpec(path.join(dir, e.name), depth + 1)
+        : SPEC_FILE.test(e.name) && hasTc(path.join(dir, e.name))
     );
   };
   let dirs = [];
@@ -394,7 +398,9 @@ function testModules(root, pattern = DEFAULT_TC_PATTERN) {
   }
   return dirs
     .map((e) => e.name)
-    .filter((n) => !n.startsWith('.') && n !== 'node_modules' && MODULE_NAME.test(n) && hasTcSpec(path.join(base, n), 1))
+    .filter(
+      (n) => !n.startsWith('.') && n !== 'node_modules' && MODULE_NAME.test(n) && hasTcSpec(path.join(base, n), 1)
+    )
     .sort();
 }
 
@@ -423,12 +429,9 @@ function runFileInfo(file) {
       parent: r.parent_run_id || '',
       startedAt: r.run_started_at || '',
       // Files written before run_scope existed: a stopped run is partial, anything else full.
-      scope:
-        r.run_scope === 'partial' || (r.run_status && r.run_status !== 'complete')
-          ? 'partial'
-          : 'full',
+      scope: r.run_scope === 'partial' || (r.run_status && r.run_status !== 'complete') ? 'partial' : 'full',
       rows,
-      complete,
+      complete
     };
   } catch {
     return null;
@@ -460,9 +463,7 @@ function pruneRuns(dir, keep) {
   const keptFull = full.slice(-Math.max(1, keep));
   const since = keptFull.length ? keptFull[0].startedAt : '';
   const kept = new Set(
-    parents
-      .filter((f) => (f.scope === 'partial' ? f.startedAt >= since : keptFull.includes(f)))
-      .map((f) => f.runId),
+    parents.filter((f) => (f.scope === 'partial' ? f.startedAt >= since : keptFull.includes(f))).map((f) => f.runId)
   );
   const moved = [];
   for (const f of files) {
@@ -516,5 +517,5 @@ module.exports = {
   splitCsvLine,
   statusOf,
   tcIdOf,
-  tcPattern,
+  tcPattern
 };

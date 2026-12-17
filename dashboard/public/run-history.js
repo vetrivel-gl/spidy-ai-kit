@@ -11,10 +11,26 @@ const TABS = [
   ['runtime', 'Run time'],
   ['sheet', 'Sheet view'],
   ['reports', 'Reports'],
-  ['clean', 'Clean up'],
+  ['clean', 'Clean up']
 ];
 // inLatest: the TCs with that final result in the latest run (what a number in the strip counts), not each TC's newest.
-const FILTERS = { q: '', submodule: '', priority: '', latest: '', inLatest: '', branch: '', runner: '', cat: '', sort: 'id', sheetQ: '', sheetDiff: false, sheetBy: null, rtQ: '', rtSort: 'time', rtSt: '' };
+const FILTERS = {
+  q: '',
+  submodule: '',
+  priority: '',
+  latest: '',
+  inLatest: '',
+  branch: '',
+  runner: '',
+  cat: '',
+  sort: 'id',
+  sheetQ: '',
+  sheetDiff: false,
+  sheetBy: null,
+  rtQ: '',
+  rtSort: 'time',
+  rtSt: ''
+};
 // repAll: the Reports tab lists every module's reports, not only this module's.
 const ui = { repo: '', module: '', tab: 'overview', repAll: false, ...FILTERS };
 try {
@@ -30,7 +46,8 @@ const keep = () => {
   }
 };
 const resetFilters = () => Object.assign(ui, FILTERS);
-const filtersOn = () => ['q', 'submodule', 'priority', 'latest', 'inLatest', 'branch', 'runner', 'cat'].some((k) => ui[k]);
+const filtersOn = () =>
+  ['q', 'submodule', 'priority', 'latest', 'inLatest', 'branch', 'runner', 'cat'].some((k) => ui[k]);
 const CLEAR = { q: '', latest: '', inLatest: '', cat: '', submodule: '', priority: '', branch: '', runner: '' };
 
 const STYLE = `
@@ -394,10 +411,27 @@ let copy;
 let modal;
 let emptyState;
 // rep: the Reports tab's list ({ repo, at, d } once loaded; busy while it loads, error when it failed).
-const S = { view: null, h: null, repo: '', v: null, at: 0, groups: {}, runsOpen: false, poll: null, seen: '', rep: null };
+const S = {
+  view: null,
+  h: null,
+  repo: '',
+  v: null,
+  at: 0,
+  groups: {},
+  runsOpen: false,
+  poll: null,
+  seen: '',
+  rep: null
+};
 
-const pill = (s) => (s ? `<span class="rh-st" style="--c:${COLOR[s] || 'var(--muted)'}">${esc(s)}</span>` : '<span class="faint">—</span>');
-const CAT_HELP = { set: 'Set by a person', suggested: 'Suggested from the error text', carried: 'Carried from the previous failure with the same error', ai: 'Suggested by AI for this error; not checked by a person' };
+const pill = (s) =>
+  s ? `<span class="rh-st" style="--c:${COLOR[s] || 'var(--muted)'}">${esc(s)}</span>` : '<span class="faint">—</span>';
+const CAT_HELP = {
+  set: 'Set by a person',
+  suggested: 'Suggested from the error text',
+  carried: 'Carried from the previous failure with the same error',
+  ai: 'Suggested by AI for this error; not checked by a person'
+};
 /** A fail category as text; a suggestion or carried value is shown in italics with a question mark (AI ones tagged). */
 const catText = (c) =>
   c && c.value
@@ -437,7 +471,10 @@ const reEsc = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /** Fill a rerun command template from the repo's config. */
 const fillCmd = (tpl, o) => String(tpl || '').replace(/\{(run|module|tcs)\}/g, (_, k) => o[k] ?? '');
 // With a list (the TCs still failing on this screen) the `some` template, as the dashboard's own Re-run uses.
-const rerunCmd = (v, run, tcs) => (tcs?.length && v.commands?.rerunSome ? fillCmd(v.commands.rerunSome, { run, module: v.module, tcs: tcs.map(reEsc).join('|') }) : fillCmd(v.commands?.rerunAll, { run, module: v.module }));
+const rerunCmd = (v, run, tcs) =>
+  tcs?.length && v.commands?.rerunSome
+    ? fillCmd(v.commands.rerunSome, { run, module: v.module, tcs: tcs.map(reEsc).join('|') })
+    : fillCmd(v.commands?.rerunAll, { run, module: v.module });
 
 // ---------------------------------------------------------------------------------------------------------------
 // Rerun from the dashboard: the repo's rerunCommand runs as a dashboard job (live output, Stop), one at a time.
@@ -452,7 +489,7 @@ const rerunBtn = (attrs, text, cls = 'btn') =>
   `<button class="${cls}" ${rerunBusy() ? 'disabled title="A test run is running"' : ''} ${attrs}>${icon('play')}${text ? ` ${esc(text)}` : ''}</button>`;
 
 function startRerun(runId, tcs, after) {
-  const v = S.v;
+  const { v } = S;
   const run = v.runs.find((r) => r.id === runId);
   const n = tcs ? tcs.length : run?.failed || 0;
   // "All" sends the screen's list of what still fails, so the command shown is the one that runs.
@@ -465,13 +502,15 @@ function startRerun(runId, tcs, after) {
     {
       okLabel: `Re-run ${n} TC(s)`,
       onOk: async () => {
-        const job = await api('run-history/rerun', { body: { repo: S.repo, module: v.module, runId, tcs: tcs || undefined, confirmed: true } });
+        const job = await api('run-history/rerun', {
+          body: { repo: S.repo, module: v.module, runId, tcs: tcs || undefined, confirmed: true }
+        });
         S.h.showJob?.(job, true);
         after?.();
         toast('Rerun started');
         await reload();
-      },
-    },
+      }
+    }
   );
   return m;
 }
@@ -512,8 +551,16 @@ function liveHtml(v) {
   const ended = Date.parse(j.endedAt || '');
   if (S.seen === j.id || !Number.isFinite(ended) || Date.now() - ended > 30 * 60_000) return '';
   // The recorded rerun (a rerun of that run that started after the job did), if the recorder wrote one.
-  const rec = v.runs.find((r) => r.type === 'rerun' && r.parent === j.runId && Date.parse(r.startedAt) >= Date.parse(j.startedAt) - 60_000);
-  const c = rec ? (rec.counts.Fail ? 'var(--warn)' : 'var(--ok)') : j.status === 'stopped' ? 'var(--faint)' : 'var(--bad)';
+  const rec = v.runs.find(
+    (r) => r.type === 'rerun' && r.parent === j.runId && Date.parse(r.startedAt) >= Date.parse(j.startedAt) - 60_000
+  );
+  const c = rec
+    ? rec.counts.Fail
+      ? 'var(--warn)'
+      : 'var(--ok)'
+    : j.status === 'stopped'
+      ? 'var(--faint)'
+      : 'var(--bad)';
   const text = rec
     ? `Rerun ${rec.rerunNo} recorded: ${rec.counts.Pass} pass, ${rec.counts.Fail} fail${rec.counts.Flaky ? `, ${rec.counts.Flaky} flaky` : ''}`
     : j.status === 'stopped'
@@ -555,11 +602,20 @@ function trendSvg(trend) {
   const cx = (i) => L + slot * (i + 0.5);
   const y = (val) => H - 30 - (val / 100) * (H - 52);
   const grid = [0, 25, 50, 75, 100]
-    .map((g) => `<line x1="${L}" x2="${R}" y1="${y(g)}" y2="${y(g)}" stroke="var(--line)" ${g % 50 ? 'stroke-dasharray="2 4"' : ''}/><text x="${L - 8}" y="${y(g) + 4}" font-size="10" text-anchor="end" fill="var(--faint)">${g}%</text>`)
+    .map(
+      (g) =>
+        `<line x1="${L}" x2="${R}" y1="${y(g)}" y2="${y(g)}" stroke="var(--line)" ${g % 50 ? 'stroke-dasharray="2 4"' : ''}/><text x="${L - 8}" y="${y(g) + 4}" font-size="10" text-anchor="end" fill="var(--faint)">${g}%</text>`
+    )
     .join('');
   // Date under every column while they fit, otherwise under the first and the last.
   const every = slot >= 62;
-  const xl = trend.map((t, i) => (every || i === 0 || i === trend.length - 1 ? `<text x="${cx(i)}" y="${H - 10}" font-size="10" text-anchor="middle" fill="var(--faint)">${esc(when(t.at).slice(5, 11))}</text>` : '')).join('');
+  const xl = trend
+    .map((t, i) =>
+      every || i === 0 || i === trend.length - 1
+        ? `<text x="${cx(i)}" y="${H - 10}" font-size="10" text-anchor="middle" fill="var(--faint)">${esc(when(t.at).slice(5, 11))}</text>`
+        : ''
+    )
+    .join('');
   const cols = trend
     .map((t, i) => {
       const c = t.counts || {};
@@ -578,10 +634,16 @@ function trendSvg(trend) {
             .join('')
         : `<rect x="${x0}" y="${y(100)}" width="${bw}" height="${y(0) - y(100)}" fill="var(--line)"/>`;
       const rate = t.finalRate ?? t.firstRate;
-      const first = t.firstRate !== null && t.firstRate !== undefined && t.firstRate !== t.finalRate ? `<line x1="${x0 - 4}" x2="${x0 + bw + 4}" y1="${y(t.firstRate)}" y2="${y(t.firstRate)}" stroke="var(--text)" stroke-width="1.6" stroke-dasharray="3 2"/>` : '';
+      const first =
+        t.firstRate !== null && t.firstRate !== undefined && t.firstRate !== t.finalRate
+          ? `<line x1="${x0 - 4}" x2="${x0 + bw + 4}" y1="${y(t.firstRate)}" y2="${y(t.firstRate)}" stroke="var(--text)" stroke-width="1.6" stroke-dasharray="3 2"/>`
+          : '';
       // The newest run's rate always; the others while the columns are wide (the hover tip has every run's numbers).
       const newest = i === trend.length - 1;
-      const val = rate === null || rate === undefined || !(every || newest) ? '' : `<text x="${cx(i)}" y="${y(100) - 6}" font-size="11" font-weight="${newest ? 700 : 600}" text-anchor="middle" fill="var(--text)">${esc(String(Math.round(rate * 10) / 10))}%</text>`;
+      const val =
+        rate === null || rate === undefined || !(every || newest)
+          ? ''
+          : `<text x="${cx(i)}" y="${y(100) - 6}" font-size="11" font-weight="${newest ? 700 : 600}" text-anchor="middle" fill="var(--text)">${esc(String(Math.round(rate * 10) / 10))}%</text>`;
       return `<g class="pt" data-pt="${i}"><rect class="hit" x="${cx(i) - slot / 2}" y="${y(100) - 20}" width="${slot}" height="${y(0) - y(100) + 20}" rx="6" fill="transparent"/><clipPath id="rh-c${i}"><rect x="${x0}" y="${y(100)}" width="${bw}" height="${y(0) - y(100) + 6}" rx="4"/></clipPath><g class="col" clip-path="url(#rh-c${i})">${segs}</g>${first}<rect class="rh-anchor" x="${cx(i)}" y="${y(100) - 18}" width="0" height="0"/>${val}</g>`;
     })
     .join('');
@@ -592,7 +654,8 @@ function trendSvg(trend) {
 /** TC IDs as small status pills (the latest result's colour); long lists fold. */
 function pills(ids, byId, max = 40) {
   if (!ids.length) return '<span class="faint small">None</span>';
-  const one = (id) => `<span class="rh-pill" data-tc="${esc(id)}" style="--c:${COLOR[byId.get(id)?.latest] || 'var(--faint)'}" title="${esc(byId.get(id)?.title || '')}">${esc(id)}</span>`;
+  const one = (id) =>
+    `<span class="rh-pill" data-tc="${esc(id)}" style="--c:${COLOR[byId.get(id)?.latest] || 'var(--faint)'}" title="${esc(byId.get(id)?.title || '')}">${esc(id)}</span>`;
   const more = ids.length - max;
   return `<div class="rh-pills">${ids.slice(0, max).map(one).join('')}${more > 0 ? `<button class="rh-fchip" data-more="${esc(ids.slice(max).join(','))}">+${more} more</button>` : ''}</div>`;
 }
@@ -603,18 +666,27 @@ function errorTable(v, groups, key) {
   const cats = v.failCategories.length > 0;
   const cmd = !!v.commands?.rerunSome;
   if (!groups.length) return '<div class="muted small" style="padding:14px 20px">No failures.</div>';
-  const seen = (s) => (s ? `<span class="rh-seen" title="Same error (numbers ignored) in the shown runs">since ${esc(when(s.firstAt).slice(0, 10))} · in ${s.runs} of ${s.since} run(s)</span>` : '');
+  const seen = (s) =>
+    s
+      ? `<span class="rh-seen" title="Same error (numbers ignored) in the shown runs">since ${esc(when(s.firstAt).slice(0, 10))} · in ${s.runs} of ${s.since} run(s)</span>`
+      : '';
   return `<div class="rh-scroll" style="max-height:none"><table class="mods rh-table"><thead><tr><th class="num">TCs</th><th>Error</th>${cats ? '<th>Fail category</th>' : ''}<th>TC</th><th></th></tr></thead><tbody>${groups
     .map((g, gi) => {
       const vals = [...new Set(g.cats)];
       const current = vals.length === 1 ? vals[0] : '';
-      const sel = cats ? `<td>${catSelect(v.failCategories, current, `data-catgroup="${key}:${gi}"`, vals.length > 1 ? 'mixed: set all to…' : 'not set')}</td>` : '';
+      const sel = cats
+        ? `<td>${catSelect(v.failCategories, current, `data-catgroup="${key}:${gi}"`, vals.length > 1 ? 'mixed: set all to…' : 'not set')}</td>`
+        : '';
       const more = g.tcs.length - 12;
       return `<tr style="vertical-align:top"><td class="num"><b>${g.tcs.length}</b></td><td class="wrap small">${esc(g.error)}${seen(g.seen)}</td>${sel}<td class="wrap">${g.tcs
         .slice(0, 12)
         .map((id) => `<a class="rh-tc" data-tc="${esc(id)}">${esc(id)}</a>`)
-        .join(', ')}${more > 0 ? ` <span class="faint" title="${esc(g.tcs.slice(12).join(', '))}">+${more} more</span>` : ''}</td><td style="white-space:nowrap">${
-        cmd ? `${rerunBtn(`data-rerun-group="${key}:${gi}" title="Re-run these ${g.tcs.length} TC(s)"`, '', 'btn sm')}<button class="icon-btn" data-cmd="${key}:${gi}" title="Copy the command, to run it in a terminal">${icon('terminal')}</button>` : ''
+        .join(
+          ', '
+        )}${more > 0 ? ` <span class="faint" title="${esc(g.tcs.slice(12).join(', '))}">+${more} more</span>` : ''}</td><td style="white-space:nowrap">${
+        cmd
+          ? `${rerunBtn(`data-rerun-group="${key}:${gi}" title="Re-run these ${g.tcs.length} TC(s)"`, '', 'btn sm')}<button class="icon-btn" data-cmd="${key}:${gi}" title="Copy the command, to run it in a terminal">${icon('terminal')}</button>`
+          : ''
       }<button class="icon-btn" data-ai-group="${key}:${gi}" title="Triage with AI: reads the specs and says the likely cause (asks first, uses tokens)">${icon('bot')}</button></td></tr>`;
     })
     .join('')}</tbody></table></div>`;
@@ -660,7 +732,7 @@ function bindErrors(root, after) {
 // ---------------------------------------------------------------------------------------------------------------
 
 function startAi(kind, ask, what, after) {
-  const v = S.v;
+  const { v } = S;
   const triage = kind === 'triage';
   modal(
     triage ? 'Triage with AI?' : 'Suggest fail categories with AI?',
@@ -674,13 +746,15 @@ function startAi(kind, ask, what, after) {
     {
       okLabel: triage ? 'Triage with AI' : 'Suggest categories',
       onOk: async () => {
-        const job = await api(`run-history/ai-${triage ? 'triage' : 'categories'}`, { body: { repo: S.repo, module: v.module, ...ask, confirmed: true } });
+        const job = await api(`run-history/ai-${triage ? 'triage' : 'categories'}`, {
+          body: { repo: S.repo, module: v.module, ...ask, confirmed: true }
+        });
         S.h.showJob?.(job, true);
         after?.();
         toast(triage ? 'AI triage started' : 'AI category suggestions started');
         if (!triage) await reload();
-      },
-    },
+      }
+    }
   );
 }
 
@@ -736,7 +810,10 @@ function overviewHtml(v) {
             const top = Math.max(...l.categories.map(([, n]) => n), 1);
             return `<div class="card card-pad"><div class="row" style="justify-content:space-between;gap:8px"><h2 style="margin:0">Fail categories <span class="faint small" style="font-weight:400">${l.final.Fail} failure(s)</span></h2><a href="#" class="small" data-goto="attention">Set by error →</a></div>
         <div style="margin-top:10px">${l.categories
-          .map(([c, n]) => `<button class="rh-hrow" data-catgo="${esc(c === '(not set)' ? 'none' : c)}" title="Show these TCs in the grid"><span class="small ${c === '(not set)' ? 'faint' : ''}">${esc(c)}</span><span class="rh-hbar"><i style="width:${(n / top) * 100}%;${c === '(not set)' ? 'background:var(--faint)' : ''}"></i></span><b>${n}</b></button>`)
+          .map(
+            ([c, n]) =>
+              `<button class="rh-hrow" data-catgo="${esc(c === '(not set)' ? 'none' : c)}" title="Show these TCs in the grid"><span class="small ${c === '(not set)' ? 'faint' : ''}">${esc(c)}</span><span class="rh-hbar"><i style="width:${(n / top) * 100}%;${c === '(not set)' ? 'background:var(--faint)' : ''}"></i></span><b>${n}</b></button>`
+          )
           .join('')}</div></div>`;
           })()
         : '';
@@ -757,7 +834,8 @@ function overviewHtml(v) {
 /** Run time tab: the full run time of the latest run, every run's time, the slowest and slower TCs, each TC's time. */
 function runtimeHtml(v) {
   const l = v.latestRun;
-  if (!l) return `<div class="notice warn">${icon('warn')}<div>Every run is left out. Open <b>Runs</b> above and tick <b>In</b> on a run to show it again.</div></div>`;
+  if (!l)
+    return `<div class="notice warn">${icon('warn')}<div>Every run is left out. Open <b>Runs</b> above and tick <b>In</b> on a run to show it again.</div></div>`;
   const parents = v.runs.filter((r) => r.type === 'run');
   const rerunsOf = (id) => v.runs.filter((r) => r.type === 'rerun' && r.parent === id && r.include);
   const rerunTime = (id) => rerunsOf(id).reduce((n, r) => n + (r.durationS || 0), 0);
@@ -767,7 +845,8 @@ function runtimeHtml(v) {
   const ran = run.counts.total - run.counts.Skipped;
   const par = run.durationS && run.tcTimeS > run.durationS * 1.2 ? run.tcTimeS / run.durationS : null;
   const usual = v.slow?.runTime;
-  const box = (label, value, sub) => `<div class="rh-sc" style="cursor:default"><span class="l">${esc(label)}</span><span class="v">${esc(value || '—')}</span><span class="s" title="${sub.replace(/<[^>]+>/g, '')}">${sub}</span></div>`;
+  const box = (label, value, sub) =>
+    `<div class="rh-sc" style="cursor:default"><span class="l">${esc(label)}</span><span class="v">${esc(value || '—')}</span><span class="s" title="${sub.replace(/<[^>]+>/g, '')}">${sub}</span></div>`;
   const kpis = `<div class="card rh-strip">
     ${box('Run took', dur(run.durationS), `${esc(when(run.startedAt))} → ${esc(when(run.finishedAt).slice(11))}`)}
     ${box('Reruns', rr.length ? dur(rrS) : '0', `${rr.length} rerun(s)`)}
@@ -805,7 +884,12 @@ const lastFirst = (t) => t.timeline[t.timeline.length - 1]?.first || '';
 function tcTimesTable(v) {
   const q = ui.rtQ.trim().toLowerCase();
   const now = (t) => t.times[t.times.length - 1];
-  let rows = v.tcs.filter((t) => t.times.some((x) => x !== null) && (!ui.rtSt || lastFirst(t) === ui.rtSt) && (!q || `${t.id} ${t.title}`.toLowerCase().includes(q)));
+  let rows = v.tcs.filter(
+    (t) =>
+      t.times.some((x) => x !== null) &&
+      (!ui.rtSt || lastFirst(t) === ui.rtSt) &&
+      (!q || `${t.id} ${t.title}`.toLowerCase().includes(q))
+  );
   const change = (t) => (now(t) != null && t.usualTime ? now(t) - t.usualTime : -Infinity);
   if (ui.rtSort === 'time') rows = [...rows].sort((a, b) => (now(b) ?? -1) - (now(a) ?? -1));
   else if (ui.rtSort === 'change') rows = [...rows].sort((a, b) => change(b) - change(a));
@@ -833,10 +917,14 @@ function slowHtml(v, inTab) {
   if (!s || (!s.slowest.length && s.runTime?.latest == null)) return '';
   const rt = s.runTime || {};
   const vs = rt.latest != null && rt.usual ? Math.round(((rt.latest - rt.usual) / rt.usual) * 100) : null;
-  const head = rt.latest != null ? `<b>${esc(dur(rt.latest))}</b>${rt.usual ? ` <span class="muted">· usual ${esc(dur(rt.usual))} (median of ${rt.runs} run(s) before)${vs !== null && Math.abs(vs) >= 5 ? ` · <b style="color:${vs > 0 ? 'var(--bad)' : 'var(--ok)'}">${vs > 0 ? '+' : ''}${vs}%</b>` : ''}</span>` : ''}` : '<span class="faint">no end time recorded</span>';
+  const head =
+    rt.latest != null
+      ? `<b>${esc(dur(rt.latest))}</b>${rt.usual ? ` <span class="muted">· usual ${esc(dur(rt.usual))} (median of ${rt.runs} run(s) before)${vs !== null && Math.abs(vs) >= 5 ? ` · <b style="color:${vs > 0 ? 'var(--bad)' : 'var(--ok)'}">${vs > 0 ? '+' : ''}${vs}%</b>` : ''}</span>` : ''}`
+      : '<span class="faint">no end time recorded</span>';
   // Titles usually start with the TC ID: shown once.
   const bare = (t) => t.title.replace(new RegExp(`^${reEsc(t.id)}\\s*[:\\-–]?\\s*`), '');
-  const row = (t, extra) => `<tr class="click" data-tc="${esc(t.id)}"><td class="tc"><span class="rh-tc">${esc(t.id)}</span></td><td class="t small" title="${esc(t.title)}"><div>${esc(bare(t))}</div></td>${extra}</tr>`;
+  const row = (t, extra) =>
+    `<tr class="click" data-tc="${esc(t.id)}"><td class="tc"><span class="rh-tc">${esc(t.id)}</span></td><td class="t small" title="${esc(t.title)}"><div>${esc(bare(t))}</div></td>${extra}</tr>`;
   const slowest = s.slowest.length
     ? `<table><colgroup><col style="width:112px"><col><col style="width:90px"><col style="width:76px"></colgroup><tbody>${s.slowest.map((t) => row(t, `<td class="st">${pill(t.status)}</td><td class="num"><b>${esc(dur(t.duration))}</b></td>`)).join('')}</tbody></table>`
     : '<div class="faint small">No TC times recorded.</div>';
@@ -855,26 +943,36 @@ function slowHtml(v, inTab) {
 // ---------------------------------------------------------------------------------------------------------------
 
 function openCompare() {
-  const v = S.v;
+  const { v } = S;
   const parents = v.runs.filter((r) => r.type === 'run');
   if (parents.length < 2) return toast('Compare needs two runs');
   const byId = new Map(v.tcs.map((t) => [t.id, t]));
   const latest = v.latestRun?.id || parents[0].id;
   const before = v.trend.length > 1 ? v.trend[v.trend.length - 2].id : parents.find((r) => r.id !== latest)?.id;
-  const optText = (r) => [when(r.startedAt), r.label, r.scope === 'partial' ? 'partial' : '', r.include ? '' : 'left out'].filter(Boolean).join(' · ');
+  const optText = (r) =>
+    [when(r.startedAt), r.label, r.scope === 'partial' ? 'partial' : '', r.include ? '' : 'left out']
+      .filter(Boolean)
+      .join(' · ');
   // Runs grouped by branch, newest first, so two branches or two labels are easy to pick.
   const branches = [...new Set(parents.map((r) => r.branch || '(no branch)'))];
   const options = (sel) =>
     branches
-      .map((b) => `<optgroup label="${esc(b)}">${parents.filter((r) => (r.branch || '(no branch)') === b).map((r) => `<option value="${esc(r.id)}" ${r.id === sel ? 'selected' : ''}>${esc(optText(r))}</option>`).join('')}</optgroup>`)
+      .map(
+        (b) =>
+          `<optgroup label="${esc(b)}">${parents
+            .filter((r) => (r.branch || '(no branch)') === b)
+            .map((r) => `<option value="${esc(r.id)}" ${r.id === sel ? 'selected' : ''}>${esc(optText(r))}</option>`)
+            .join('')}</optgroup>`
+      )
       .join('');
   const m = modal(
     'Compare two runs',
     `<div class="rh-cmpsel"><label>Before<select id="rh-ca">${options(before)}</select></label><button class="icon-btn" id="rh-cswap" title="Swap">⇄</button><label>After<select id="rh-cb">${options(latest)}</select></label></div><div id="rh-cout"><div class="rh-skel" style="height:120px"></div></div>`,
-    { wide: true, foot: false },
+    { wide: true, foot: false }
   );
   const out = m.el.querySelector('#rh-cout');
-  const box = (label, ids, col) => `<details ${ids.length ? '' : 'class="rh-off"'} style="--c:${col}"><summary><b>${ids.length}</b><span>${label}</span></summary>${ids.length ? pills(ids, byId, 200) : ''}</details>`;
+  const box = (label, ids, col) =>
+    `<details ${ids.length ? '' : 'class="rh-off"'} style="--c:${col}"><summary><b>${ids.length}</b><span>${label}</span></summary>${ids.length ? pills(ids, byId, 200) : ''}</details>`;
   const side = (x, name) =>
     `<div class="card card-pad" style="box-shadow:none"><div class="faint small">${name}</div><b>${esc(when(x.at))}</b>${x.label ? ` <span class="rh-tag">${esc(x.label)}</span>` : ''}<div class="small muted">${x.branch ? `${esc(x.branch)}${x.commit ? ` @ ${esc(x.commit)}` : ''} · ` : ''}${x.counts.Pass} pass · ${x.counts.Fail} fail · ${x.counts.Flaky} flaky · <b>${esc(rate(x.finalRate))}</b></div></div>`;
   const load = async () => {
@@ -883,8 +981,11 @@ function openCompare() {
     if (a === b) return (out.innerHTML = '<div class="muted small">Pick two different runs.</div>');
     out.innerHTML = '<div class="rh-skel" style="height:120px"></div>';
     try {
-      const d = await api(`run-history/compare?repo=${encodeURIComponent(S.repo)}&module=${encodeURIComponent(v.module)}&a=${encodeURIComponent(a)}&b=${encodeURIComponent(b)}`);
-      const delta = d.a.finalRate != null && d.b.finalRate != null ? Math.round((d.b.finalRate - d.a.finalRate) * 10) / 10 : null;
+      const d = await api(
+        `run-history/compare?repo=${encodeURIComponent(S.repo)}&module=${encodeURIComponent(v.module)}&a=${encodeURIComponent(a)}&b=${encodeURIComponent(b)}`
+      );
+      const delta =
+        d.a.finalRate != null && d.b.finalRate != null ? Math.round((d.b.finalRate - d.a.finalRate) * 10) / 10 : null;
       out.innerHTML = `<div class="grid mb" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px">${side(d.a, 'Before (older)')}${side(d.b, 'After (newer)')}</div>
         ${delta !== null ? `<div class="small mb">Final pass rate <b style="color:${delta > 0 ? 'var(--ok)' : delta < 0 ? 'var(--bad)' : 'inherit'}">${delta > 0 ? '+' : ''}${delta} pts</b></div>` : ''}
         <div class="rh-cmp">${box('fixed', d.fixed, 'var(--ok)')}${box('new failures', d.broke, 'var(--bad)')}${box('still failing', d.still, 'var(--warn)')}${box('new TCs', d.added, 'var(--brand)')}${box('not in the newer run', d.gone, 'var(--faint)')}</div>`;
@@ -912,13 +1013,17 @@ function openCompare() {
 /** Download the team's RCA sheet (CSV) of one run. */
 async function downloadRca(runId) {
   try {
-    const d = await api(`run-history/rca?repo=${encodeURIComponent(S.repo)}&module=${encodeURIComponent(S.v.module)}&run=${encodeURIComponent(runId)}`);
+    const d = await api(
+      `run-history/rca?repo=${encodeURIComponent(S.repo)}&module=${encodeURIComponent(S.v.module)}&run=${encodeURIComponent(runId)}`
+    );
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([d.csv], { type: 'text/csv' }));
     a.download = d.name;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-    toast(`${d.name}: ${d.failed} failed TC(s)${d.notSet ? `, ${d.notSet} without a category (listed as Not categorised)` : ''}`);
+    toast(
+      `${d.name}: ${d.failed} failed TC(s)${d.notSet ? `, ${d.notSet} without a category (listed as Not categorised)` : ''}`
+    );
   } catch (e) {
     toast(e.message);
   }
@@ -950,14 +1055,16 @@ function runsHtml(v) {
       .map(
         (r) => `<tr class="click ${r.include ? '' : 'rh-off'}" data-run="${esc(r.id)}">
         <td><input type="checkbox" data-inc="${esc(r.id)}" ${r.include ? 'checked' : ''} ${r.excludedByParent ? 'disabled title="Its original run is left out"' : 'title="Include this run"'}></td>
-        <td title="${esc(r.id)} · ${esc(ago(r.startedAt))}">${r.type === 'rerun' ? `<span class="muted" style="padding-left:14px">↳ rerun ${r.rerunNo}${r.parentFound ? '' : ' (original run not found)'}</span> <span class="faint small">${esc(when(r.startedAt).slice(5))}</span>` : `<b style="font-weight:600">${esc(when(r.startedAt))}</b>`}${r.runStatus !== 'complete' ? ` <span class="rh-tag" style="color:var(--warn);background:var(--warn-soft)">${esc(r.runStatus)}</span>` : ''}${r.type === 'run' && r.scope === 'partial' ? ` <span class="rh-tag" style="color:var(--muted);background:var(--panel-2)" title="Part of the module (a few TCs or files, or stopped): not the latest run or a trend point; its results still count as the newest result of its TCs">partial</span>` : ''}</td>
+        <td title="${esc(r.id)} · ${esc(ago(r.startedAt))}">${r.type === 'rerun' ? `<span class="muted" style="padding-left:14px">↳ rerun ${r.rerunNo}${r.parentFound ? '' : ' (original run not found)'}</span> <span class="faint small">${esc(when(r.startedAt).slice(5))}</span>` : `<b style="font-weight:600">${esc(when(r.startedAt))}</b>`}${r.runStatus !== 'complete' ? ` <span class="rh-tag" style="color:var(--warn);background:var(--warn-soft)">${esc(r.runStatus)}</span>` : ''}${r.type === 'run' && r.scope === 'partial' ? ' <span class="rh-tag" style="color:var(--muted);background:var(--panel-2)" title="Part of the module (a few TCs or files, or stopped): not the latest run or a trend point; its results still count as the newest result of its TCs">partial</span>' : ''}</td>
         <td>${r.label ? `<span class="rh-tag">${esc(r.label)}</span>` : ''} <a href="#" data-label="${esc(r.id)}" title="Edit the label">${icon('edit', 'style="width:12px;vertical-align:-1px"')}</a></td>
         <td>${esc(r.branch)}</td><td>${esc(r.runner)}</td><td>${bar(r.counts)}</td>
         <td class="num" title="${r.counts.Skipped ? `${r.counts.Skipped} skipped` : ''}"><b style="font-weight:600">${r.counts.total}</b></td><td class="num">${r.counts.Pass}</td><td class="num">${r.counts.Fail}</td><td class="num">${r.counts.Flaky}</td>
         <td class="num">${r.type === 'run' ? rate(r.firstRate) : ''}</td><td class="num"><b>${r.type === 'run' ? rate(r.finalRate) : ''}</b></td>
         <td class="num">${r.type === 'run' && r.failed ? `${r.categorised}/${r.failed}` : ''}</td><td class="num small">${esc(dur(r.durationS))}</td>${
-          rr || v.rcaSheet || v.reportIds?.length ? `<td style="white-space:nowrap">${rr && r.type === 'run' && r.include && r.failed ? rerunBtn(`data-rerun="${esc(r.id)}" title="Re-run the ${r.failed} TC(s) still failing in this run"`, '', 'icon-btn rh-rr') : ''}${v.rcaSheet && r.type === 'run' ? `<button class="icon-btn" data-rca="${esc(r.id)}" title="Download the RCA sheet of this run (CSV, the team layout)">${icon('download')}</button>` : ''}${hasReport(r.id) ? reportLink(r.id) : ''}</td>` : ''
-        }</tr>`,
+          rr || v.rcaSheet || v.reportIds?.length
+            ? `<td style="white-space:nowrap">${rr && r.type === 'run' && r.include && r.failed ? rerunBtn(`data-rerun="${esc(r.id)}" title="Re-run the ${r.failed} TC(s) still failing in this run"`, '', 'icon-btn rh-rr') : ''}${v.rcaSheet && r.type === 'run' ? `<button class="icon-btn" data-rca="${esc(r.id)}" title="Download the RCA sheet of this run (CSV, the team layout)">${icon('download')}</button>` : ''}${hasReport(r.id) ? reportLink(r.id) : ''}</td>`
+            : ''
+        }</tr>`
       )
       .join('')}</tbody></table></div></details>`;
 }
@@ -965,14 +1072,33 @@ function runsHtml(v) {
 // ---------------------------------------------------------------------------------------------------------------
 // Run module: a recorded run of a module started here (run-module.mjs builds and checks it from the repo's config).
 
-const RUN_FORM = { module: '', mode: '', label: '', grep: '', grepInvert: '', project: '', headed: false, accounts: 0, sweep: true, env: [], switches: null, before: null, retries: '', reruns: 0, allure: false };
+const RUN_FORM = {
+  module: '',
+  mode: '',
+  label: '',
+  grep: '',
+  grepInvert: '',
+  project: '',
+  headed: false,
+  accounts: 0,
+  sweep: true,
+  env: [],
+  switches: null,
+  before: null,
+  retries: '',
+  reruns: 0,
+  allure: false
+};
 
 /** A parallel run whose branch's scripts/run-parallel.mts lacks a run-history hook ('stop' or 'progress'). */
 const runnerLacks = (j, hook) => j.mode === 'parallel' && !!j.hooks && !j.hooks[hook];
 
 /** Why a parallel run has no live counts or no gentle stop: its runner predates the hooks (other branches have them). */
 function noHooksNote(j) {
-  const miss = [runnerLacks(j, 'progress') && 'live counts', runnerLacks(j, 'stop') && '“Stop after current tests”'].filter(Boolean);
+  const miss = [
+    runnerLacks(j, 'progress') && 'live counts',
+    runnerLacks(j, 'stop') && '“Stop after current tests”'
+  ].filter(Boolean);
   if (!miss.length) return '';
   return `<div class="notice warn no-x" style="margin-top:8px">${icon('warn')}<div class="small">No ${miss.join(' and no ')} for this run: this branch’s <code>scripts/run-parallel.mts</code> has no run-history hooks (the branches with them have <code>KCT_EXTRA_REPORTERS</code> and <code>KCT_STOP_FILE</code> in it). The run goes to the end and is recorded then; Stop now ends it at once and records nothing. A single-runner run has both.</div></div>`;
 }
@@ -988,18 +1114,31 @@ function runLiveHtml(v) {
   const out = `<button class="btn ghost" data-run-out>${icon('terminal')} Output</button>`;
   if (going) {
     const usual = j.lastFull?.durationS;
-    const step = j.keeping ? 'keeping the report…' : j.continuing ? 'starting the next step…' : j.step ? esc(j.step.label) : '';
+    const step = j.keeping
+      ? 'keeping the report…'
+      : j.continuing
+        ? 'starting the next step…'
+        : j.step
+          ? esc(j.step.label)
+          : '';
     // Stop after current tests needs the repo's stop command while the recorded run goes; before it, not starting it is enough.
     // A parallel run whose runner has no stop hook goes to the end once it runs: then only Stop now is left.
     const noSoft = runnerLacks(j, 'stop') && j.step?.kind !== 'before' && !j.continuing;
-    const soft = !j.stopAsked && !j.stopNow && !noSoft && (v.commands?.stop || j.step?.kind === 'before' || j.continuing);
+    const soft =
+      !j.stopAsked && !j.stopNow && !noSoft && (v.commands?.stop || j.step?.kind === 'before' || j.continuing);
     return `<div class="card rh-live rh-prog" style="--c:var(--brand)"><div class="rh-prog-head"><span class="rh-dot rh-pulse" style="--c:var(--brand);width:10px;height:10px"></span><div class="t"><b>Running ${what}</b> <span class="muted small">· ${step} · <span id="rh-run-time">${esc(since(j.startedAt))}</span>${usual ? ` · the last full run took ${esc(dur(usual))}` : ''}${j.stopNow ? ' · <b>stopping now</b>: the processes are ending, nothing is recorded' : j.stopAsked && j.continuing ? ' · <b>stop asked</b>: no further step starts' : j.stopAsked ? ' · <b>stop asked</b>: the running tests finish, nothing new starts' : ''}</span></div>
       ${out}${!soft ? '' : `<button class="btn" data-run-soft title="The TCs running now finish and are recorded; a TC that starts while they finish is interrupted (its clean-up runs), and no later step runs. Recorded as a partial run.">${icon('pause')} Stop after current tests</button>`}${j.stopNow ? '' : `<button class="btn ghost" data-run-stop="${esc(j.id)}" title="Ends the processes at once: not recorded, and the tests' own clean-up does not run">${icon('stop')} Stop now</button>`}</div><div id="rh-prog-body">${progressHtml(j)}</div></div>`;
   }
   const rec = j.runId ? v.runs?.find((r) => r.id === j.runId) : null;
   const ok = j.status === 'done' || j.status === 'issues';
   const c = ok && rec ? 'var(--ok)' : 'var(--warn)';
-  const text = rec ? `Run recorded: ${rec.counts.Pass} pass, ${rec.counts.Fail} fail${rec.counts.Flaky ? `, ${rec.counts.Flaky} flaky` : ''}${j.rerunNo ? ` · ${j.rerunNo} automatic rerun(s)` : ''}` : j.runId ? 'Run recorded (another module is shown)' : j.stopped ? 'Run stopped: not recorded' : 'Run ended: nothing recorded (see the output)';
+  const text = rec
+    ? `Run recorded: ${rec.counts.Pass} pass, ${rec.counts.Fail} fail${rec.counts.Flaky ? `, ${rec.counts.Flaky} flaky` : ''}${j.rerunNo ? ` · ${j.rerunNo} automatic rerun(s)` : ''}`
+    : j.runId
+      ? 'Run recorded (another module is shown)'
+      : j.stopped
+        ? 'Run stopped: not recorded'
+        : 'Run ended: nothing recorded (see the output)';
   return `<div class="card rh-live" style="--c:${c}"><span class="rh-dot" style="--c:${c};width:10px;height:10px"></span><div class="t"><b>${esc(text)}</b> <span class="muted small">· ${what} · ended ${esc(ago(j.endedAt))}</span></div>${rec ? `<button class="btn ghost" data-open-run="${esc(rec.id)}">Details</button>` : ''}${rec && hasReport(rec.id) ? reportLink(rec.id, 'Report', 'btn ghost') : ''}${out}<button class="icon-btn" data-run-x="${esc(j.id)}" title="Hide">${icon('x')}</button></div>`;
 }
 
@@ -1008,13 +1147,15 @@ const PROG_KINDS = [
   ['flaky', 'flaky', 'var(--warn)'],
   ['failed', 'failed', 'var(--bad)'],
   ['skipped', 'skipped', 'var(--faint)'],
-  ['interrupted', 'interrupted', 'color-mix(in srgb,var(--faint) 55%,transparent)'],
+  ['interrupted', 'interrupted', 'color-mix(in srgb,var(--faint) 55%,transparent)']
 ];
 const PHASE_NAMES = { admin: 'admin', web: 'website', mixed: 'admin + website' };
 
 /** A bar of finished TCs by result (2px apart), on a track for what is still to run. */
 function progBar(c, total, small) {
-  const seg = PROG_KINDS.filter(([k]) => c[k]).map(([k, , col]) => `<i style="--k:${col};width:${Math.min(100, (c[k] / total) * 100).toFixed(2)}%"></i>`).join('');
+  const seg = PROG_KINDS.filter(([k]) => c[k])
+    .map(([k, , col]) => `<i style="--k:${col};width:${Math.min(100, (c[k] / total) * 100).toFixed(2)}%"></i>`)
+    .join('');
   return `<div class="rh-pbar${small ? ' sm' : ''}" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${c.done}" aria-label="${c.done} of ${total} TCs finished">${seg}</div>`;
 }
 
@@ -1029,16 +1170,30 @@ function progressHtml(j) {
   const warn = j.step?.kind === 'before' ? '' : noHooksNote(j);
   if (!p && warn) return warn;
   if (!p) {
-    const msg = j.step?.kind === 'before' ? 'The counts show once the run starts.' : j.continuing ? 'Starting the next step…' : `Starting: the counts show when the first TCs start${j.mode === 'parallel' ? ' (the parallel runner checks the accounts first)' : ''}.`;
+    const msg =
+      j.step?.kind === 'before'
+        ? 'The counts show once the run starts.'
+        : j.continuing
+          ? 'Starting the next step…'
+          : `Starting: the counts show when the first TCs start${j.mode === 'parallel' ? ' (the parallel runner checks the accounts first)' : ''}.`;
     return `<div class="rh-prog-note">${esc(msg)}</div>`;
   }
   const by = Object.fromEntries(p.procs.map((x) => [x.name, x]));
-  const phases = p.plan ? [...p.plan.shards.flatMap((s) => s.phases.map((ph) => ({ ...ph, shard: s.idx }))), ...(p.plan.mixed?.tests ? [{ ...p.plan.mixed, shard: p.plan.mixed.idx }] : [])] : [];
+  const phases = p.plan
+    ? [
+        ...p.plan.shards.flatMap((s) => s.phases.map((ph) => ({ ...ph, shard: s.idx }))),
+        ...(p.plan.mixed?.tests ? [{ ...p.plan.mixed, shard: p.plan.mixed.idx }] : [])
+      ]
+    : [];
   const sizeOf = (ph) => (by[ph.name] ? by[ph.name].total : ph.tests);
   const c = { done: 0 };
   for (const [k] of PROG_KINDS) c[k] = p.procs.reduce((n, x) => n + x[k], 0);
   c.done = p.procs.reduce((n, x) => n + x.done, 0);
-  const total = Math.max(c.done, p.plan ? phases.reduce((n, ph) => n + sizeOf(ph), 0) : p.procs.reduce((n, x) => n + x.total, 0), 1);
+  const total = Math.max(
+    c.done,
+    p.plan ? phases.reduce((n, ph) => n + sizeOf(ph), 0) : p.procs.reduce((n, x) => n + x.total, 0),
+    1
+  );
   const pct = Math.floor((c.done / total) * 100);
   const keys = PROG_KINDS.filter(([k]) => c[k] || k === 'passed' || k === 'failed')
     .map(([k, label, col]) => `<span class="rh-k" style="--k:${col}"><i></i><b>${c[k]}</b> ${label}</span>`)
@@ -1046,19 +1201,46 @@ function progressHtml(j) {
   let html = `<div class="rh-prog-sum"><span><span class="big">${c.done}</span> of ${total} TCs finished</span>${keys}<span class="pct">${pct}%</span></div>${progBar(c, total)}`;
   const nowOf = (list) => list.flatMap((x) => (x && !x.ended ? x.running : []));
   if (p.plan) {
-    const rows = [...p.plan.shards.map((s) => ({ label: `Shard ${s.idx}`, sub: s.account ? `account ${s.account}` : '', phases: s.phases })), ...(p.plan.mixed ? [{ label: 'Mixed', sub: 'runs last', phases: p.plan.mixed.tests ? [{ ...p.plan.mixed }] : [], cannotRun: p.plan.mixed.cannotRun }] : [])];
+    const rows = [
+      ...p.plan.shards.map((s) => ({
+        label: `Shard ${s.idx}`,
+        sub: s.account ? `account ${s.account}` : '',
+        phases: s.phases
+      })),
+      ...(p.plan.mixed
+        ? [
+            {
+              label: 'Mixed',
+              sub: 'runs last',
+              phases: p.plan.mixed.tests ? [{ ...p.plan.mixed }] : [],
+              cannotRun: p.plan.mixed.cannotRun
+            }
+          ]
+        : [])
+    ];
     html += `<div class="rh-shards">${rows
       .map((r) => {
         const procs = r.phases.map((ph) => by[ph.name]);
         const rc = { done: 0 };
         for (const [k] of PROG_KINDS) rc[k] = procs.reduce((n, x) => n + (x?.[k] || 0), 0);
         rc.done = procs.reduce((n, x) => n + (x?.done || 0), 0);
-        const rt = Math.max(rc.done, r.phases.reduce((n, ph) => n + sizeOf(ph), 0), 1);
+        const rt = Math.max(
+          rc.done,
+          r.phases.reduce((n, ph) => n + sizeOf(ph), 0),
+          1
+        );
         const chips = r.phases
           .map((ph) => {
             const x = by[ph.name];
             const state = !x ? 'wait' : x.ended ? 'end' : 'run';
-            const mark = state === 'wait' ? 'waiting' : state === 'run' ? '▶' : x.interrupted || x.status === 'interrupted' ? 'stopped' : '✓';
+            const mark =
+              state === 'wait'
+                ? 'waiting'
+                : state === 'run'
+                  ? '▶'
+                  : x.interrupted || x.status === 'interrupted'
+                    ? 'stopped'
+                    : '✓';
             return `<span class="rh-ph ${state}" title="${esc(PHASE_NAMES[ph.phase] || ph.phase)} files of this shard, one Playwright process">${esc(PHASE_NAMES[ph.phase] || ph.phase)} ${x ? x.done : 0}/${sizeOf(ph)}${x?.failed ? ` <span class="f">${x.failed} ✗</span>` : ''} <span class="faint">${mark}</span></span>`;
           })
           .join('');
@@ -1067,10 +1249,12 @@ function progressHtml(j) {
         return `<div class="nm">${esc(r.label)}${r.sub ? ` <small>· ${esc(r.sub)}</small>` : ''}</div><div class="rh-phs">${chips || '<span class="faint">no TCs</span>'}${extra}</div>${r.phases.length ? progBar(rc, rt, true) : '<span></span>'}<div class="rh-now" title="${esc(now.join('\n'))}">${now.length ? `Now: ${esc(now.join(' · '))}` : ''}</div>`;
       })
       .join('')}</div>`;
-    if (!p.procs.length) html += `<div class="rh-prog-note">${p.plan.sweep ? 'Sweeping leftovers of earlier runs, then the shards start.' : 'The shards are starting.'}</div>`;
+    if (!p.procs.length)
+      html += `<div class="rh-prog-note">${p.plan.sweep ? 'Sweeping leftovers of earlier runs, then the shards start.' : 'The shards are starting.'}</div>`;
   } else {
     const now = nowOf(p.procs);
-    if (now.length) html += `<div class="rh-prog-note rh-now" title="${esc(now.join('\n'))}">Now: ${esc(now.join(' · '))}</div>`;
+    if (now.length)
+      html += `<div class="rh-prog-note rh-now" title="${esc(now.join('\n'))}">Now: ${esc(now.join(' · '))}</div>`;
   }
   return html + warn;
 }
@@ -1083,34 +1267,49 @@ function followRun() {
   clearTimeout(S.runPoll);
   const j = S.v?.runJob;
   if (!j || !(j.status === 'running' || j.continuing)) return;
-  S.runPoll = setTimeout(async () => {
-    if (!S.view?.isConnected || !S.view.querySelector('.rh-root') || S.v?.runJob?.id !== j.id) return;
-    let now;
-    try {
-      now = (await api(`run-history/run/progress?repo=${encodeURIComponent(S.repo)}`)).runJob;
-    } catch {
-      return followRun();
-    }
-    if (now?.id === j.id && now.status === 'running' && !now.continuing && (now.turns || 0) === (j.turns || 0)) {
-      const el = S.view.querySelector('#rh-run-time');
-      if (el) el.textContent = since(j.startedAt);
-      const body = S.view.querySelector('#rh-prog-body');
-      if (body) body.innerHTML = progressHtml(now);
-      S.v.runJob = { ...j, progress: now.progress, stopAsked: now.stopAsked, stopNow: now.stopNow };
-      return followRun();
-    }
-    // Still between the same steps (keeping the report, or about to start the next one): nothing new to show yet.
-    if (now?.id === j.id && j.continuing && now.continuing && !!now.keeping === !!j.keeping && !!now.stopAsked === !!j.stopAsked && (now.turns || 0) === (j.turns || 0)) {
-      const el = S.view.querySelector('#rh-run-time');
-      if (el) el.textContent = since(j.startedAt);
-      return followRun();
-    }
-    reload();
-  }, j.continuing ? 2000 : 3000);
+  S.runPoll = setTimeout(
+    async () => {
+      if (!S.view?.isConnected || !S.view.querySelector('.rh-root') || S.v?.runJob?.id !== j.id) return;
+      let now;
+      try {
+        now = (await api(`run-history/run/progress?repo=${encodeURIComponent(S.repo)}`)).runJob;
+      } catch {
+        return followRun();
+      }
+      if (now?.id === j.id && now.status === 'running' && !now.continuing && (now.turns || 0) === (j.turns || 0)) {
+        const el = S.view.querySelector('#rh-run-time');
+        if (el) el.textContent = since(j.startedAt);
+        const body = S.view.querySelector('#rh-prog-body');
+        if (body) body.innerHTML = progressHtml(now);
+        S.v.runJob = { ...j, progress: now.progress, stopAsked: now.stopAsked, stopNow: now.stopNow };
+        return followRun();
+      }
+      // Still between the same steps (keeping the report, or about to start the next one): nothing new to show yet.
+      if (
+        now?.id === j.id &&
+        j.continuing &&
+        now.continuing &&
+        !!now.keeping === !!j.keeping &&
+        !!now.stopAsked === !!j.stopAsked &&
+        (now.turns || 0) === (j.turns || 0)
+      ) {
+        const el = S.view.querySelector('#rh-run-time');
+        if (el) el.textContent = since(j.startedAt);
+        return followRun();
+      }
+      reload();
+    },
+    j.continuing ? 2000 : 3000
+  );
 }
 
 async function stopAfterCurrent(btn) {
-  if (!confirm('Stop after the current tests? The TCs running now finish and are recorded. A TC that starts while they finish is interrupted (its clean-up still runs), and no later step (automatic rerun) runs. The run is recorded as partial.')) return;
+  if (
+    !confirm(
+      'Stop after the current tests? The TCs running now finish and are recorded. A TC that starts while they finish is interrupted (its clean-up still runs), and no later step (automatic rerun) runs. The run is recorded as partial.'
+    )
+  )
+    return;
   btn.disabled = true;
   try {
     const r = await api('run-history/run/stop-after', { body: { repo: S.repo } });
@@ -1123,7 +1322,10 @@ async function stopAfterCurrent(btn) {
 
 /** The Run module dialog: options from the repo, a preview of what runs, presets; Start runs it as a dashboard job. */
 async function openRunModule() {
-  const m = modal('Run a module, recorded', '<div class="rh-skel" style="height:420px"></div>', { wide: true, foot: false });
+  const m = modal('Run a module, recorded', '<div class="rh-skel" style="height:420px"></div>', {
+    wide: true,
+    foot: false
+  });
   let o;
   try {
     o = await api(`run-history/run-options?repo=${encodeURIComponent(S.repo)}`);
@@ -1143,11 +1345,16 @@ async function openRunModule() {
   } catch {
     /* no storage */
   }
-  const f = { ...RUN_FORM, ...saved, module: S.v.module && o.modules.some((x) => x.id === S.v.module) ? S.v.module : o.modules[0]?.id || '' };
+  const f = {
+    ...RUN_FORM,
+    ...saved,
+    module: S.v.module && o.modules.some((x) => x.id === S.v.module) ? S.v.module : o.modules[0]?.id || ''
+  };
   if (!modes.includes(f.mode)) f.mode = modes.includes('parallel') ? 'parallel' : modes[0];
   if (!Array.isArray(f.before)) f.before = o.before.filter((b) => b.on).map((b) => b.id);
   // Only steps the repo still has (a kept choice or preset can name one it no longer has; the server refuses those).
-  const knownBefore = () => (f.before = (Array.isArray(f.before) ? f.before : []).filter((id) => o.before.some((b) => b.id === id)));
+  const knownBefore = () =>
+    (f.before = (Array.isArray(f.before) ? f.before : []).filter((id) => o.before.some((b) => b.id === id)));
   knownBefore();
   // Checkboxes (runCommand.switches): the ticked ids. A kept choice or preset from before the checkbox has no list but
   // may set its name as a variable (QA_POST_MODERNIZATION=true): that value ticks it or not, and the variable goes.
@@ -1157,7 +1364,11 @@ async function openRunModule() {
     if (!Array.isArray(list))
       for (const s of o.switches) {
         const kept = env.find(([n]) => n === s.env);
-        if (kept) on = String(kept[1]).trim().toLowerCase() === String(s.onValue).trim().toLowerCase() ? [...on, s.id] : on.filter((x) => x !== s.id);
+        if (kept)
+          on =
+            String(kept[1]).trim().toLowerCase() === String(s.onValue).trim().toLowerCase()
+              ? [...on, s.id]
+              : on.filter((x) => x !== s.id);
       }
     f.switches = [...new Set(on)].filter((id) => o.switches.some((s) => s.id === id));
     f.env = env.filter(([n]) => o.envNames.includes(n));
@@ -1167,11 +1378,13 @@ async function openRunModule() {
   const can = (k) => o.modes[f.mode]?.options?.includes(k);
   const mod = () => o.modules.find((x) => x.id === f.module);
   const usedNames = () => new Set(f.env.map(([n]) => n));
-  const optionList = (list, cur, first = '') => `${first ? `<option value="">${esc(first)}</option>` : ''}${list.map((x) => `<option ${String(x) === String(cur) ? 'selected' : ''}>${esc(x)}</option>`).join('')}`;
+  const optionList = (list, cur, first = '') =>
+    `${first ? `<option value="">${esc(first)}</option>` : ''}${list.map((x) => `<option ${String(x) === String(cur) ? 'selected' : ''}>${esc(x)}</option>`).join('')}`;
   // A checkbox drawn as a switch; `attrs` say what it sets (an id or data attributes the change handler reads).
   const toggle = (attrs, on, label, help = '', tag = '', cls = '') =>
     `<label class="rh-tg ${cls}"><input type="checkbox" ${attrs} ${on ? 'checked' : ''}><span class="sw"></span><span class="tx">${label}${help ? `<small>${help}</small>` : ''}${tag ? `<span class="tag">${esc(tag)}</span>` : ''}</span></label>`;
-  const head = (ic, title, sub = '', aside = '') => `<div class="rh-rm-h"><span class="n">${icon(ic)}</span><div><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</div>${aside ? `<div class="aside">${aside}</div>` : ''}</div>`;
+  const head = (ic, title, sub = '', aside = '') =>
+    `<div class="rh-rm-h"><span class="n">${icon(ic)}</span><div><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</div>${aside ? `<div class="aside">${aside}</div>` : ''}</div>`;
 
   // TCs: the count in the code on the branch checked out (the last full run's count when the server has none).
   // Meta: the last full run, else the last run of any scope (a filtered run is partial), else none yet.
@@ -1185,11 +1398,23 @@ async function openRunModule() {
         : 'No run recorded yet';
     const tcs = Number.isInteger(x.tcs) ? x.tcs : lf?.total || 0;
     const chips = [
-      tcs ? [`${tcs} TCs`, `TC IDs in tests/${x.id} on the branch checked out`] : Number.isInteger(x.tcs) ? ['No TCs on this branch', `No TC IDs in tests/${x.id} on the branch checked out`] : null,
-      lr && lr.scope !== 'full' && lr.total ? [`${lr.total} in last run`, `The last run was partial (filtered): ${lr.total} TCs, ${when(lr.at)}`] : null,
-      (lf || lr)?.env ? [(lf || lr).env, 'Environment of that run'] : null,
+      tcs
+        ? [`${tcs} TCs`, `TC IDs in tests/${x.id} on the branch checked out`]
+        : Number.isInteger(x.tcs)
+          ? ['No TCs on this branch', `No TC IDs in tests/${x.id} on the branch checked out`]
+          : null,
+      lr && lr.scope !== 'full' && lr.total
+        ? [`${lr.total} in last run`, `The last run was partial (filtered): ${lr.total} TCs, ${when(lr.at)}`]
+        : null,
+      (lf || lr)?.env ? [(lf || lr).env, 'Environment of that run'] : null
     ].filter(Boolean);
-    const tip = [x.id, lf ? `last full run ${when(lf.at)}${lf.total ? ` (${lf.total} TCs)` : ''}` : '', lr ? `last run ${when(lr.at)} (${lr.scope}${lr.total ? `, ${lr.total} TCs` : ''})` : ''].filter(Boolean).join(' · ');
+    const tip = [
+      x.id,
+      lf ? `last full run ${when(lf.at)}${lf.total ? ` (${lf.total} TCs)` : ''}` : '',
+      lr ? `last run ${when(lr.at)} (${lr.scope}${lr.total ? `, ${lr.total} TCs` : ''})` : ''
+    ]
+      .filter(Boolean)
+      .join(' · ');
     return `<button type="button" class="rh-rm-mod ${x.id === f.module ? 'on' : ''}" data-mod="${esc(x.id)}" aria-pressed="${x.id === f.module}" title="${esc(tip)}"><span class="t">${esc(x.title)}</span><span class="m">${meta}</span>${chips.length ? `<span class="c">${chips.map(([c, t]) => `<span title="${esc(t)}">${esc(c)}</span>`).join('')}</span>` : ''}</button>`;
   };
   // Filter examples from the picked module's own TC IDs (a range, a few, one); a click puts one in the field.
@@ -1197,7 +1422,7 @@ async function openRunModule() {
     const pad = (n) => String(n).padStart(w, '0');
     const part = (head, a, b) => `${head}${a === b ? a : `[${a}-${b}]`}`;
     const out = [];
-    for (let n = lo; n <= hi; ) {
+    for (let n = lo; n <= hi;) {
       const dec = Math.floor(n / 10);
       const end = Math.min(hi, dec * 10 + 9);
       if (n % 10 === 0 && end === dec * 10 + 9 && w >= 2) {
@@ -1230,24 +1455,41 @@ async function openRunModule() {
   const noHooksTag = () => {
     const h = o.modes.parallel?.hooks;
     const miss = h ? [!h.progress && 'live counts', !h.stop && 'stop after current tests'].filter(Boolean) : [];
-    return miss.length ? `<small class="rh-rm-nohook" title="This branch’s scripts/run-parallel.mts has no run-history hooks (KCT_EXTRA_REPORTERS, KCT_STOP_FILE; other branches have them): the run goes to the end and is recorded then, and Stop now records nothing.">${icon('warn')} No ${miss.join(' or ')} on this branch</small>` : '';
+    return miss.length
+      ? `<small class="rh-rm-nohook" title="This branch’s scripts/run-parallel.mts has no run-history hooks (KCT_EXTRA_REPORTERS, KCT_STOP_FILE; other branches have them): the run goes to the end and is recorded then, and Stop now records nothing.">${icon('warn')} No ${miss.join(' or ')} on this branch</small>`
+      : '';
   };
   const modeCard = (k) =>
     `<button type="button" class="rh-rm-mode ${f.mode === k ? 'on' : ''}" data-mode="${k}" role="radio" aria-checked="${f.mode === k}"><span class="ic">${icon(k === 'parallel' ? 'users' : 'play')}</span><span class="tx"><b>${k === 'parallel' ? 'Parallel' : 'Single runner'}</b><small>${k === 'parallel' ? 'One account per shard; the repo’s parallel runner splits the tests.' : 'One Playwright process with the repo’s own workers.'}</small>${k === 'parallel' ? noHooksTag() : ''}</span><span class="rd" aria-hidden="true"></span></button>`;
   const envRows = () =>
     f.env
       .map(
-        ([n, val], i) => `<div class="rh-rm-env"><select data-envname="${i}">${o.envNames.filter((x) => x === n || !usedNames().has(x)).map((x) => `<option ${x === n ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select><input data-envval="${i}" value="${esc(val)}" placeholder="value for this run" autocomplete="off" spellcheck="false"><button class="icon-btn" data-envdel="${i}" title="Remove">${icon('x')}</button></div>`,
+        ([n, val], i) =>
+          `<div class="rh-rm-env"><select data-envname="${i}">${o.envNames
+            .filter((x) => x === n || !usedNames().has(x))
+            .map((x) => `<option ${x === n ? 'selected' : ''}>${esc(x)}</option>`)
+            .join(
+              ''
+            )}</select><input data-envval="${i}" value="${esc(val)}" placeholder="value for this run" autocomplete="off" spellcheck="false"><button class="icon-btn" data-envdel="${i}" title="Remove">${icon('x')}</button></div>`
       )
       .join('');
   // The chips in the footer: what this run is, at a glance (kept up to date without redrawing the form).
   const summary = () => {
-    const chips = [[mod()?.title || f.module, 'b'], [f.mode === 'parallel' ? 'Parallel' : 'Single runner', '']];
+    const chips = [
+      [mod()?.title || f.module, 'b'],
+      [f.mode === 'parallel' ? 'Parallel' : 'Single runner', '']
+    ];
     for (const s of o.switches) if (f.switches.includes(s.id)) chips.push([s.label, 'b']);
-    if ((can('grep') && String(f.grep || '').trim()) || (can('grepInvert') && String(f.grepInvert || '').trim()) || (can('project') && f.project)) chips.push(['Partial (filtered)', 'w']);
+    if (
+      (can('grep') && String(f.grep || '').trim()) ||
+      (can('grepInvert') && String(f.grepInvert || '').trim()) ||
+      (can('project') && f.project)
+    )
+      chips.push(['Partial (filtered)', 'w']);
     if (can('headed') && f.headed) chips.push(['Headed', '']);
     if (can('accounts') && Number(f.accounts) > 0) chips.push([`${f.accounts} account(s)`, '']);
-    if (f.retries !== '' && f.retries != null) chips.push([Number(f.retries) ? `${f.retries} retr${Number(f.retries) === 1 ? 'y' : 'ies'}` : 'No retries', '']);
+    if (f.retries !== '' && f.retries != null)
+      chips.push([Number(f.retries) ? `${f.retries} retr${Number(f.retries) === 1 ? 'y' : 'ies'}` : 'No retries', '']);
     if (f.env.some(([n]) => n)) chips.push([`${f.env.filter(([n]) => n).length} variable(s)`, '']);
     if (Number(f.reruns) > 0) chips.push([`Up to ${f.reruns} rerun(s)`, '']);
     if (f.allure) chips.push(['Allure', '']);
@@ -1255,9 +1497,25 @@ async function openRunModule() {
   };
   const draw = () => {
     const runToggles = [
-      ...o.switches.map((s) => toggle(`data-switch="${esc(s.id)}"`, f.switches.includes(s.id), esc(s.label), esc(s.help), `${s.env}=${f.switches.includes(s.id) ? s.onValue : s.offValue ?? '(.env)'}`, 'key')),
-      can('noSweep') ? toggle('id="rm-sweep"', f.sweep, 'Clean up leftover test data first', 'The module’s sweep spec, when it has one (runtime records older than QA_SWEEP_MIN_AGE_HOURS)') : '',
-      can('headed') ? toggle('id="rm-headed"', f.headed, 'Headed', 'Show the browsers on this machine') : '',
+      ...o.switches.map((s) =>
+        toggle(
+          `data-switch="${esc(s.id)}"`,
+          f.switches.includes(s.id),
+          esc(s.label),
+          esc(s.help),
+          `${s.env}=${f.switches.includes(s.id) ? s.onValue : (s.offValue ?? '(.env)')}`,
+          'key'
+        )
+      ),
+      can('noSweep')
+        ? toggle(
+            'id="rm-sweep"',
+            f.sweep,
+            'Clean up leftover test data first',
+            'The module’s sweep spec, when it has one (runtime records older than QA_SWEEP_MIN_AGE_HOURS)'
+          )
+        : '',
+      can('headed') ? toggle('id="rm-headed"', f.headed, 'Headed', 'Show the browsers on this machine') : ''
     ].filter(Boolean);
     body.innerHTML = `<div class="rh-rm">
       <div class="rh-rm-top">
@@ -1284,7 +1542,20 @@ async function openRunModule() {
         <section class="rh-rm-sec">
           ${head('search', 'Which TCs', 'Leave empty for the whole module')}
           ${can('project') && o.projects.length ? `<label class="field">Project<select id="rm-project">${optionList(o.projects, f.project, 'Every project')}</select></label>` : ''}
-          ${can('grep') ? `<label class="field">Only TCs matching (regular expression)<input id="rm-grep" value="${esc(f.grep)}" placeholder="${esc(examples()[0]?.[1] || 'e.g. TC-SET-0(4|5)\\d')}" spellcheck="false"></label>${examples().length ? `<div class="rh-rm-ex"><span>Examples from this module’s TC IDs (click one to use it):</span>${examples().map(([l, re]) => `<button type="button" data-ex="${esc(re)}" title="${esc(l)}">${esc(l.split(':')[0].replace(/ \S+ to .*$/, ''))}<code>${esc(re)}</code></button>`).join('')}</div>` : ''}` : ''}
+          ${
+            can('grep')
+              ? `<label class="field">Only TCs matching (regular expression)<input id="rm-grep" value="${esc(f.grep)}" placeholder="${esc(examples()[0]?.[1] || 'e.g. TC-SET-0(4|5)\\d')}" spellcheck="false"></label>${
+                  examples().length
+                    ? `<div class="rh-rm-ex"><span>Examples from this module’s TC IDs (click one to use it):</span>${examples()
+                        .map(
+                          ([l, re]) =>
+                            `<button type="button" data-ex="${esc(re)}" title="${esc(l)}">${esc(l.split(':')[0].replace(/ \S+ to .*$/, ''))}<code>${esc(re)}</code></button>`
+                        )
+                        .join('')}</div>`
+                    : ''
+                }`
+              : ''
+          }
           ${can('grepInvert') ? `<label class="field">Leave out TCs matching<input id="rm-grepinv" value="${esc(f.grepInvert)}" placeholder="${esc(examples().at(-1)?.[1] ? `e.g. ${examples().at(-1)[1]}` : 'e.g. @slow')}" spellcheck="false"></label>` : ''}
           <span class="rh-hint">A filter or a project makes the run <b>partial</b>: its results count as the newest result of its TCs, but it does not become the module’s latest full run.</span>
         </section>
@@ -1297,7 +1568,18 @@ async function openRunModule() {
         </section>
       </div>
       <section class="rh-rm-sec">
-        ${head('lock', 'Environment for this run', `This run only; <b>.env is not changed</b>. Only names from ${esc('.env.example')} that are not secrets: passwords, tokens, MFA answers, emails, logins and links always come from .env and are never shown.`, f.env.length < 30 ? `<select id="rm-envadd" style="width:auto">${optionList(o.envNames.filter((x) => !usedNames().has(x)), '', '+ Add variable…')}</select>` : '')}
+        ${head(
+          'lock',
+          'Environment for this run',
+          `This run only; <b>.env is not changed</b>. Only names from ${esc('.env.example')} that are not secrets: passwords, tokens, MFA answers, emails, logins and links always come from .env and are never shown.`,
+          f.env.length < 30
+            ? `<select id="rm-envadd" style="width:auto">${optionList(
+                o.envNames.filter((x) => !usedNames().has(x)),
+                '',
+                '+ Add variable…'
+              )}</select>`
+            : ''
+        )}
         ${f.env.length ? `<div id="rm-env" style="display:flex;flex-direction:column;gap:6px">${envRows()}</div>` : '<span class="rh-hint">No variables: the run uses the repo’s .env as it is.</span>'}
       </section>
       <div class="rh-rm-term"><div class="bar"><i></i><i></i><i></i><span>What runs</span><button type="button" id="rm-copy" title="Copy the commands">${icon('copy')} Copy</button></div><pre class="rh-rm-cmd" id="rm-cmd">…</pre></div>
@@ -1307,7 +1589,16 @@ async function openRunModule() {
   };
   // Only what the picked runner takes (a choice kept from the other runner is not sent).
   const bodyOf = () => {
-    const b = { repo: S.repo, module: f.module, mode: f.mode, label: f.label, env: Object.fromEntries(f.env.filter(([n]) => n)), before: f.before, reruns: f.reruns, allure: f.allure };
+    const b = {
+      repo: S.repo,
+      module: f.module,
+      mode: f.mode,
+      label: f.label,
+      env: Object.fromEntries(f.env.filter(([n]) => n)),
+      before: f.before,
+      reruns: f.reruns,
+      allure: f.allure
+    };
     if (o.retries && f.retries !== '' && f.retries != null) b.retries = Number(f.retries);
     if (o.switches.length) b.switches = f.switches;
     if (can('grep')) b.grep = f.grep;
@@ -1332,7 +1623,13 @@ async function openRunModule() {
       try {
         const r = await api('run-history/run', { body: { ...bodyOf(), preview: true } });
         if (my !== seq || !cmd) return;
-        cmd.textContent = [...r.steps.map((x, i) => `${i + 1}. ${x.label}\n   ${x.shown}`), r.reruns ? `then up to ${r.reruns} automatic rerun(s) of what still fails` : '', r.shownEnv ? `env for this run: ${r.shownEnv}` : ''].filter(Boolean).join('\n');
+        cmd.textContent = [
+          ...r.steps.map((x, i) => `${i + 1}. ${x.label}\n   ${x.shown}`),
+          r.reruns ? `then up to ${r.reruns} automatic rerun(s) of what still fails` : '',
+          r.shownEnv ? `env for this run: ${r.shownEnv}` : ''
+        ]
+          .filter(Boolean)
+          .join('\n');
         note.className = 'note';
         note.textContent = `${r.filtered ? 'Partial run (filtered). ' : ''}One test run at a time: Re-run and other runs wait until it ends.`;
         go.disabled = rerunBusy();
@@ -1358,19 +1655,22 @@ async function openRunModule() {
   body.onclick = async (e) => {
     const t = e.target;
     let el;
-    if ((el = t.closest('[data-mod]'))) return (f.module = el.dataset.mod), draw();
-    if ((el = t.closest('[data-mode]'))) return (f.mode = el.dataset.mode), draw();
-    if ((el = t.closest('[data-envdel]'))) return f.env.splice(Number(el.dataset.envdel), 1), draw();
+    if ((el = t.closest('[data-mod]'))) return ((f.module = el.dataset.mod), draw());
+    if ((el = t.closest('[data-mode]'))) return ((f.mode = el.dataset.mode), draw());
+    if ((el = t.closest('[data-envdel]'))) return (f.env.splice(Number(el.dataset.envdel), 1), draw());
     if (t.closest('[data-close]')) return m.close();
     if (t.closest('#rm-copy')) return copy(body.querySelector('#rm-cmd')?.textContent || '');
     if ((el = t.closest('[data-ex]'))) {
       f.grep = el.dataset.ex;
       const input = body.querySelector('#rm-grep');
-      if (input) (input.value = f.grep), input.focus();
+      if (input) ((input.value = f.grep), input.focus());
       return preview();
     }
     if (t.closest('#rm-psave')) {
-      const name = prompt('Name of the preset (e.g. Full parallel nightly):', body.querySelector('#rm-preset').value || '');
+      const name = prompt(
+        'Name of the preset (e.g. Full parallel nightly):',
+        body.querySelector('#rm-preset').value || ''
+      );
       if (!name) return;
       try {
         const r = await api('run-history/presets/save', { body: { repo: S.repo, name, options: bodyOf() } });
@@ -1418,7 +1718,9 @@ async function openRunModule() {
     if (t.id === 'rm-preset') {
       const pr = o.presets[t.value];
       if (!pr) return;
-      Object.assign(f, RUN_FORM, { before: o.before.filter((b) => b.on).map((b) => b.id) }, pr, { env: Object.entries(pr.env || {}) });
+      Object.assign(f, RUN_FORM, { before: o.before.filter((b) => b.on).map((b) => b.id) }, pr, {
+        env: Object.entries(pr.env || {})
+      });
       knownBefore();
       knownSwitches(pr.switches);
       if (!o.modules.some((x) => x.id === f.module)) f.module = o.modules[0]?.id || '';
@@ -1427,11 +1729,25 @@ async function openRunModule() {
       body.querySelector('#rm-preset').value = t.value;
       return;
     }
-    if (t.id === 'rm-envadd') return t.value && f.env.push([t.value, '']), draw(), body.querySelector(`[data-envval="${f.env.length - 1}"]`)?.focus();
-    if (t.dataset.envname) return (f.env[Number(t.dataset.envname)][0] = t.value), draw();
+    if (t.id === 'rm-envadd')
+      return (
+        t.value && f.env.push([t.value, '']),
+        draw(),
+        body.querySelector(`[data-envval="${f.env.length - 1}"]`)?.focus()
+      );
+    if (t.dataset.envname) return ((f.env[Number(t.dataset.envname)][0] = t.value), draw());
     // A checkbox's tag shows the value it sets, so it is redrawn.
-    if (t.dataset.switch) return (f.switches = t.checked ? [...new Set([...f.switches, t.dataset.switch])] : f.switches.filter((x) => x !== t.dataset.switch)), draw();
-    if (t.dataset.before) f.before = t.checked ? [...new Set([...f.before, t.dataset.before])] : f.before.filter((x) => x !== t.dataset.before);
+    if (t.dataset.switch)
+      return (
+        (f.switches = t.checked
+          ? [...new Set([...f.switches, t.dataset.switch])]
+          : f.switches.filter((x) => x !== t.dataset.switch)),
+        draw()
+      );
+    if (t.dataset.before)
+      f.before = t.checked
+        ? [...new Set([...f.before, t.dataset.before])]
+        : f.before.filter((x) => x !== t.dataset.before);
     if (t.id === 'rm-accounts') f.accounts = Number(t.value);
     if (t.id === 'rm-reruns') f.reruns = Number(t.value);
     if (t.id === 'rm-retries') f.retries = t.value === '' ? '' : Number(t.value);
@@ -1456,19 +1772,27 @@ async function openRunModule() {
 // ---------------------------------------------------------------------------------------------------------------
 // Reports: HTML-only copies of the Playwright reports of recorded runs, kept by the dashboard (see run-reports.mjs).
 
-const size = (b) => (!b ? '—' : b >= 1e9 ? `${(b / 1e9).toFixed(1)} GB` : b >= 1e6 ? `${(b / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1e3))} KB`);
+const size = (b) =>
+  !b
+    ? '—'
+    : b >= 1e9
+      ? `${(b / 1e9).toFixed(1)} GB`
+      : b >= 1e6
+        ? `${(b / 1e6).toFixed(1)} MB`
+        : `${Math.max(1, Math.round(b / 1e3))} KB`;
 const reportUrl = (id) => `/rh-report/${encodeURIComponent(S.repo)}/${encodeURIComponent(id)}/`;
 const zipUrl = (id) => `/api/run-history/reports/zip?repo=${encodeURIComponent(S.repo)}&id=${encodeURIComponent(id)}`;
 const hasReport = (id) => !!S.v?.reportIds?.includes(id);
 /** An Open link to a kept report (a new tab). */
-const reportLink = (id, text = '', cls = 'icon-btn rh-rr-rep') => `<a class="${cls}" href="${reportUrl(id)}" target="_blank" rel="noopener" data-rep-open title="Open the HTML report of this run (no screenshots, videos or traces)">${icon('file')}${text ? ` ${esc(text)}` : ''}</a>`;
+const reportLink = (id, text = '', cls = 'icon-btn rh-rr-rep') =>
+  `<a class="${cls}" href="${reportUrl(id)}" target="_blank" rel="noopener" data-rep-open title="Open the HTML report of this run (no screenshots, videos or traces)">${icon('file')}${text ? ` ${esc(text)}` : ''}</a>`;
 
 /**
  * Load the Reports list. The first time per minute it also takes the reports of new recorded runs from the repo's
  * report folders (a run from a terminal leaves its report there only until the next run overwrites it).
  */
 async function loadReports(force = false) {
-  const repo = S.repo;
+  const { repo } = S;
   const old = S.rep?.repo === repo ? S.rep : null;
   if (old?.busy || (!force && old?.d && Date.now() - old.at < 60_000)) return;
   S.rep = { ...(old || {}), repo, busy: true, error: '' };
@@ -1503,7 +1827,7 @@ function gotReports(d) {
 }
 
 async function reportAction(path, body, done) {
-  const repo = S.repo;
+  const { repo } = S;
   try {
     const d = await api(path, { body: { repo, ...body } });
     // Another repo is shown now: its list stays as it is (this one loads again on its next visit).
@@ -1523,32 +1847,52 @@ function reportsHtml(v) {
   const R = S.rep?.repo === S.repo ? S.rep : null;
   if (!R?.d) {
     if (R?.error) return `<div class="notice bad">${icon('warn')}<div>${esc(R.error)}</div></div>`;
-    return `<div class="card card-pad"><div class="muted small" style="margin-bottom:10px">Looking for the reports of recorded runs…</div><div class="rh-skel" style="height:160px"></div></div>`;
+    return '<div class="card card-pad"><div class="muted small" style="margin-bottom:10px">Looking for the reports of recorded runs…</div><div class="rh-skel" style="height:160px"></div></div>';
   }
-  const d = R.d;
+  const { d } = R;
   // A later Check for new that failed: say so above the list it kept.
-  const failed = R.error ? `<div class="notice bad mb">${icon('warn')}<div>Could not check for new reports: ${esc(R.error)}</div></div>` : '';
+  const failed = R.error
+    ? `<div class="notice bad mb">${icon('warn')}<div>Could not check for new reports: ${esc(R.error)}</div></div>`
+    : '';
   const mine = d.reports.filter((r) => r.module === v.module);
   const list = ui.repAll ? d.reports : mine;
   const unpinned = d.reports.filter((r) => !r.pinned).length;
   const pinned = d.reports.length - unpinned;
   const runTag = (r) =>
     [
-      r.type === 'rerun' ? `<span class="rh-tag" style="color:var(--muted);background:var(--panel-2)">rerun ${r.rerunNo || ''}</span>` : '',
-      r.runStatus && r.runStatus !== 'complete' ? `<span class="rh-tag" style="color:var(--warn);background:var(--warn-soft)">${esc(r.runStatus)}</span>` : '',
-      r.type !== 'rerun' && r.scope === 'partial' ? '<span class="rh-tag" style="color:var(--muted);background:var(--panel-2)">partial</span>' : '',
-      r.include ? '' : '<span class="rh-tag" style="color:var(--faint);background:var(--panel-2)" title="Left out in Run history">left out</span>',
-      r.runFound ? '' : '<span class="rh-tag" style="color:var(--faint);background:var(--panel-2)" title="Its run file is no longer in the repo; the report stays until removed">run gone</span>',
-      r.pinned ? '<span class="rh-tag" title="Kept on top of the newest reports">pinned</span>' : '',
+      r.type === 'rerun'
+        ? `<span class="rh-tag" style="color:var(--muted);background:var(--panel-2)">rerun ${r.rerunNo || ''}</span>`
+        : '',
+      r.runStatus && r.runStatus !== 'complete'
+        ? `<span class="rh-tag" style="color:var(--warn);background:var(--warn-soft)">${esc(r.runStatus)}</span>`
+        : '',
+      r.type !== 'rerun' && r.scope === 'partial'
+        ? '<span class="rh-tag" style="color:var(--muted);background:var(--panel-2)">partial</span>'
+        : '',
+      r.include
+        ? ''
+        : '<span class="rh-tag" style="color:var(--faint);background:var(--panel-2)" title="Left out in Run history">left out</span>',
+      r.runFound
+        ? ''
+        : '<span class="rh-tag" style="color:var(--faint);background:var(--panel-2)" title="Its run file is no longer in the repo; the report stays until removed">run gone</span>',
+      r.pinned ? '<span class="rh-tag" title="Kept on top of the newest reports">pinned</span>' : ''
     ].join(' ');
   const anySkipped = list.some((r) => r.report?.stats?.skipped);
   // One column per result, numbers right-aligned under their heading; a fail or flaky count stands out, a zero is faint.
-  const repCount = (n, k) => `<td class="num rh-rep-num${n ? '' : ' zero'}"${n && (k === 'Fail' || k === 'Flaky') ? ` style="color:${COLOR[k]}"` : ''}>${n}</td>`;
-  const repHead = (k) => `<th class="num rh-rep-nh" title="${k} TCs, as the report counts them"><i style="background:${COLOR[k]}"></i>${k}</th>`;
+  const repCount = (n, k) =>
+    `<td class="num rh-rep-num${n ? '' : ' zero'}"${n && (k === 'Fail' || k === 'Flaky') ? ` style="color:${COLOR[k]}"` : ''}>${n}</td>`;
+  const repHead = (k) =>
+    `<th class="num rh-rep-nh" title="${k} TCs, as the report counts them"><i style="background:${COLOR[k]}"></i>${k}</th>`;
   const rows = list
     .map((r) => {
       const st = r.report?.stats || {};
-      const c = { Pass: st.expected || 0, Fail: st.unexpected || 0, Flaky: st.flaky || 0, Skipped: st.skipped || 0, total: st.total || 0 };
+      const c = {
+        Pass: st.expected || 0,
+        Fail: st.unexpected || 0,
+        Flaky: st.flaky || 0,
+        Skipped: st.skipped || 0,
+        total: st.total || 0
+      };
       const from = r.bytesBefore ? ` title="The report in the repo was ${esc(size(r.bytesBefore))}"` : '';
       return `<tr class="${r.include ? '' : 'rh-off'}">
         <td title="${esc(r.id)}${r.branch ? ` · ${esc(r.branch)}` : ''}"><a href="${reportUrl(r.id)}" target="_blank" rel="noopener" data-rep-open><b style="font-weight:600">${esc(when(r.startedAt))}</b></a> <span class="faint small">${esc(ago(r.startedAt))}</span> ${runTag(r)}${r.label ? `<div class="rh-rep-lbl"><span class="rh-tag">${esc(r.label)}</span></div>` : ''}</td>
@@ -1560,7 +1904,9 @@ function reportsHtml(v) {
         <td><span class="rh-rep-acts">
           <a class="btn sm" href="${reportUrl(r.id)}" target="_blank" rel="noopener" data-rep-open>${icon('ext')} Open</a>
           <a class="icon-btn" href="${zipUrl(r.id)}" download title="Download the report as a zip (open index.html from it)">${icon('download')}</a>${
-            r.allure ? `<a class="btn ghost sm" href="/api/run-history/reports/allure?repo=${encodeURIComponent(S.repo)}&id=${encodeURIComponent(r.id)}" download title="The run's raw Allure results (${r.allure.files} file(s), no screenshots, videos or traces). View: npx allure serve <unzipped folder> (Java 17+)">Allure</a>` : ''
+            r.allure
+              ? `<a class="btn ghost sm" href="/api/run-history/reports/allure?repo=${encodeURIComponent(S.repo)}&id=${encodeURIComponent(r.id)}" download title="The run's raw Allure results (${r.allure.files} file(s), no screenshots, videos or traces). View: npx allure serve <unzipped folder> (Java 17+)">Allure</a>`
+              : ''
           }
           <button class="icon-btn ${r.pinned ? 'on' : ''}" data-rep-pin="${esc(r.id)}" data-on="${r.pinned ? '1' : ''}" title="${r.pinned ? 'Pinned: kept on top of the newest reports. Click to unpin' : 'Pin: keep it on top of the newest reports'}">${icon('lock')}</button>
           <button class="icon-btn rh-del" data-rep-del="${esc(r.id)}" title="Remove this report">${icon('trash')}</button>
@@ -1571,7 +1917,9 @@ function reportsHtml(v) {
     ? `<details class="small muted" style="margin-top:10px"><summary>${d.skipped.length} report folder(s) could not be read</summary><ul style="margin:6px 0 0;padding-left:18px">${d.skipped.map((x) => `<li><span class="rh-rep-src">${esc(x.folder)}</span>: ${esc(x.why)}</li>`).join('')}</ul></details>`
     : '';
   const empty = `<div class="muted small" style="padding:18px 4px">${
-    d.reports.length && !ui.repAll ? `No report kept for ${esc(v.module)} yet; ${d.reports.length} for other modules (<a href="#" data-rep-all="1">show all modules</a>).` : 'No report kept yet.'
+    d.reports.length && !ui.repAll
+      ? `No report kept for ${esc(v.module)} yet; ${d.reports.length} for other modules (<a href="#" data-rep-all="1">show all modules</a>).`
+      : 'No report kept yet.'
   } A run's report is kept when the dashboard finds it in the repo's report folders (<span class="rh-rep-src">${d.folders.map(esc).join(', ')}</span>) and it started during a recorded run. A report that is only in playwright-report is replaced by the next run, so open this tab after such a run to keep it.</div>`;
   return `${failed}<div class="card card-pad rh-rep">
     <div class="rh-rep-head"><div><h2>Run reports</h2><div class="muted small" style="margin-top:4px;max-width:720px">The Playwright HTML report of each recorded run: every test, step, error and log, without screenshots, videos or traces, so a report is a few MB. Open shows it here; the zip opens anywhere (index.html).</div></div>
@@ -1615,7 +1963,7 @@ function cleanAccounts(d, f) {
 
 /** Load the tab's data (modules, accounts, last clean-up, the clean-up running). */
 async function loadClean(force = false) {
-  const repo = S.repo;
+  const { repo } = S;
   const old = S.cl?.repo === repo ? S.cl : null;
   if (old?.busy) return;
   if (!force && old?.d && Date.now() - old.at < 15_000) {
@@ -1671,14 +2019,14 @@ function cleanHtml(v) {
   const C = S.cl?.repo === S.repo ? S.cl : null;
   if (!C?.d) {
     if (C?.error) return `<div class="notice bad">${icon('warn')}<div>${esc(C.error)}</div></div>`;
-    return `<div class="card card-pad"><div class="muted small" style="margin-bottom:10px">Looking for the repo's sweepers…</div><div class="rh-skel" style="height:200px"></div></div>`;
+    return '<div class="card card-pad"><div class="muted small" style="margin-bottom:10px">Looking for the repo\'s sweepers…</div><div class="rh-skel" style="height:200px"></div></div>';
   }
-  const d = C.d;
+  const { d } = C;
   if (d.error) return `<div class="notice warn">${icon('warn')}<div>${esc(d.error)}</div></div>`;
   const f = cleanForm();
   const ready = d.modules.filter((m) => m.sweeper);
   const picked = (f.modules || ready.map((m) => m.id)).filter((id) => ready.some((m) => m.id === id));
-  const job = d.job;
+  const { job } = d;
   const running = job?.status === 'running';
   const blocked = d.busy || running || rerunBusy();
   const pill = running
@@ -1695,7 +2043,7 @@ function cleanHtml(v) {
     .map((m) =>
       m.sweeper
         ? `<tr><td><input type="checkbox" data-cl-mod="${esc(m.id)}" ${picked.includes(m.id) ? 'checked' : ''} ${blocked ? 'disabled' : ''} aria-label="Clean up ${esc(m.title)}"></td><td><b style="font-weight:600">${esc(m.title)}</b>${m.title !== m.id ? ` <span class="faint small">${esc(m.id)}</span>` : ''}</td><td><span class="rh-tag" style="color:var(--ok);background:var(--ok-soft)">ready</span></td><td class="small">${m.kinds.length ? esc(m.kinds.join(' · ')) : '<span class="faint">—</span>'}</td><td class="small">${last(m)}</td></tr>`
-        : `<tr class="rh-off"><td><input type="checkbox" disabled aria-label="No sweeper"></td><td>${esc(m.title)}</td><td><span class="rh-tag" style="color:var(--muted);background:var(--panel-2)">no sweeper yet</span></td><td colspan="2" class="faint small">The repo has no sweeper for this module yet, so it cannot be cleaned from here.</td></tr>`,
+        : `<tr class="rh-off"><td><input type="checkbox" disabled aria-label="No sweeper"></td><td>${esc(m.title)}</td><td><span class="rh-tag" style="color:var(--muted);background:var(--panel-2)">no sweeper yet</span></td><td colspan="2" class="faint small">The repo has no sweeper for this module yet, so it cannot be cleaned from here.</td></tr>`
     )
     .join('');
   const { accounts, account: acc } = cleanAccounts(d, f);
@@ -1705,7 +2053,10 @@ function cleanHtml(v) {
       <div class="rh-cl-go"><button class="btn primary" id="rh-cl-preview" ${blocked || !picked.length || !accounts.length ? 'disabled' : ''} title="Lists what would be removed; touches nothing">${icon('search')} Preview (dry run)</button><button class="btn danger" id="rh-cl-direct" ${blocked || !picked.length || !accounts.length ? 'disabled' : ''} title="Removes at once, without listing first: every record of the ticked modules with the runtime tag and older than the age limit">${icon('trash')} Remove without preview</button></div></div>`;
   const live = running
     ? `<div class="card rh-live" style="--c:var(--brand)"><span class="rh-pulse"></span><div class="t"><b>${job.dryRun ? 'Previewing' : 'Removing'} leftover records of ${esc(job.modules.join(', '))}</b><br><span class="muted small">Account ${job.account} · running for <span id="rh-cl-time">${esc(since(job.startedAt))}</span> · the tab shows the result when it ends</span></div><button class="btn" data-cl-out>${icon('terminal')} Output</button><button class="btn danger" data-cl-stop="${esc(job.id)}">${icon('stop')} Stop</button></div>`
-    : job && job.status !== 'running' && job.status !== 'done' && Date.now() - Date.parse(job.endedAt || job.startedAt) < 3600_000
+    : job &&
+        job.status !== 'running' &&
+        job.status !== 'done' &&
+        Date.now() - Date.parse(job.endedAt || job.startedAt) < 3600_000
       ? `<div class="notice warn mb">${icon('warn')}<div>The last ${job.dryRun ? 'preview' : 'clean-up'} ended with problems (${esc(job.status)}). <a href="#" data-cl-out>Show its output</a>.</div></div>`
       : '';
   return `${live}<div class="card card-pad rh-cl">
@@ -1727,7 +2078,10 @@ function cleanResultHtml(d, form) {
   let named = 0;
   const lines = [];
   for (const [id, m] of Object.entries(r.modules)) {
-    if (!m.kinds.length && !m.notRun.length) lines.push(`<tr><td>${esc(title(id))}</td><td colspan="6" style="color:var(--bad)">The sweep did not run (exit ${m.exit ?? '?'}): see its output.</td></tr>`);
+    if (!m.kinds.length && !m.notRun.length)
+      lines.push(
+        `<tr><td>${esc(title(id))}</td><td colspan="6" style="color:var(--bad)">The sweep did not run (exit ${m.exit ?? '?'}): see its output.</td></tr>`
+      );
     for (const k of m.kinds) {
       const names = m.rows.filter((x) => x.kind === k.kind && (x.action === verb || x.action === 'failed'));
       // The sweeper's own count: the name rows stop at the first 500 of a module.
@@ -1740,8 +2094,14 @@ function cleanResultHtml(d, form) {
       lines.push(`<tr><td>${esc(title(id))}</td><td>${esc(k.kind)}</td><td class="num">${k.listed}</td><td class="num">${k.matched}</td><td class="num">${k.tooNew}</td><td class="num">${n ? `<b>${n}</b>` : '<span class="faint">0</span>'}${failedN ? ` <span style="color:var(--bad)" title="${esc(failed.map((x) => x.error || '').join('\n'))}">· ${failedN} failed</span>` : ''}</td>
         <td>${names.length ? `<button class="btn ghost sm rh-cl-nbtn" data-cl-names="${esc(id)}" data-cl-kind="${esc(k.kind)}">${icon('file')} ${names.length} name(s)</button>` : ''}</td></tr>`);
     }
-    for (const x of m.notRun) lines.push(`<tr><td>${esc(title(id))}</td><td>${esc(x.kind)}</td><td colspan="5" style="color:var(--bad)">did not run: ${esc(x.error)}</td></tr>`);
-    if (m.rowsCut) lines.push(`<tr><td colspan="7" class="faint small">Only the first names of ${esc(title(id))} are listed.</td></tr>`);
+    for (const x of m.notRun)
+      lines.push(
+        `<tr><td>${esc(title(id))}</td><td>${esc(x.kind)}</td><td colspan="5" style="color:var(--bad)">did not run: ${esc(x.error)}</td></tr>`
+      );
+    if (m.rowsCut)
+      lines.push(
+        `<tr><td colspan="7" class="faint small">Only the first names of ${esc(title(id))} are listed.</td></tr>`
+      );
   }
   const head = `<thead><tr><th>Module</th><th>Kind</th><th class="num" title="Rows the keyword search returned">Listed by keyword</th><th class="num" title="With the runtime tag and a readable time">Match the tag</th><th class="num" title="Newer than the age limit: kept">Too new (kept)</th><th class="num">${r.dryRun ? 'Would remove' : 'Removed'}</th><th></th></tr></thead>`;
   const allBtn = named > 1 ? `<button class="btn" data-cl-names="">${icon('file')} All ${named} name(s)</button>` : '';
@@ -1752,8 +2112,19 @@ function cleanResultHtml(d, form) {
       <div class="rh-cl-foot"><div class="muted small">${total} record(s) removed from ${where}.</div><span class="spacer"></span>${allBtn}</div></div>`;
   const ageMs = Date.now() - Date.parse(r.finishedAt);
   const fresh = ageMs < d.previewForMin * 60_000;
-  const same = sameMods(Object.keys(r.modules), form.picked) && (form.minAge === null || r.minAgeHours === form.minAge) && r.account === form.account;
-  const why = !total ? 'Nothing to remove.' : !fresh ? `This preview is older than ${d.previewForMin} minutes: preview again to remove.` : !same ? 'The modules, age or account changed since this preview: preview again to remove.' : form.blocked ? 'A test run or clean-up is going on.' : '';
+  const same =
+    sameMods(Object.keys(r.modules), form.picked) &&
+    (form.minAge === null || r.minAgeHours === form.minAge) &&
+    r.account === form.account;
+  const why = !total
+    ? 'Nothing to remove.'
+    : !fresh
+      ? `This preview is older than ${d.previewForMin} minutes: preview again to remove.`
+      : !same
+        ? 'The modules, age or account changed since this preview: preview again to remove.'
+        : form.blocked
+          ? 'A test run or clean-up is going on.'
+          : '';
   return `<div class="card card-pad rh-cl"><div class="rh-rep-head"><h2>Preview: what would be removed <span class="faint small" style="font-weight:400">${esc(ago(r.finishedAt))}</span></h2></div>
     <div class="rh-scroll" style="max-height:none;margin-top:10px"><table class="mods rh-table rh-pin">${head}<tbody>${lines.join('')}</tbody></table></div>
     <div class="faint small" style="margin-top:6px">Names only: the log never shows email addresses.</div>
@@ -1766,7 +2137,10 @@ function cleanHistoryHtml(d) {
   const title = (id) => d.modules.find((m) => m.id === id)?.title || id;
   return `<details class="card rh-runs rh-cl-hist"><summary><span class="chev">${icon('chev', 'style="width:16px;height:16px"')}</span><h2>Clean-ups so far</h2><span class="rh-count">${d.history.length}</span></summary>
     <div class="rh-scroll" style="max-height:none"><table class="mods rh-table rh-pin"><thead><tr><th>When</th><th>Module</th><th class="num">Removed</th><th class="num">Failed</th><th>Account</th><th>Older than</th></tr></thead><tbody>${d.history
-      .map((h) => `<tr><td>${esc(when(h.at))} <span class="faint small">${esc(ago(h.at))}</span></td><td>${esc(title(h.module))}</td><td class="num">${h.removed}</td><td class="num">${h.failed ? `<b style="color:var(--bad)">${h.failed}</b>` : '0'}</td><td>${h.account}</td><td>${h.minAgeHours} h</td></tr>`)
+      .map(
+        (h) =>
+          `<tr><td>${esc(when(h.at))} <span class="faint small">${esc(ago(h.at))}</span></td><td>${esc(title(h.module))}</td><td class="num">${h.removed}</td><td class="num">${h.failed ? `<b style="color:var(--bad)">${h.failed}</b>` : '0'}</td><td>${h.account}</td><td>${h.minAgeHours} h</td></tr>`
+      )
       .join('')}</tbody></table></div></details>`;
 }
 
@@ -1780,7 +2154,8 @@ function showCleanNames(moduleId, kind) {
   const rows = [];
   for (const [id, m] of Object.entries(r.modules)) {
     if (!all && id !== moduleId) continue;
-    for (const x of m.rows) if ((all || x.kind === kind) && (x.action === verb || x.action === 'failed')) rows.push({ ...x, module: id });
+    for (const x of m.rows)
+      if ((all || x.kind === kind) && (x.action === verb || x.action === 'failed')) rows.push({ ...x, module: id });
   }
   const failed = rows.filter((x) => x.action === 'failed').length;
   const cols = all ? 5 : 3;
@@ -1794,7 +2169,7 @@ function showCleanNames(moduleId, kind) {
       ${rows.length > 10 ? '<input type="search" id="rh-cl-nq" placeholder="Filter by id or name" style="width:100%;margin-bottom:10px">' : ''}
       <div class="card"><div class="rh-scroll"><table class="mods rh-table rh-pin"><thead><tr>${all ? '<th>Module</th><th>Kind</th>' : ''}<th>Id</th><th>Name</th><th>Result</th></tr></thead><tbody>${rows.map(line).join('') || `<tr><td colspan="${cols}" class="muted">No names.</td></tr>`}<tr class="rh-cl-none" hidden><td colspan="${cols}" class="muted">No name matches.</td></tr></tbody></table></div></div>
       <div class="faint small" style="margin-top:8px">Names only: the log never shows email addresses.${cut ? ' Only the first names are listed.' : ''}</div></div>`,
-    { wide: all, foot: false },
+    { wide: all, foot: false }
   );
   const q = m.el.querySelector('#rh-cl-nq');
   if (q)
@@ -1829,7 +2204,9 @@ async function startClean(dryRun, btn, direct = false) {
   const go = async (inModal) => {
     if (btn) btn.disabled = true;
     try {
-      await api('run-history/clean', { body: { repo: S.repo, modules, minAge, account, dryRun, skipPreview: direct, confirmed: !dryRun } });
+      await api('run-history/clean', {
+        body: { repo: S.repo, modules, minAge, account, dryRun, skipPreview: direct, confirmed: !dryRun }
+      });
       toast(dryRun ? 'Preview started: nothing is removed' : 'Clean-up started');
       S.clHide = '';
     } catch (e) {
@@ -1845,13 +2222,14 @@ async function startClean(dryRun, btn, direct = false) {
   // Where: the host the preview ran against (Remove after a preview); without a preview the repo's base URL decides,
   // and the last clean-up's host may no longer be it, so none is named.
   const where = direct ? "the base URL set in the repo's environment" : btn?.dataset.where || 'the base URL';
-  const facts = (n) => `<dl><dt>Modules</dt><dd>${esc(names)}</dd>${n ? `<dt>Records</dt><dd>${esc(n)}</dd>` : ''}<dt>Where</dt><dd>${esc(where)}</dd><dt>Account</dt><dd>${account}</dd><dt>Older than</dt><dd>${minAge === undefined ? "the sweepers' own limit" : `${esc(String(minAge))} h`}</dd></dl>`;
+  const facts = (n) =>
+    `<dl><dt>Modules</dt><dd>${esc(names)}</dd>${n ? `<dt>Records</dt><dd>${esc(n)}</dd>` : ''}<dt>Where</dt><dd>${esc(where)}</dd><dt>Account</dt><dd>${account}</dd><dt>Older than</dt><dd>${minAge === undefined ? "the sweepers' own limit" : `${esc(String(minAge))} h`}</dd></dl>`;
   if (direct)
     return askClean(
       'Remove without a preview?',
       `<div class="notice warn">${icon('warn')}<div>You do not see the list first. The sweepers delete, archive or deactivate <b>every</b> record of these modules that carries the runtime tag and is older than the age limit; the result shows what was removed.</div></div>${facts('')}<div class="muted small">This cannot be undone from here.</div>`,
       'Remove now',
-      () => go(true),
+      () => go(true)
     );
   // The sweepers decide again when they run: what matches the rules then, not a list of the previewed records.
   const previewAt = S.cl?.d?.last?.finishedAt;
@@ -1859,7 +2237,7 @@ async function startClean(dryRun, btn, direct = false) {
     'Remove what the sweepers match now?',
     `<div class="notice warn">${icon('warn')}<div>The sweepers run again with the same rules and delete, archive or deactivate what matches <b>now</b>: the ${esc(btn?.dataset.n)} record(s) the preview listed${previewAt ? ` ${esc(ago(previewAt))}` : ''}, and any other record with the runtime tag that has crossed the age limit since (for example from another run with the same account). The result shows what was removed.</div></div>${facts(btn?.dataset.n)}<div class="muted small">This cannot be undone from here.</div>`,
     'Remove now',
-    () => go(true),
+    () => go(true)
   );
 }
 
@@ -1882,17 +2260,22 @@ function gridRows(v) {
       (!ui.priority || t.priority === ui.priority) &&
       (!ui.latest || t.latest === ui.latest || (ui.latest === 'none' && !t.latest)) &&
       (!ui.inLatest || last(t)?.s === ui.inLatest) &&
-      (!ui.cat || catOk(t)),
+      (!ui.cat || catOk(t))
   );
   const fails = (t) => t.timeline.filter((x) => x?.s === 'Fail').length;
   if (ui.sort === 'fails') rows = [...rows].sort((a, b) => b.streak - a.streak || fails(b) - fails(a));
   if (ui.sort === 'flips') rows = [...rows].sort((a, b) => b.flips + b.flakyRuns - (a.flips + a.flakyRuns));
-  if (ui.sort === 'rate') rows = [...rows].sort((a, b) => (a.ranCount ? a.passCount / a.ranCount : 2) - (b.ranCount ? b.passCount / b.ranCount : 2));
+  if (ui.sort === 'rate')
+    rows = [...rows].sort(
+      (a, b) => (a.ranCount ? a.passCount / a.ranCount : 2) - (b.ranCount ? b.passCount / b.ranCount : 2)
+    );
   return rows;
 }
 
 function gridResults(v) {
-  const cols = v.grid.map((g, i) => ({ ...g, i })).filter((g) => (!ui.branch || g.branch === ui.branch) && (!ui.runner || g.runner === ui.runner));
+  const cols = v.grid
+    .map((g, i) => ({ ...g, i }))
+    .filter((g) => (!ui.branch || g.branch === ui.branch) && (!ui.runner || g.runner === ui.runner));
   const rows = gridRows(v);
   const cats = v.failCategories.length > 0;
   return `<div class="faint small" style="margin-bottom:8px">${rows.length} of ${v.tcs.length} TC(s) · ${cols.length} run(s), oldest → newest${ui.inLatest ? ` · <span class="rh-tag" title="Final result in the latest run (after its reruns), as the number above counts it; a TC's newest result can differ">${esc(ui.inLatest)} in the latest run${ui.cat ? `, ${esc(ui.cat === 'none' ? 'no category' : ui.cat)}` : ''}</span>` : ''}${filtersOn() ? ' · <a href="#" id="rh-clear">clear filters</a>' : ''}</div>
@@ -1900,24 +2283,39 @@ function gridResults(v) {
     ${
       rows
         .map(
-          (t) => `<tr class="click" data-tc="${esc(t.id)}"><td class="rh-sticky"><span class="rh-tc">${esc(t.id)}</span></td><td class="wrap small" title="${esc(t.title)}">${esc(t.title.length > 90 ? `${t.title.slice(0, 90)}…` : t.title)}</td><td>${pill(t.latest)}${t.passedOnRerun ? ' <span class="rh-tag" title="Failed, then passed when re-run">rerun</span>' : ''}</td>
+          (
+            t
+          ) => `<tr class="click" data-tc="${esc(t.id)}"><td class="rh-sticky"><span class="rh-tc">${esc(t.id)}</span></td><td class="wrap small" title="${esc(t.title)}">${esc(t.title.length > 90 ? `${t.title.slice(0, 90)}…` : t.title)}</td><td>${pill(t.latest)}${t.passedOnRerun ? ' <span class="rh-tag" title="Failed, then passed when re-run">rerun</span>' : ''}</td>
         ${cats ? `<td class="small">${t.latest === 'Fail' ? catText(t.category) : ''}</td>` : ''}
         <td><div class="rh-cells">${cols
           .map((g) => {
             const c = t.timeline[g.i];
-            return c ? `<i class="rh-c ${c.rr ? 'rr' : ''}" style="background:${COLOR[c.s]}" title="${esc(when(g.at))}${g.label ? ` · ${esc(g.label)}` : ''} · ${esc(c.rr ? `${c.first} → ${c.s} after rerun` : c.s)}${c.cat?.value ? ` · ${esc(c.cat.value)}` : ''}"></i>` : `<i class="rh-c none" title="${esc(when(g.at))} · not in this run"></i>`;
+            return c
+              ? `<i class="rh-c ${c.rr ? 'rr' : ''}" style="background:${COLOR[c.s]}" title="${esc(when(g.at))}${g.label ? ` · ${esc(g.label)}` : ''} · ${esc(c.rr ? `${c.first} → ${c.s} after rerun` : c.s)}${c.cat?.value ? ` · ${esc(c.cat.value)}` : ''}"></i>`
+              : `<i class="rh-c none" title="${esc(when(g.at))} · not in this run"></i>`;
           })
-          .join('')}</div></td><td class="num small">${t.ranCount ? `${t.passCount}/${t.ranCount}` : ''}</td><td class="num">${t.streak ? `<b style="color:${t.streak >= 3 ? 'var(--bad)' : 'inherit'}">${t.streak}</b>` : ''}</td><td class="num">${t.flips || ''}</td></tr>`,
+          .join(
+            ''
+          )}</div></td><td class="num small">${t.ranCount ? `${t.passCount}/${t.ranCount}` : ''}</td><td class="num">${t.streak ? `<b style="color:${t.streak >= 3 ? 'var(--bad)' : 'inherit'}">${t.streak}</b>` : ''}</td><td class="num">${t.flips || ''}</td></tr>`
         )
-        .join('') || `<tr><td colspan="8" class="muted">No TC matches the filters.</td></tr>`
+        .join('') || '<tr><td colspan="8" class="muted">No TC matches the filters.</td></tr>'
     }</tbody></table></div></div>
     <div class="legend small" style="margin-top:8px">${STATUSES.map((s) => `<span><i style="background:${COLOR[s]}"></i>${s}</span>`).join('')}<span><i class="rh-c rr" style="width:12px;height:12px;background:var(--ok)"></i>result changed by a rerun</span><span><i class="rh-c none" style="width:12px;height:12px"></i>not in that run</span></div>`;
 }
 
 function gridHtml(v) {
-  const n = (s) => (s === 'none' ? v.tcs.filter((t) => !t.latest).length : s ? v.tcs.filter((t) => t.latest === s).length : v.tcs.length);
-  const chip = (val, label, c = 'var(--brand)') => `<button class="rh-fchip ${ui.latest === val ? 'on' : ''}" data-fst="${val}" style="--c:${c}">${label} <b>${n(val)}</b></button>`;
-  const opt = (key, label, list) => (list.length ? `<select data-f="${key}"><option value="">${label}</option>${list.map((x) => `<option ${x === ui[key] ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>` : '');
+  const n = (s) =>
+    s === 'none'
+      ? v.tcs.filter((t) => !t.latest).length
+      : s
+        ? v.tcs.filter((t) => t.latest === s).length
+        : v.tcs.length;
+  const chip = (val, label, c = 'var(--brand)') =>
+    `<button class="rh-fchip ${ui.latest === val ? 'on' : ''}" data-fst="${val}" style="--c:${c}">${label} <b>${n(val)}</b></button>`;
+  const opt = (key, label, list) =>
+    list.length
+      ? `<select data-f="${key}"><option value="">${label}</option>${list.map((x) => `<option ${x === ui[key] ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>`
+      : '';
   const many = (list) => (list.length > 1 ? list : []);
   return `<div class="rh-tools">
       <label class="rh-search">${icon('search')}<input id="rh-q" placeholder="Search TC or title" value="${esc(ui.q)}" autocomplete="off"><kbd>/</kbd></label>
@@ -1944,7 +2342,9 @@ function attentionHtml(v, byId) {
       ${box('Passed on rerun (latest run)', 'Failed in the latest run, passed when re-run: often unstable tests or environment problems.', v.attention.passedOnRerun)}
     </div>
     <div class="card" id="rh-errors"><div class="card-head"><h2 style="white-space:nowrap">Errors in the latest run</h2><span class="muted small">Grouped by message (numbers ignored).${v.failCategories.length ? ' A category set here applies to every TC of the group.' : ''}${v.commands?.rerunSome ? ` ${icon('play', 'style="width:11px;vertical-align:-1px"')} re-runs the group, ${icon('terminal', 'style="width:12px;vertical-align:-1px"')} copies its command.` : ''} ${icon('bot', 'style="width:12px;vertical-align:-1px"')} triages it with AI.</span>${
-      uncategorised ? `<button class="btn sm" id="rh-ai-cats" data-n="${uncategorised}" style="margin-left:auto" ${v.aiJob?.status === 'running' ? 'disabled title="AI is already suggesting categories"' : `title="${uncategorised} error group(s) have no category: ask AI to suggest one (asks first, uses tokens)"`}>${icon('bot')} Suggest categories</button>` : ''
+      uncategorised
+        ? `<button class="btn sm" id="rh-ai-cats" data-n="${uncategorised}" style="margin-left:auto" ${v.aiJob?.status === 'running' ? 'disabled title="AI is already suggesting categories"' : `title="${uncategorised} error group(s) have no category: ask AI to suggest one (asks first, uses tokens)"`}>${icon('bot')} Suggest categories</button>`
+        : ''
     }</div>
     ${errorTable(v, v.attention.errors, 'a')}</div>
     ${errorHistoryHtml(v)}`;
@@ -1959,10 +2359,11 @@ function errorHistoryHtml(v) {
   return `<div class="card" style="margin-top:16px"><div class="card-head"><h2>Error history</h2><span class="muted small">Each error (numbers ignored) across the shown runs: open = still failing in the latest run. ${closed ? `${closed} no longer seen.` : ''}</span></div>
     <div class="rh-scroll" style="max-height:460px"><table class="mods rh-table"><thead><tr><th>Status</th><th>Error</th>${cats ? '<th>Category</th>' : ''}<th>First seen</th><th>Last seen</th><th class="num" title="Runs with this error, of the runs since it was first seen">Runs</th><th>TCs (last seen)</th></tr></thead><tbody>${list
       .map(
-        (h) => `<tr style="vertical-align:top"><td>${h.open ? `<span class="rh-st" style="--c:${COLOR.Fail}">Open</span>` : '<span class="rh-st" style="--c:var(--ok)">Not seen</span>'}</td><td class="wrap small">${esc(h.error)}</td>${cats ? `<td class="small">${h.category ? esc(h.category) : '<span class="faint">not set</span>'}</td>` : ''}<td class="small"><a href="#" data-open-run="${esc(h.firstRun)}">${esc(when(h.firstAt).slice(0, 10))}</a></td><td class="small">${h.open ? '<span class="faint">latest run</span>' : `<a href="#" data-open-run="${esc(h.lastRun)}">${esc(when(h.lastAt).slice(0, 10))}</a>`}</td><td class="num">${h.runs} <span class="faint">/ ${h.since}</span></td><td class="wrap small">${h.tcs
-          .slice(0, 8)
-          .map((id) => `<a class="rh-tc" data-tc="${esc(id)}">${esc(id)}</a>`)
-          .join(', ')}${h.tcs.length > 8 ? ` <span class="faint">+${h.tcs.length - 8}</span>` : ''}</td></tr>`,
+        (h) =>
+          `<tr style="vertical-align:top"><td>${h.open ? `<span class="rh-st" style="--c:${COLOR.Fail}">Open</span>` : '<span class="rh-st" style="--c:var(--ok)">Not seen</span>'}</td><td class="wrap small">${esc(h.error)}</td>${cats ? `<td class="small">${h.category ? esc(h.category) : '<span class="faint">not set</span>'}</td>` : ''}<td class="small"><a href="#" data-open-run="${esc(h.firstRun)}">${esc(when(h.firstAt).slice(0, 10))}</a></td><td class="small">${h.open ? '<span class="faint">latest run</span>' : `<a href="#" data-open-run="${esc(h.lastRun)}">${esc(when(h.lastAt).slice(0, 10))}</a>`}</td><td class="num">${h.runs} <span class="faint">/ ${h.since}</span></td><td class="wrap small">${h.tcs
+            .slice(0, 8)
+            .map((id) => `<a class="rh-tc" data-tc="${esc(id)}">${esc(id)}</a>`)
+            .join(', ')}${h.tcs.length > 8 ? ` <span class="faint">+${h.tcs.length - 8}</span>` : ''}</td></tr>`
       )
       .join('')}</tbody></table></div></div>`;
 }
@@ -1990,14 +2391,16 @@ function sheetResults(v) {
     ${
       rows
         .map(
-          (t) => `<tr class="click" data-tc="${esc(t.id)}"><td class="rh-sticky"><span class="rh-tc">${esc(t.id)}</span></td><td>${pill(t.latest)}</td>${L.gl ? `<td>${esc(t.sheet.gl)}</td>` : ''}${L.kc ? `<td>${esc(t.sheet.kc)}</td>` : ''}
+          (
+            t
+          ) => `<tr class="click" data-tc="${esc(t.id)}"><td class="rh-sticky"><span class="rh-tc">${esc(t.id)}</span></td><td>${pill(t.latest)}</td>${L.gl ? `<td>${esc(t.sheet.gl)}</td>` : ''}${L.kc ? `<td>${esc(t.sheet.kc)}</td>` : ''}
         <td><b>${esc(t.computedAb)}</b></td>${L.ab ? `<td style="${t.abDiffers ? 'color:var(--bad);font-weight:600' : ''}" ${t.abDiffers ? 'title="Differs from the computed status"' : ''}>${esc(t.sheet.ab)}</td>` : ''}
         ${shown
           .map((c) => {
             const val = t.sheet.fields[c.name] || '';
             return `<td class="wrap small" title="${esc(val)}">${esc(val.length > 80 ? `${val.slice(0, 80)}…` : val)}</td>`;
           })
-          .join('')}</tr>`,
+          .join('')}</tr>`
         )
         .join('') || `<tr><td colspan="${6 + shown.length}" class="muted">No row matches.</td></tr>`
     }</tbody></table></div></div>`;
@@ -2006,13 +2409,18 @@ function sheetResults(v) {
 function sheetHtml(v) {
   if (!v.sheet && !v.sheetSetup)
     return `<div class="card">${emptyState('docs', 'No sheet layout in the config', `Add a default <span class="mono">sheet</span> (or <span class="mono">modules.${esc(v.module)}.sheet</span> for this module) to run-history.config.json in the repo: the header row and the column letters (TC ID is required; title, sub-module, priority, results, fail category and status are optional). ${v.sheetPending ? `${esc(v.sheetPending.file)} is already imported and shows here then.` : 'A sheet imported before that is kept.'}`)}</div>`;
-  if (!v.sheet) return `<div class="card">${emptyState('docs', 'No sheet imported', 'Import the module’s test-case sheet (Excel or CSV) to see its columns next to the recorded results, with the computed status column.')}</div>`;
+  if (!v.sheet)
+    return `<div class="card">${emptyState('docs', 'No sheet imported', 'Import the module’s test-case sheet (Excel or CSV) to see its columns next to the recorded results, with the computed status column.')}</div>`;
   const diff = v.tcs.filter((t) => t.abDiffers).length;
   return `<div class="grid mb" style="grid-template-columns:repeat(auto-fill,minmax(250px,1fr))">${v.breakdown
     .map(
-      (b) => `<div class="card card-pad"><h2 style="margin:0 0 6px;font-size:14px">${esc(b.name)}</h2>${b.values
-        .map(([k, n]) => `<button class="rh-hrow" style="grid-template-columns:1fr auto" data-bf="${esc(b.name)}" data-bv="${esc(k)}" title="Show only these rows"><span class="small ellipsis">${esc(k)}</span><b>${n}</b></button>`)
-        .join('')}</div>`,
+      (b) =>
+        `<div class="card card-pad"><h2 style="margin:0 0 6px;font-size:14px">${esc(b.name)}</h2>${b.values
+          .map(
+            ([k, n]) =>
+              `<button class="rh-hrow" style="grid-template-columns:1fr auto" data-bf="${esc(b.name)}" data-bv="${esc(k)}" title="Show only these rows"><span class="small ellipsis">${esc(k)}</span><b>${n}</b></button>`
+          )
+          .join('')}</div>`
     )
     .join('')}</div>
     <div class="rh-tools"><label class="rh-search">${icon('search')}<input id="rh-sq" placeholder="Search the sheet" value="${esc(ui.sheetQ)}" autocomplete="off"><kbd>/</kbd></label>
@@ -2026,7 +2434,7 @@ function sheetHtml(v) {
 // ---------------------------------------------------------------------------------------------------------------
 
 function showTc(t) {
-  const v = S.v;
+  const { v } = S;
   if (!t) return;
   const withCats = v.failCategories.length > 0;
   const rows = v.grid
@@ -2036,18 +2444,23 @@ function showTc(t) {
     .map(
       ({ g, c }) =>
         `<tr><td>${esc(when(g.at))}</td><td>${g.label ? `<span class="rh-tag">${esc(g.label)}</span>` : ''}</td><td>${esc(g.branch)}</td><td>${pill(c.first)}</td><td>${c.rr ? pill(c.s) : ''}</td>${
-          withCats ? `<td>${c.s === 'Fail' ? catSelect(v.failCategories, c.cat?.source === 'set' ? c.cat.value : '', `data-catrun="${esc(g.id)}"`, c.cat?.value && c.cat.source !== 'set' ? `${c.cat.value} ?` : 'not set') : ''}</td>` : ''
-        }</tr>`,
+          withCats
+            ? `<td>${c.s === 'Fail' ? catSelect(v.failCategories, c.cat?.source === 'set' ? c.cat.value : '', `data-catrun="${esc(g.id)}"`, c.cat?.value && c.cat.source !== 'set' ? `${c.cat.value} ?` : 'not set') : ''}</td>`
+            : ''
+        }</tr>`
     )
     .join('');
   const strip = `<div class="rh-cells" style="flex-wrap:wrap">${v.grid
     .map((g, i) => {
       const c = t.timeline[i];
-      return c ? `<i class="rh-c ${c.rr ? 'rr' : ''}" style="background:${COLOR[c.s]};cursor:default" title="${esc(when(g.at))} · ${esc(c.rr ? `${c.first} → ${c.s}` : c.s)}"></i>` : `<i class="rh-c none" title="${esc(when(g.at))} · not in this run"></i>`;
+      return c
+        ? `<i class="rh-c ${c.rr ? 'rr' : ''}" style="background:${COLOR[c.s]};cursor:default" title="${esc(when(g.at))} · ${esc(c.rr ? `${c.first} → ${c.s}` : c.s)}"></i>`
+        : `<i class="rh-c none" title="${esc(when(g.at))} · not in this run"></i>`;
     })
     .join('')}</div>`;
   const fields = t.sheet ? Object.entries(t.sheet.fields).filter(([, val]) => val) : [];
-  const cmd = t.latest === 'Fail' && t.category?.run && v.commands?.rerunSome ? rerunCmd(v, t.category.run, [t.id]) : '';
+  const cmd =
+    t.latest === 'Fail' && t.category?.run && v.commands?.rerunSome ? rerunCmd(v, t.category.run, [t.id]) : '';
   const m = modal(
     t.id,
     `<div style="font-weight:600;margin-bottom:10px">${esc(t.title)}</div>
@@ -2058,7 +2471,7 @@ function showTc(t) {
     ${withCats && rows ? '<div class="faint small" style="margin-top:6px">A value with ? is suggested from the error or carried from the previous failure: pick a category to confirm or change it.</div>' : ''}
     ${fields.length ? `<h3 style="margin:16px 0 8px">Sheet</h3><dl class="rh-dl">${fields.map(([k, val]) => `<dt>${esc(k)}</dt><dd>${esc(val)}</dd>`).join('')}</dl>` : ''}
     <div class="row" style="margin-top:16px;justify-content:flex-end"><button class="btn ghost" data-m-copyid>${icon('copy')} Copy TC ID</button>${cmd ? `<button class="btn ghost" data-m-cmd title="Copy the command, to run it in a terminal">${icon('terminal')} Copy command</button>${rerunBtn('data-m-rerun', 'Re-run this TC', 'btn primary')}` : ''}</div>`,
-    { wide: true, foot: false },
+    { wide: true, foot: false }
   );
   m.el.querySelectorAll('[data-catrun]').forEach((s) => {
     s.onchange = () => saveCategory(s.dataset.catrun, [t.id], s.value, m.close);
@@ -2069,47 +2482,74 @@ function showTc(t) {
 }
 
 async function openRun(runId) {
-  const v = S.v;
-  const m = modal('Run', `<div class="rh-skel" style="height:90px;margin-bottom:12px"></div><div class="rh-skel" style="height:220px"></div>`, { wide: true, foot: false });
+  const { v } = S;
+  const m = modal(
+    'Run',
+    '<div class="rh-skel" style="height:90px;margin-bottom:12px"></div><div class="rh-skel" style="height:220px"></div>',
+    { wide: true, foot: false }
+  );
   let d;
   try {
-    d = await api(`run-history/run?repo=${encodeURIComponent(S.repo)}&module=${encodeURIComponent(v.module)}&run=${encodeURIComponent(runId)}`);
+    d = await api(
+      `run-history/run?repo=${encodeURIComponent(S.repo)}&module=${encodeURIComponent(v.module)}&run=${encodeURIComponent(runId)}`
+    );
   } catch (e) {
-    m.el.querySelector('.modal-body').innerHTML = `<div class="notice bad">${icon('warn')}<div>${esc(e.message)}</div></div>`;
+    m.el.querySelector('.modal-body').innerHTML =
+      `<div class="notice bad">${icon('warn')}<div>${esc(e.message)}</div></div>`;
     return;
   }
   const r = d.run;
   const byId = new Map(v.tcs.map((t) => [t.id, t]));
-  m.el.querySelector('.modal-head h2').textContent = r.type === 'rerun' ? `Rerun ${r.rerunNo} · ${when(r.startedAt)}` : `Run · ${when(r.startedAt)}`;
+  m.el.querySelector('.modal-head h2').textContent =
+    r.type === 'rerun' ? `Rerun ${r.rerunNo} · ${when(r.startedAt)}` : `Run · ${when(r.startedAt)}`;
   const view = { st: '', q: '' };
   const isParent = r.type === 'run';
   const tcRows = () => {
     const q = view.q.trim().toLowerCase();
-    return d.rows.filter((x) => (!view.st || (x.final || x.status) === view.st) && (!q || `${x.tc} ${x.title} ${x.error}`.toLowerCase().includes(q)));
+    return d.rows.filter(
+      (x) =>
+        (!view.st || (x.final || x.status) === view.st) &&
+        (!q || `${x.tc} ${x.title} ${x.error}`.toLowerCase().includes(q))
+    );
   };
   const n = (s) => (s ? d.rows.filter((x) => (x.final || x.status) === s).length : d.rows.length);
   const table = () =>
     `<table class="mods rh-table rh-pin"><thead><tr><th>TC</th><th>Title</th><th>Result</th>${isParent ? '<th>Final</th>' : ''}<th class="num">Tries</th><th class="num">Time</th>${d.failCategories.length ? '<th>Category</th>' : ''}<th>Error</th></tr></thead><tbody>${
       tcRows()
         .map(
-          (x) => `<tr><td><a class="rh-tc" data-tc="${esc(x.tc)}">${esc(x.tc)}</a></td><td class="wrap small" title="${esc(x.title)}">${esc(x.title.length > 70 ? `${x.title.slice(0, 70)}…` : x.title)}</td><td>${pill(x.status)}</td>${isParent ? `<td>${x.final !== x.status ? pill(x.final) : ''}</td>` : ''}<td class="num">${x.attempts > 1 ? x.attempts : ''}</td><td class="num small">${esc(dur(x.duration))}</td>${d.failCategories.length ? `<td class="small">${x.category ? catText(x.category) : ''}</td>` : ''}<td class="wrap small faint" title="${esc(x.error)}">${esc(x.error.length > 110 ? `${x.error.slice(0, 110)}…` : x.error)}</td></tr>`,
+          (x) =>
+            `<tr><td><a class="rh-tc" data-tc="${esc(x.tc)}">${esc(x.tc)}</a></td><td class="wrap small" title="${esc(x.title)}">${esc(x.title.length > 70 ? `${x.title.slice(0, 70)}…` : x.title)}</td><td>${pill(x.status)}</td>${isParent ? `<td>${x.final !== x.status ? pill(x.final) : ''}</td>` : ''}<td class="num">${x.attempts > 1 ? x.attempts : ''}</td><td class="num small">${esc(dur(x.duration))}</td>${d.failCategories.length ? `<td class="small">${x.category ? catText(x.category) : ''}</td>` : ''}<td class="wrap small faint" title="${esc(x.error)}">${esc(x.error.length > 110 ? `${x.error.slice(0, 110)}…` : x.error)}</td></tr>`
         )
         .join('') || '<tr><td colspan="8" class="muted">No TC matches.</td></tr>'
     }</tbody></table>`;
   const c = d.compare;
-  const cmpBox = (label, ids, col) => `<details ${ids.length ? '' : 'class="rh-off"'} style="--c:${col}"><summary><b>${ids.length}</b><span>${label}</span></summary>${ids.length ? pills(ids, byId, 200) : ''}</details>`;
+  const cmpBox = (label, ids, col) =>
+    `<details ${ids.length ? '' : 'class="rh-off"'} style="--c:${col}"><summary><b>${ids.length}</b><span>${label}</span></summary>${ids.length ? pills(ids, byId, 200) : ''}</details>`;
   r.failedOpen = d.rows.filter((x) => x.final === 'Fail').length;
-  const cmdAll = isParent && r.include && (d.commands?.rerunSome || d.commands?.rerunAll) && r.failedOpen ? rerunCmd(v, r.id, r.open) : '';
+  const cmdAll =
+    isParent && r.include && (d.commands?.rerunSome || d.commands?.rerunAll) && r.failedOpen
+      ? rerunCmd(v, r.id, r.open)
+      : '';
   m.el.querySelector('.modal-body').innerHTML = `
     <div class="rh-meta mb">${r.label ? `<span class="rh-tag">${esc(r.label)}</span>` : ''}<span>${esc(when(r.startedAt))} <span class="faint">· ${esc(ago(r.startedAt))}</span></span>${r.durationS !== null ? `<span>took <b>${esc(dur(r.durationS))}</b></span>` : ''}${r.branch ? `<span><b>${esc(r.branch)}</b>${r.commit ? ` @ ${esc(r.commit)}` : ''}</span>` : ''}${r.runner ? `<span>by ${esc(r.runner)}</span>` : ''}${r.env ? `<span>${esc(r.env)}</span>` : ''}${r.runStatus !== 'complete' ? `<span class="rh-tag" style="color:var(--warn);background:var(--warn-soft)">${esc(r.runStatus)}</span>` : ''}${r.include ? '' : '<span class="rh-tag" style="color:var(--faint);background:var(--panel-2)">left out</span>'}</div>
     <div class="rh-kpis" style="margin-bottom:14px">${STATUSES.map((s) => `<div class="card rh-kpi" style="--c:${COLOR[s]};cursor:default"><span class="l">${s}</span><span class="v">${r.counts[s]}</span></div>`).join('')}${isParent ? `<div class="card rh-kpi" style="cursor:default"><span class="l">Pass rate</span><span class="v">${esc(rate(r.finalRate))}</span><span class="s">first run ${esc(rate(r.firstRate))}</span></div>` : ''}</div>
     ${d.reruns.length ? `<div class="small muted mb">Reruns: ${d.reruns.map((x) => `<a href="#" data-sub-run="${esc(x.id)}">rerun ${x.rerunNo}</a> <span class="faint">(${x.counts.Pass} pass, ${x.counts.Fail} fail${x.include ? '' : ', left out'})</span>`).join(' · ')}</div>` : ''}
     ${d.partials?.length ? `<div class="small muted mb" title="Runs of a few TCs or files after this run and before the next full run: their results count for this run's final result, like a rerun's">Later partial runs: ${d.partials.map((x) => `<a href="#" data-sub-run="${esc(x.id)}">${esc(when(x.startedAt))}</a> <span class="faint">(${x.counts.Pass} pass, ${x.counts.Fail} fail)</span>`).join(' · ')}</div>` : ''}
-    ${c ? `<h3 style="margin:6px 0 8px" title="${r.scope === 'partial' ? 'The full run this partial run counts for, as it stood when this run started' : 'The full run before this one, after its reruns and partial runs'}">Against the ${r.scope === 'partial' && c.with.scope === 'full' ? 'full ' : ''}run before <span class="faint small" style="font-weight:400">${esc(when(c.with.at))}${c.with.label ? ` · ${esc(c.with.label)}` : ''}</span></h3>
-      <div class="rh-cmp mb">${cmpBox('fixed', c.fixed, 'var(--ok)')}${cmpBox('new failures', c.broke, 'var(--bad)')}${cmpBox('still failing', c.still, 'var(--warn)')}${cmpBox('new TCs', c.added, 'var(--brand)')}${cmpBox('not in this run', c.gone, 'var(--faint)')}</div>` : ''}
+    ${
+      c
+        ? `<h3 style="margin:6px 0 8px" title="${r.scope === 'partial' ? 'The full run this partial run counts for, as it stood when this run started' : 'The full run before this one, after its reruns and partial runs'}">Against the ${r.scope === 'partial' && c.with.scope === 'full' ? 'full ' : ''}run before <span class="faint small" style="font-weight:400">${esc(when(c.with.at))}${c.with.label ? ` · ${esc(c.with.label)}` : ''}</span></h3>
+      <div class="rh-cmp mb">${cmpBox('fixed', c.fixed, 'var(--ok)')}${cmpBox('new failures', c.broke, 'var(--bad)')}${cmpBox('still failing', c.still, 'var(--warn)')}${cmpBox('new TCs', c.added, 'var(--brand)')}${cmpBox('not in this run', c.gone, 'var(--faint)')}</div>`
+        : ''
+    }
     ${d.errors.length ? `<h3 style="margin:6px 0 8px">Errors</h3><div class="card mb" style="box-shadow:none">${errorTable({ ...v, failCategories: d.failCategories, commands: d.commands }, d.errors, 'm')}</div>` : ''}
     <div class="row" style="margin:6px 0 8px;justify-content:space-between"><h3 style="margin:0">TCs</h3>
-      <div class="row"><span class="rh-fchips">${['', ...STATUSES].filter((s) => !s || n(s)).map((s) => `<button class="rh-fchip ${view.st === s ? 'on' : ''}" data-rst="${s}" style="--c:${COLOR[s] || 'var(--brand)'}">${s || 'All'} <b>${n(s)}</b></button>`).join('')}</span>
+      <div class="row"><span class="rh-fchips">${['', ...STATUSES]
+        .filter((s) => !s || n(s))
+        .map(
+          (s) =>
+            `<button class="rh-fchip ${view.st === s ? 'on' : ''}" data-rst="${s}" style="--c:${COLOR[s] || 'var(--brand)'}">${s || 'All'} <b>${n(s)}</b></button>`
+        )
+        .join('')}</span>
       <label class="rh-search">${icon('search')}<input id="rh-rq" placeholder="TC, title or error" autocomplete="off"></label></div></div>
     <div class="rh-scroll" style="max-height:420px" id="rh-rtable">${table()}</div>
     ${cmdAll || (d.rcaSheet && isParent) || hasReport(r.id) ? `<div class="row" style="margin-top:14px;justify-content:flex-end">${hasReport(r.id) ? reportLink(r.id, 'Report', 'btn ghost') : ''}${d.rcaSheet && isParent ? `<button class="btn ghost" data-m-rca title="Download the RCA sheet of this run (CSV, the team layout)">${icon('download')} RCA sheet</button>` : ''}${cmdAll ? `<button class="btn ghost" data-m-cmdall title="Copy the command, to run it in a terminal">${icon('terminal')} Copy command</button>${rerunBtn('data-m-rerunall', `Re-run the ${r.failedOpen} failure(s)`, 'btn primary')}` : ''}</div>` : ''}`;
@@ -2120,11 +2560,11 @@ async function openRun(runId) {
   };
   body.onclick = (e) => {
     const st = e.target.closest('[data-rst]');
-    if (st) return (view.st = st.dataset.rst), paint();
+    if (st) return ((view.st = st.dataset.rst), paint());
     const tc = e.target.closest('[data-tc]');
     if (tc) return showTc(byId.get(tc.dataset.tc));
     const sub = e.target.closest('[data-sub-run]');
-    if (sub) return e.preventDefault(), m.close(), openRun(sub.dataset.subRun);
+    if (sub) return (e.preventDefault(), m.close(), openRun(sub.dataset.subRun));
     const more = e.target.closest('[data-more]');
     if (more) return more.replaceWith(...pillNodes(more.dataset.more.split(','), byId));
     if (e.target.closest('[data-m-cmdall]')) copy(cmdAll);
@@ -2146,13 +2586,19 @@ function pillNodes(ids, byId) {
 }
 
 function editLabel(r) {
-  const m = modal('Run label', `<label class="field">Label for ${esc(r.id)}<input id="rh-l" value="${esc(r.label)}" maxlength="120"><span class="help">Empty = the label it was recorded with${r.recordedLabel ? ` (${esc(r.recordedLabel)})` : ''}.</span></label>`, {
-    okLabel: 'Save',
-    onOk: async () => {
-      await api('run-history/label', { body: { repo: S.repo, runId: r.id, label: m.el.querySelector('#rh-l').value } });
-      await reload();
-    },
-  });
+  const m = modal(
+    'Run label',
+    `<label class="field">Label for ${esc(r.id)}<input id="rh-l" value="${esc(r.label)}" maxlength="120"><span class="help">Empty = the label it was recorded with${r.recordedLabel ? ` (${esc(r.recordedLabel)})` : ''}.</span></label>`,
+    {
+      okLabel: 'Save',
+      onOk: async () => {
+        await api('run-history/label', {
+          body: { repo: S.repo, runId: r.id, label: m.el.querySelector('#rh-l').value }
+        });
+        await reload();
+      }
+    }
+  );
 }
 
 function editFolder(v) {
@@ -2164,8 +2610,8 @@ function editFolder(v) {
       onOk: async () => {
         await api('run-history/folder', { body: { repo: S.repo, folder: m.el.querySelector('#rh-f').value } });
         await reload();
-      },
-    },
+      }
+    }
   );
 }
 
@@ -2179,17 +2625,27 @@ function importSheet(v) {
     try {
       const data = await readFile(f);
       const send = async (sheetName) => {
-        const r = await api('run-history/sheet', { body: { repo: S.repo, module: v.module, name: f.name, data, sheetName } });
+        const r = await api('run-history/sheet', {
+          body: { repo: S.repo, module: v.module, name: f.name, data, sheetName }
+        });
         if (r.choose) {
-          const m = modal('Which tab?', `<label class="field">Tab of ${esc(f.name)}<select id="rh-tab">${r.choose.map((n) => `<option>${esc(n)}</option>`).join('')}</select></label>`, {
-            okLabel: 'Import',
-            onOk: async () => send(m.el.querySelector('#rh-tab').value),
-          });
+          const m = modal(
+            'Which tab?',
+            `<label class="field">Tab of ${esc(f.name)}<select id="rh-tab">${r.choose.map((n) => `<option>${esc(n)}</option>`).join('')}</select></label>`,
+            {
+              okLabel: 'Import',
+              onOk: async () => send(m.el.querySelector('#rh-tab').value)
+            }
+          );
           return;
         }
         await reload();
         const bad = S.v?.sheetIssues || [];
-        toast(bad.length ? `Imported ${r.rows} rows, but the sheet does not fit the layout: see the warning on top` : `Imported ${r.rows} rows`);
+        toast(
+          bad.length
+            ? `Imported ${r.rows} rows, but the sheet does not fit the layout: see the warning on top`
+            : `Imported ${r.rows} rows`
+        );
       };
       await send('');
     } catch (e) {
@@ -2206,10 +2662,42 @@ function exportCsv(v) {
     const s = String(v ?? '');
     return `"${(/^[=+\-@\t\r]/.test(s) && !/^[+-]?\d+(?:\.\d+)?%?$/.test(s) ? `'${s}` : s).replace(/"/g, '""')}"`;
   };
-  const head = ['TC', 'Title', 'Latest', 'Fail category', 'Category source', 'Previous', 'Streak', 'Flips', 'Passed', 'Ran', 'Passed on rerun', 'Computed status', ...v.grid.map((g) => when(g.at))];
+  const head = [
+    'TC',
+    'Title',
+    'Latest',
+    'Fail category',
+    'Category source',
+    'Previous',
+    'Streak',
+    'Flips',
+    'Passed',
+    'Ran',
+    'Passed on rerun',
+    'Computed status',
+    ...v.grid.map((g) => when(g.at))
+  ];
   const cell = (c) => (c ? `${c.rr ? `${c.first}>${c.s}` : c.s}${c.cat?.value ? ` (${c.cat.value})` : ''}` : '');
   const lines = [head.map(q).join(',')].concat(
-    v.tcs.map((t) => [t.id, t.title, t.latest, t.category?.value || '', t.category?.source || '', t.previous, t.streak, t.flips, t.passCount, t.ranCount, t.passedOnRerun ? 'yes' : '', t.computedAb, ...t.timeline.map(cell)].map(q).join(',')),
+    v.tcs.map((t) =>
+      [
+        t.id,
+        t.title,
+        t.latest,
+        t.category?.value || '',
+        t.category?.source || '',
+        t.previous,
+        t.streak,
+        t.flips,
+        t.passCount,
+        t.ranCount,
+        t.passedOnRerun ? 'yes' : '',
+        t.computedAb,
+        ...t.timeline.map(cell)
+      ]
+        .map(q)
+        .join(',')
+    )
   );
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([String.fromCharCode(0xfeff) + lines.join('\r\n')], { type: 'text/csv' }));
@@ -2234,9 +2722,16 @@ async function reload() {
 if (!globalThis.__rhKeys) {
   globalThis.__rhKeys = true;
   document.addEventListener('keydown', (e) => {
-    if (e.key !== '/' || e.ctrlKey || e.metaKey || ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName) || document.querySelector('.overlay')) return;
+    if (
+      e.key !== '/' ||
+      e.ctrlKey ||
+      e.metaKey ||
+      ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName) ||
+      document.querySelector('.overlay')
+    )
+      return;
     const q = document.getElementById('rh-q') || document.getElementById('rh-sq');
-    if (q) e.preventDefault(), q.focus(), q.select();
+    if (q) (e.preventDefault(), q.focus(), q.select());
   });
   document.addEventListener('click', (e) => {
     document.querySelectorAll('.rh-menu[open]').forEach((d) => !d.contains(e.target) && d.removeAttribute('open'));
@@ -2253,7 +2748,10 @@ export async function renderRunHistory(view, h) {
     s.textContent = STYLE;
     document.head.append(s);
   }
-  h.setTitle('Run history', 'Recorded test runs: trends, TC history, reruns and the test-case sheet. Script only; AI only when you ask for it (triage, category suggestions).');
+  h.setTitle(
+    'Run history',
+    'Recorded test runs: trends, TC history, reruns and the test-case sheet. Script only; AI only when you ask for it (triage, category suggestions).'
+  );
   const repos = h.repos();
   if (!repos.length) {
     view.innerHTML = `<div class="card">${emptyState('test', 'No repos found', 'Set the folder with your repos in <a href="#/settings">Settings</a>.')}</div>`;
@@ -2262,7 +2760,8 @@ export async function renderRunHistory(view, h) {
   // The repo picked on this screen is remembered; otherwise the dashboard's repo, moved to one that has run history.
   const chosen = repos.some((r) => r.name === ui.repo);
   const repo = chosen ? ui.repo : h.repo();
-  if (!view.querySelector('.rh-root')) view.innerHTML = `<div class="rh-root"><div class="rh-skel" style="height:38px;width:420px;margin-bottom:16px"></div><div class="rh-kpis">${'<div class="rh-skel" style="height:86px"></div>'.repeat(6)}</div><div class="rh-skel" style="height:260px"></div></div>`;
+  if (!view.querySelector('.rh-root'))
+    view.innerHTML = `<div class="rh-root"><div class="rh-skel" style="height:38px;width:420px;margin-bottom:16px"></div><div class="rh-kpis">${'<div class="rh-skel" style="height:86px"></div>'.repeat(6)}</div><div class="rh-skel" style="height:260px"></div></div>`;
   let v;
   try {
     v = await api(`run-history?repo=${encodeURIComponent(repo)}&module=${encodeURIComponent(ui.module || '')}`);
@@ -2292,7 +2791,9 @@ function topHtml(v, full) {
     .repos()
     .map((r) => `<option value="${esc(r.name)}" ${r.name === S.repo ? 'selected' : ''}>${esc(r.name)}</option>`)
     .join('')}</select>`;
-  const modSel = v.modules?.length ? `<label class="mod"><small>Module</small><select id="rh-mod">${v.modules.map((m) => `<option value="${esc(m.id)}" ${m.id === v.module ? 'selected' : ''}>${esc(m.title)}</option>`).join('')}</select></label>` : '';
+  const modSel = v.modules?.length
+    ? `<label class="mod"><small>Module</small><select id="rh-mod">${v.modules.map((m) => `<option value="${esc(m.id)}" ${m.id === v.module ? 'selected' : ''}>${esc(m.title)}</option>`).join('')}</select></label>`
+    : '';
   const l = v.latestRun;
   // Second line of the first section: what the latest run was (its numbers are in the strip under this card).
   let whenBox = '';
@@ -2300,11 +2801,13 @@ function topHtml(v, full) {
     const bits = [
       `<span>Latest run <b title="${esc(when(l.at))}">${esc(ago(l.at))}</b></span>`,
       l.label ? `<span class="rh-tag">${esc(l.label)}</span>` : '',
-      l.branch ? `<span title="Branch and commit">${icon('pr')}<b>${esc(l.branch)}</b>${l.commit ? ` <span class="mono faint">@ ${esc(l.commit)}</span>` : ''}</span>` : '',
+      l.branch
+        ? `<span title="Branch and commit">${icon('pr')}<b>${esc(l.branch)}</b>${l.commit ? ` <span class="mono faint">@ ${esc(l.commit)}</span>` : ''}</span>`
+        : '',
       l.runner ? `<span>by <b>${esc(l.runner)}</b></span>` : '',
       l.env ? `<span title="Environment">${esc(l.env)}</span>` : '',
       `<span>${v.tcs.length} TCs · ${v.runs.filter((r) => r.type === 'run').length} run(s)${l.reruns ? ` · ${l.reruns} rerun(s)` : ''}</span>`,
-      `<a href="#" data-open-run="${esc(l.id)}">Details →</a>`,
+      `<a href="#" data-open-run="${esc(l.id)}">Details →</a>`
     ].filter(Boolean);
     whenBox = `<div class="rh-when">${bits.join('')}</div>`;
   }
@@ -2321,16 +2824,29 @@ function topHtml(v, full) {
   const sh = v.sheet;
   const pend = v.sheetPending;
   const issues = v.sheetIssues || [];
-  const layoutLine = v.sheetLayout === 'module' ? 'Own layout for this module' : v.sheetLayout === 'default' ? 'Default layout (same for every module)' : '';
+  const layoutLine =
+    v.sheetLayout === 'module'
+      ? 'Own layout for this module'
+      : v.sheetLayout === 'default'
+        ? 'Default layout (same for every module)'
+        : '';
   const sheetHd = sh
     ? `<b>${esc(sh.file)}</b>${sh.tab && sh.tab !== 'CSV' ? ` · ${esc(sh.tab)}` : ''}<br>${sh.rows} TCs · imported ${esc(ago(sh.at) || when(sh.at))}${layoutLine ? `<br>${esc(layoutLine)}` : ''}${
-        issues.length ? `<div class="rh-lay-bad">${icon('warn')}<span><b>Does not fit this layout:</b> ${issues.map(esc).join('; ')}</span></div>` : ''
+        issues.length
+          ? `<div class="rh-lay-bad">${icon('warn')}<span><b>Does not fit this layout:</b> ${issues.map(esc).join('; ')}</span></div>`
+          : ''
       }`
     : !v.sheetSetup
       ? `<b>No sheet layout in the config.</b><br>${pend ? `${esc(pend.file)} is imported and kept; it` : 'An imported sheet is kept and'} shows once a default <span class="mono">sheet</span> (or <span class="mono">modules.${esc(v.module)}.sheet</span>) is in run-history.config.json.`
       : `No test-case sheet yet. Import it to see the sheet columns, a computed status and the copy for the result column.${layoutLine ? `<br>${esc(layoutLine)}.` : ''}`;
   const dot = sh ? (issues.length ? 'var(--bad)' : 'var(--ok)') : pend ? 'var(--warn)' : 'var(--faint)';
-  const dotTitle = sh ? (issues.length ? 'Imported, does not fit the layout' : 'Imported') : pend ? 'Imported, waiting for a layout' : 'Not imported';
+  const dotTitle = sh
+    ? issues.length
+      ? 'Imported, does not fit the layout'
+      : 'Imported'
+    : pend
+      ? 'Imported, waiting for a layout'
+      : 'Not imported';
   const sheet = full
     ? `<details class="rh-menu"><summary class="btn">${icon('file')} Sheet <span class="rh-dot" style="--c:${dot}" title="${dotTitle}"></span>${chev()}</summary><div class="rh-menu-list" style="min-width:320px">
       <div class="hd">${sheetHd}</div>
@@ -2359,7 +2875,10 @@ function topHtml(v, full) {
       ${v.runsDir ? `<button data-rh-copy="${esc(v.runsDir)}">${icon('copy')}Copy the run files path</button>` : ''}</div></details>`;
   // One card: repo and module with Re-run on the same line, the latest run under them, then (below a divider) the
   // sheet, export, compare, reload and settings.
-  const runMod = v.configFound && v.commands?.run ? `<button class="btn primary" id="rh-runmod" ${rerunBusy() ? 'disabled title="A test run is running"' : 'title="Run a module from here, recorded: options, environment for this run, steps before and after"'}>${icon('play')} Run module</button>` : '';
+  const runMod =
+    v.configFound && v.commands?.run
+      ? `<button class="btn primary" id="rh-runmod" ${rerunBusy() ? 'disabled title="A test run is running"' : 'title="Run a module from here, recorded: options, environment for this run, steps before and after"'}>${icon('play')} Run module</button>`
+      : '';
   return `<div class="card rh-top"><div class="rh-row"><div class="rh-ctx"><label class="repo"><small>Repo</small>${repoSel}</label>${modSel}</div>${rerun || runMod ? `<div class="rh-go">${rerun}${runMod}</div>` : ''}</div>${whenBox}
     <div class="rh-toolbar">${sheet}${exp}${full && v.runs.filter((r) => r.type === 'run').length > 1 ? `<button class="btn" id="rh-compare" title="Compare any two runs: by date, label or branch">${icon('chart')} Compare</button>` : ''}${v.commands?.clean ? `<button class="btn" id="rh-cleanbtn" title="Remove leftover test data with the repo's sweepers: a dry run first">${icon('trash')} Clean up test data</button>` : ''}<span class="spacer"></span>
     <button class="icon-btn" id="rh-refresh" title="Reload the runs (loaded ${esc(new Date(S.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))})">${icon('refresh')}</button>${more}</div></div>`;
@@ -2378,12 +2897,17 @@ function stripHtml(v) {
   const dl = (s) => (prev?.counts ? l.final[s] - prev.counts[s] : null);
   // Small trend line of a rate over the last runs (no axis: the number next to it is the value).
   const spark = (key, col) => {
-    const pts = v.trend.slice(-12).map((t) => t[key]).filter((x) => x !== null && x !== undefined);
+    const pts = v.trend
+      .slice(-12)
+      .map((t) => t[key])
+      .filter((x) => x !== null && x !== undefined);
     if (pts.length < 2) return '';
     const lo = Math.min(...pts);
     const hi = Math.max(...pts);
     const span = hi - lo || 1;
-    const xy = pts.map((p, i) => `${((i / (pts.length - 1)) * 68 + 1).toFixed(1)},${(20 - ((p - lo) / span) * 17).toFixed(1)}`).join(' ');
+    const xy = pts
+      .map((p, i) => `${((i / (pts.length - 1)) * 68 + 1).toFixed(1)},${(20 - ((p - lo) / span) * 17).toFixed(1)}`)
+      .join(' ');
     return `<svg class="rh-spk" viewBox="0 0 70 22" aria-hidden="true"><polyline points="${xy}" fill="none" stroke="${col}" stroke-width="${col === 'var(--brand)' ? 2 : 1.5}" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
   };
   const cell = (go, label, value, sub, c, extra = '') =>
@@ -2412,13 +2936,13 @@ function draw() {
       v.configFound
         ? `Record a run with the recorder, from the repo’s root${v.recordCmd ? ' (the command below; see the README next to the recorder)' : ''}. Runs show here when they finish.${
             v.module
-              ? `<br>The module must be in <code>KCT_HISTORY_MODULES</code> of the recorder’s <code>.env</code> (or set to <code>all</code>).`
+              ? '<br>The module must be in <code>KCT_HISTORY_MODULES</code> of the recorder’s <code>.env</code> (or set to <code>all</code>).'
               : ''
           }`
         : `${esc(v.note || '')}. The repo needs a recorder that writes run files and a <code>run-history.config.json</code>.`,
       v.configFound && v.recordCmd
         ? `<div class="row" style="justify-content:center;gap:8px;margin-top:4px"><code class="mono small" style="word-break:break-all">${esc(v.recordCmd)}</code><button class="btn sm" data-rh-copy="${esc(v.recordCmd)}">${icon('copy')} Copy</button></div>`
-        : '',
+        : ''
     )}</div>${cleanAlone ? '<div id="rh-body" class="mt"></div>' : ''}</div>`;
     bindRoot();
     if (cleanAlone) paintBody();
@@ -2427,7 +2951,12 @@ function draw() {
   }
 
   const att = new Set([...v.attention.newFailures, ...v.attention.failingStreak]).size;
-  const tabs = `<div class="tabs rh-tabs">${TABS.filter(([k]) => k !== 'clean' || v.commands?.clean).map(([k, label]) => `<button class="${ui.tab === k ? 'on' : ''}" data-tab="${k}">${label}${k === 'attention' && att ? ` <span class="rh-count hot">${att}</span>` : ''}${k === 'grid' ? ` <span class="rh-count">${v.tcs.length}</span>` : ''}${k === 'reports' && v.reportIds?.length ? ` <span class="rh-count">${v.reportIds.length}</span>` : ''}</button>`).join('')}</div>`;
+  const tabs = `<div class="tabs rh-tabs">${TABS.filter(([k]) => k !== 'clean' || v.commands?.clean)
+    .map(
+      ([k, label]) =>
+        `<button class="${ui.tab === k ? 'on' : ''}" data-tab="${k}">${label}${k === 'attention' && att ? ` <span class="rh-count hot">${att}</span>` : ''}${k === 'grid' ? ` <span class="rh-count">${v.tcs.length}</span>` : ''}${k === 'reports' && v.reportIds?.length ? ` <span class="rh-count">${v.reportIds.length}</span>` : ''}</button>`
+    )
+    .join('')}</div>`;
   const warnings = v.warnings.length
     ? `<div class="notice warn mb">${icon('warn')}<div>${v.warnings.length === 1 ? esc(v.warnings[0]) : `<ul style="margin:0;padding-left:18px">${v.warnings.map((w) => `<li>${esc(w)}</li>`).join('')}</ul>`}</div></div>`
     : '';
@@ -2451,11 +2980,24 @@ function draw() {
 }
 
 function paintBody() {
-  const v = S.v;
+  const { v } = S;
   const byId = new Map((v.tcs || []).map((t) => [t.id, t]));
   const body = S.view.querySelector('#rh-body');
   if (!body) return;
-  body.innerHTML = ui.tab === 'grid' ? gridHtml(v) : ui.tab === 'attention' ? attentionHtml(v, byId) : ui.tab === 'sheet' ? sheetHtml(v) : ui.tab === 'runtime' ? runtimeHtml(v) : ui.tab === 'reports' ? reportsHtml(v) : ui.tab === 'clean' ? cleanHtml(v) : overviewHtml(v);
+  body.innerHTML =
+    ui.tab === 'grid'
+      ? gridHtml(v)
+      : ui.tab === 'attention'
+        ? attentionHtml(v, byId)
+        : ui.tab === 'sheet'
+          ? sheetHtml(v)
+          : ui.tab === 'runtime'
+            ? runtimeHtml(v)
+            : ui.tab === 'reports'
+              ? reportsHtml(v)
+              : ui.tab === 'clean'
+                ? cleanHtml(v)
+                : overviewHtml(v);
   S.view.querySelectorAll('[data-tab]').forEach((b) => b.classList.toggle('on', b.dataset.tab === ui.tab));
   bindErrors(body);
   if (ui.tab === 'reports') loadReports();
@@ -2471,7 +3013,7 @@ function goGrid(change) {
 
 function bindRoot() {
   const root = S.view.querySelector('.rh-root');
-  const v = S.v;
+  const { v } = S;
   const byId = new Map((v.tcs || []).map((t) => [t.id, t]));
   const paintResults = () => {
     const box = root.querySelector('#rh-results');
@@ -2498,13 +3040,18 @@ function bindRoot() {
     const at = (sel) => t.closest(sel);
     let el;
     if (at('.rh-menu-list button')) at('.rh-menu')?.removeAttribute('open');
-    if ((el = at('[data-rtst]'))) return (ui.rtSt = el.dataset.rtst), paintTimes();
+    if ((el = at('[data-rtst]'))) return ((ui.rtSt = el.dataset.rtst), paintTimes());
     if (at('#rh-runmod')) return openRunModule();
     if ((el = at('[data-run-out]'))) return S.h.showJob?.(v.runJob, true);
-    if ((el = at('[data-run-x]'))) return (S.seenRun = el.dataset.runX), at('.rh-live')?.remove();
+    if ((el = at('[data-run-x]'))) return ((S.seenRun = el.dataset.runX), at('.rh-live')?.remove());
     if ((el = at('[data-run-soft]'))) return stopAfterCurrent(el);
     if ((el = at('[data-run-stop]'))) {
-      if (!confirm('Stop the run now? It ends at once: the run is not recorded, and the tests’ own clean-up does not run, so records they created may stay on stage. "Stop after current tests" lets the running tests finish and records what ran.')) return;
+      if (
+        !confirm(
+          'Stop the run now? It ends at once: the run is not recorded, and the tests’ own clean-up does not run, so records they created may stay on stage. "Stop after current tests" lets the running tests finish and records what ran.'
+        )
+      )
+        return;
       el.disabled = true;
       try {
         await api(`jobs/${encodeURIComponent(el.dataset.runStop)}/stop`, { body: {} });
@@ -2516,43 +3063,75 @@ function bindRoot() {
     }
     // A report link opens in a new tab by itself; it must not also open the run row it sits in.
     if (at('[data-rep-open]') || at('a[download]')) return;
-    if ((el = at('[data-rep-all]'))) return e.preventDefault(), (ui.repAll = !!el.dataset.repAll), keep(), paintBody();
+    if ((el = at('[data-rep-all]')))
+      return (e.preventDefault(), (ui.repAll = !!el.dataset.repAll), keep(), paintBody());
     if (at('#rh-rep-check')) return loadReports(true);
-    if ((el = at('[data-rep-pin]'))) return reportAction('run-history/reports/pin', { id: el.dataset.repPin, pinned: !el.dataset.on }, el.dataset.on ? 'Unpinned' : 'Pinned: kept on top of the newest reports');
+    if ((el = at('[data-rep-pin]')))
+      return reportAction(
+        'run-history/reports/pin',
+        { id: el.dataset.repPin, pinned: !el.dataset.on },
+        el.dataset.on ? 'Unpinned' : 'Pinned: kept on top of the newest reports'
+      );
     if ((el = at('[data-rep-del]'))) {
-      if (!confirm('Remove this report? It is not taken from the repo again. The run and its results stay in Run history.')) return;
+      if (
+        !confirm(
+          'Remove this report? It is not taken from the repo again. The run and its results stay in Run history.'
+        )
+      )
+        return;
       return reportAction('run-history/reports/delete', { id: el.dataset.repDel, confirmed: true }, 'Report removed');
     }
-    if ((el = at('[data-tab]'))) return (ui.tab = el.dataset.tab), keep(), paintBody();
+    if ((el = at('[data-tab]'))) return ((ui.tab = el.dataset.tab), keep(), paintBody());
     if (at('#rh-cl-preview')) return startClean(true, at('#rh-cl-preview'));
     if (at('#rh-cl-remove')) return startClean(false, at('#rh-cl-remove'));
     if (at('#rh-cl-direct')) return startClean(false, at('#rh-cl-direct'), true);
-    if ((el = at('[data-cl-hide]'))) return (S.clHide = el.dataset.clHide), paintBody();
+    if ((el = at('[data-cl-hide]'))) return ((S.clHide = el.dataset.clHide), paintBody());
     if ((el = at('[data-cl-names]'))) return showCleanNames(el.dataset.clNames, el.dataset.clKind || '');
-    if (at('[data-cl-out]')) return e.preventDefault(), S.h.showJob?.(S.cl?.d?.job, true);
+    if (at('[data-cl-out]')) return (e.preventDefault(), S.h.showJob?.(S.cl?.d?.job, true));
     if ((el = at('[data-cl-stop]'))) {
       const id = el.dataset.clStop;
-      return askClean('Stop the clean-up?', '<div class="muted">What it removed so far stays removed; the rest is left for the next one.</div>', 'Stop it', async () => {
-        await api(`jobs/${encodeURIComponent(id)}/stop`, { body: {} });
-        setTimeout(() => loadClean(true), 1000);
-      });
+      return askClean(
+        'Stop the clean-up?',
+        '<div class="muted">What it removed so far stays removed; the rest is left for the next one.</div>',
+        'Stop it',
+        async () => {
+          await api(`jobs/${encodeURIComponent(id)}/stop`, { body: {} });
+          setTimeout(() => loadClean(true), 1000);
+        }
+      );
     }
     if (at('#rh-cleanbtn')) {
       ui.tab = 'clean';
       keep();
       if (S.view.querySelector('#rh-body')) paintBody();
       else draw();
-      return (S.view.querySelector('.rh-tabs') || S.view.querySelector('#rh-body'))?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return (S.view.querySelector('.rh-tabs') || S.view.querySelector('#rh-body'))?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start'
+      });
     }
     if ((el = at('[data-rh-copy]'))) return copy(el.dataset.rhCopy);
-    if ((el = at('[data-rerun]'))) return e.preventDefault(), startRerun(el.dataset.rerun, null);
+    if ((el = at('[data-rerun]'))) return (e.preventDefault(), startRerun(el.dataset.rerun, null));
     if ((el = at('[data-job-open]'))) return S.h.showJob?.(v.rerunJob, true);
     if ((el = at('[data-ai-open]'))) return S.h.showJob?.(v.aiJob, true);
-    if ((el = at('#rh-ai-cats'))) return v.latestRun && startAi('categories', { runId: v.latestRun.id }, `${el.dataset.n} error group(s) of the latest run have no fail category`);
+    if ((el = at('#rh-ai-cats')))
+      return (
+        v.latestRun &&
+        startAi(
+          'categories',
+          { runId: v.latestRun.id },
+          `${el.dataset.n} error group(s) of the latest run have no fail category`
+        )
+      );
     if ((el = at('#rh-compare'))) return openCompare();
-    if ((el = at('[data-rca]'))) return e.stopPropagation(), downloadRca(el.dataset.rca);
+    if ((el = at('[data-rca]'))) return (e.stopPropagation(), downloadRca(el.dataset.rca));
     if ((el = at('[data-job-stop]'))) {
-      if (!confirm('Stop the rerun now? It ends at once: nothing is recorded, and the tests’ own clean-up does not run, so records they created may stay on stage (the module’s sweep spec in tests/maintenance removes runtime records).')) return;
+      if (
+        !confirm(
+          'Stop the rerun now? It ends at once: nothing is recorded, and the tests’ own clean-up does not run, so records they created may stay on stage (the module’s sweep spec in tests/maintenance removes runtime records).'
+        )
+      )
+        return;
       el.disabled = true;
       try {
         await api(`jobs/${encodeURIComponent(el.dataset.jobStop)}/stop`, { body: {} });
@@ -2562,27 +3141,37 @@ function bindRoot() {
       }
       return setTimeout(reload, 1500);
     }
-    if ((el = at('[data-live-x]'))) return (S.seen = el.dataset.liveX), at('.rh-live')?.remove();
+    if ((el = at('[data-live-x]'))) return ((S.seen = el.dataset.liveX), at('.rh-live')?.remove());
     if ((el = at('[data-copy]'))) {
       if (el.disabled) return;
       at('.rh-menu')?.removeAttribute('open');
       const k = el.dataset.copy;
       const L = v.sheet.letters;
-      if (k === 'col' && L.gl) copy(v.columnCopy.map((r) => r.status).join('\n')), toast(`Paste at ${L.gl}${v.sheet.headerRow + 1}: one line per sheet row, in the order of the imported sheet`);
-      if (k === 'cat') copy(v.columnCopy.map((r) => (r.status === 'Fail' ? r.category : '')).join('\n')), toast(`Paste in row ${v.sheet.headerRow + 1} of the column you keep it in`);
-      if (k === 'pairs') copy(v.columnCopy.map((r) => [r.id, r.status, r.status === 'Fail' ? r.category : ''].join('\t')).join('\n'));
+      if (k === 'col' && L.gl)
+        (copy(v.columnCopy.map((r) => r.status).join('\n')),
+          toast(
+            `Paste at ${L.gl}${v.sheet.headerRow + 1}: one line per sheet row, in the order of the imported sheet`
+          ));
+      if (k === 'cat')
+        (copy(v.columnCopy.map((r) => (r.status === 'Fail' ? r.category : '')).join('\n')),
+          toast(`Paste in row ${v.sheet.headerRow + 1} of the column you keep it in`));
+      if (k === 'pairs')
+        copy(v.columnCopy.map((r) => [r.id, r.status, r.status === 'Fail' ? r.category : ''].join('\t')).join('\n'));
       return;
     }
     if (at('input[type=checkbox], select')) return;
-    if ((el = at('[data-label]'))) return e.preventDefault(), editLabel(v.runs.find((r) => r.id === el.dataset.label));
-    if ((el = at('[data-copy-rerun]'))) return copy(rerunCmd(v, el.dataset.copyRerun, v.runs.find((r) => r.id === el.dataset.copyRerun)?.open));
-    if ((el = at('[data-open-run]'))) return e.preventDefault(), openRun(el.dataset.openRun);
+    if ((el = at('[data-label]')))
+      return (e.preventDefault(), editLabel(v.runs.find((r) => r.id === el.dataset.label)));
+    if ((el = at('[data-copy-rerun]')))
+      return copy(rerunCmd(v, el.dataset.copyRerun, v.runs.find((r) => r.id === el.dataset.copyRerun)?.open));
+    if ((el = at('[data-open-run]'))) return (e.preventDefault(), openRun(el.dataset.openRun));
     if ((el = at('[data-cmd]'))) return; // handled by bindErrors
     if ((el = at('[data-tc]'))) return showTc(byId.get(el.dataset.tc));
     if ((el = at('[data-run]'))) return openRun(el.dataset.run);
     if ((el = at('[data-pt]'))) return openRun(v.trend[Number(el.dataset.pt)]?.id);
     // The strip and the category bars count the latest run's final results: open exactly those TCs.
-    if ((el = at('[data-kpi]'))) return el.dataset.kpi === 'run' ? openRun(v.latestRun.id) : goGrid({ inLatest: el.dataset.kpi });
+    if ((el = at('[data-kpi]')))
+      return el.dataset.kpi === 'run' ? openRun(v.latestRun.id) : goGrid({ inLatest: el.dataset.kpi });
     if ((el = at('[data-catgo]'))) return goGrid({ inLatest: 'Fail', cat: el.dataset.catgo });
     if ((el = at('[data-goto]'))) {
       e.preventDefault();
@@ -2591,12 +3180,12 @@ function bindRoot() {
       paintBody();
       return root.querySelector('#rh-errors')?.scrollIntoView({ behavior: 'smooth' });
     }
-    if ((el = at('[data-fst]'))) return (ui.latest = el.dataset.fst), (ui.inLatest = ''), paintResults();
+    if ((el = at('[data-fst]'))) return ((ui.latest = el.dataset.fst), (ui.inLatest = ''), paintResults());
     if ((el = at('[data-copyids]'))) return copy(el.dataset.copyids.split(',').join('\n'));
     if ((el = at('[data-more]'))) return el.replaceWith(...pillNodes(el.dataset.more.split(','), byId));
-    if ((el = at('[data-bf]'))) return (ui.sheetBy = { name: el.dataset.bf, value: el.dataset.bv }), paintSheet();
-    if (at('#rh-sheetby-x')) return e.preventDefault(), (ui.sheetBy = null), paintSheet();
-    if (at('#rh-sheetdiff')) return (ui.sheetDiff = !ui.sheetDiff), paintSheet();
+    if ((el = at('[data-bf]'))) return ((ui.sheetBy = { name: el.dataset.bf, value: el.dataset.bv }), paintSheet());
+    if (at('#rh-sheetby-x')) return (e.preventDefault(), (ui.sheetBy = null), paintSheet());
+    if (at('#rh-sheetdiff')) return ((ui.sheetDiff = !ui.sheetDiff), paintSheet());
     if (at('#rh-clear')) {
       e.preventDefault();
       Object.assign(ui, CLEAR);
@@ -2604,16 +3193,20 @@ function bindRoot() {
       return paintBody();
     }
     if (at('#rh-refresh')) return reload().then(() => toast('Run history reloaded'));
-    if (at('#rh-folder')) return e.preventDefault(), editFolder(v);
+    if (at('#rh-folder')) return (e.preventDefault(), editFolder(v));
     if (at('#rh-import')) return importSheet(v);
     if (at('#rh-csv')) return exportCsv(v);
-    if (at('#rh-report')) return window.open(`/api/run-history/report?repo=${encodeURIComponent(S.repo)}&module=${encodeURIComponent(v.module)}`, '_blank');
+    if (at('#rh-report'))
+      return window.open(
+        `/api/run-history/report?repo=${encodeURIComponent(S.repo)}&module=${encodeURIComponent(v.module)}`,
+        '_blank'
+      );
   };
 
   root.onchange = async (e) => {
     const t = e.target;
-    if (t.id === 'rh-repo') return (ui.repo = t.value), (ui.module = ''), resetFilters(), keep(), reload();
-    if (t.id === 'rh-mod') return (ui.module = t.value), resetFilters(), keep(), reload();
+    if (t.id === 'rh-repo') return ((ui.repo = t.value), (ui.module = ''), resetFilters(), keep(), reload());
+    if (t.id === 'rh-mod') return ((ui.module = t.value), resetFilters(), keep(), reload());
     if (t.dataset.inc) {
       try {
         await api('run-history/include', { body: { repo: S.repo, runId: t.dataset.inc, include: t.checked } });
@@ -2625,8 +3218,8 @@ function bindRoot() {
       }
       return;
     }
-    if (t.dataset.f) return (ui[t.dataset.f] = t.value), paintResults();
-    if (t.matches('[data-rts]')) return (ui.rtSort = t.value), paintTimes();
+    if (t.dataset.f) return ((ui[t.dataset.f] = t.value), paintResults());
+    if (t.matches('[data-rts]')) return ((ui.rtSort = t.value), paintTimes());
     if (t.dataset.clMod !== undefined || t.id === 'rh-cl-age' || t.id === 'rh-cl-acc') {
       const f = cleanForm();
       if (t.dataset.clMod !== undefined) {
@@ -2644,7 +3237,8 @@ function bindRoot() {
     if (t.id === 'rh-rep-keep') {
       const n = Number(t.value);
       const over = (S.rep?.d?.reports || []).filter((r) => !r.pinned).length - n;
-      if (over > 0 && !confirm(`Keep the newest ${n}? The ${over} older unpinned report(s) are removed now.`)) return (t.value = String(S.rep.d.keep));
+      if (over > 0 && !confirm(`Keep the newest ${n}? The ${over} older unpinned report(s) are removed now.`))
+        return (t.value = String(S.rep.d.keep));
       return reportAction('run-history/reports/keep', { keep: n }, `Keeping the newest ${n} reports`);
     }
   };
@@ -2655,13 +3249,17 @@ function bindRoot() {
     if (t.id !== 'rh-q' && t.id !== 'rh-sq' && t.id !== 'rh-tq') return;
     clearTimeout(timer);
     timer = setTimeout(() => {
-      if (t.id === 'rh-q') (ui.q = t.value), paintResults();
-      else if (t.id === 'rh-tq') (ui.rtQ = t.value), paintTimes();
-      else (ui.sheetQ = t.value), paintSheet();
+      if (t.id === 'rh-q') ((ui.q = t.value), paintResults());
+      else if (t.id === 'rh-tq') ((ui.rtQ = t.value), paintTimes());
+      else ((ui.sheetQ = t.value), paintSheet());
     }, 120);
   };
   root.onkeydown = (e) => {
-    if (e.key === 'Escape' && (e.target.id === 'rh-q' || e.target.id === 'rh-sq' || e.target.id === 'rh-tq') && e.target.value) {
+    if (
+      e.key === 'Escape' &&
+      (e.target.id === 'rh-q' || e.target.id === 'rh-sq' || e.target.id === 'rh-tq') &&
+      e.target.value
+    ) {
       e.target.value = '';
       e.target.dispatchEvent(new Event('input', { bubbles: true }));
     }

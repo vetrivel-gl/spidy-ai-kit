@@ -14,14 +14,14 @@ The one change the recorder needs in the test repo is a generic hook in `scripts
    - Coming from the old in-repo recorder (`tools/run-history/`): add `--from tools/run-history` to copy its `.env` and run data (runs, state, clean-up history) over; the old folder is not changed, delete it yourself afterwards.
 2. Check `KCT_HISTORY_ENABLED=true` in the folder's `.env`. The other keys have working defaults:
 
-| Key                   | Default                 | What it does                                                                                                                                                                           |
-| --------------------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `KCT_HISTORY_ENABLED` | off                     | Master switch for this machine                                                                                                                                                         |
-| `KCT_HISTORY_TEAM`    | `GL`                    | Team on every row                                                                                                                                                                      |
-| `KCT_RUNNER_NAME`     | `git config user.name`  | Name shown on the dashboard                                                                                                                                                            |
-| `KCT_HISTORY_MODULES` | `company-tenancy`       | `tests/<folder>` modules to record; `all` = every module in the config and every `tests/<folder>` with TCs (see [Modules](#modules))                                                                                       |
-| `KCT_HISTORY_RETRIES` | `1`                     | Retries for recorded runs (see [Retries](#retries-and-flaky)); `0` for a quicker run                                                                                                   |
-| `KCT_HISTORY_KEEP`    | `30`                    | Full runs kept per module (partial runs do not count); older ones move to `<module>/_older/`                                                                                           |
+| Key                   | Default                 | What it does                                                                                                                                                                                                  |
+| --------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `KCT_HISTORY_ENABLED` | off                     | Master switch for this machine                                                                                                                                                                                |
+| `KCT_HISTORY_TEAM`    | `GL`                    | Team on every row                                                                                                                                                                                             |
+| `KCT_RUNNER_NAME`     | `git config user.name`  | Name shown on the dashboard                                                                                                                                                                                   |
+| `KCT_HISTORY_MODULES` | `company-tenancy`       | `tests/<folder>` modules to record; `all` = every module in the config and every `tests/<folder>` with TCs (see [Modules](#modules))                                                                          |
+| `KCT_HISTORY_RETRIES` | `1`                     | Retries for recorded runs (see [Retries](#retries-and-flaky)); `0` for a quicker run                                                                                                                          |
+| `KCT_HISTORY_KEEP`    | `30`                    | Full runs kept per module (partial runs do not count); older ones move to `<module>/_older/`                                                                                                                  |
 | `KCT_HISTORY_DIR`     | `runsDir` of the config | Override for this machine only (relative to the repo). The dashboard reads `runsDir` in `run-history.config.json`, so change the folder there (a shared folder later); `record.mjs` warns when the two differ |
 
 The root `.env` (stage accounts) is used as usual.
@@ -157,18 +157,18 @@ AB formula with the Flaky, Skipped and pending rules (row 2). The dashboard's co
 
 ## Files
 
-| File                             | What                                                                       |
-| -------------------------------- | -------------------------------------------------------------------------- |
-| `record.mjs`                     | Launcher: switch, run ID, retries, `--failed`, `--parallel`, 30-run limit  |
-| `reporter.cjs`                   | Playwright reporter that writes the run file (only when `record.mjs` runs) |
-| `stop-watcher.cjs`               | Stop after current tests (`--stop`); off unless `record.mjs` runs          |
-| `lib.cjs`                        | TC ID, status mapping, error masking, CSV                                  |
-| `progress.cjs`                   | Live TC counts per Playwright process; off unless `record.mjs` runs       |
-| `sweep.mjs`                      | Clean up leftover test data with the repo's sweepers                       |
-| `configs/<name>.json`            | The config template per test repo (`--setup` copies it to the run-history folder): TC ID pattern, modules, sheet columns and AB rules, commands |
-| `.env.example`                   | The recorder's settings (`--setup` copies it to the run-history folder)   |
-| `RUN-FILE-FORMAT.md`             | The file format the dashboard reads                                        |
-| `selftest/`                      | Checks, in the kit: `node --test tests/recorder.test.mjs`; the ones that run Playwright need `KCT_REPO_ROOT=<kc-app-testing>` (they run in a temp stand-in repo, no browser, no stage) |
+| File                  | What                                                                                                                                                                                   |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `record.mjs`          | Launcher: switch, run ID, retries, `--failed`, `--parallel`, 30-run limit                                                                                                              |
+| `reporter.cjs`        | Playwright reporter that writes the run file (only when `record.mjs` runs)                                                                                                             |
+| `stop-watcher.cjs`    | Stop after current tests (`--stop`); off unless `record.mjs` runs                                                                                                                      |
+| `lib.cjs`             | TC ID, status mapping, error masking, CSV                                                                                                                                              |
+| `progress.cjs`        | Live TC counts per Playwright process; off unless `record.mjs` runs                                                                                                                    |
+| `sweep.mjs`           | Clean up leftover test data with the repo's sweepers                                                                                                                                   |
+| `configs/<name>.json` | The config template per test repo (`--setup` copies it to the run-history folder): TC ID pattern, modules, sheet columns and AB rules, commands                                        |
+| `.env.example`        | The recorder's settings (`--setup` copies it to the run-history folder)                                                                                                                |
+| `RUN-FILE-FORMAT.md`  | The file format the dashboard reads                                                                                                                                                    |
+| `selftest/`           | Checks, in the kit: `node --test tests/recorder.test.mjs`; the ones that run Playwright need `KCT_REPO_ROOT=<kc-app-testing>` (they run in a temp stand-in repo, no browser, no stage) |
 
 In the run-history folder: `run-history.config.json`, `.env` and `.local/` (run files, pending files, state, lock, live counts, clean-up results).
 

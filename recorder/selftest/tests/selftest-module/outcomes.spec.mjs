@@ -7,7 +7,7 @@ test('TC-SELF-001 passes', () => {
 
 test('TC-SELF-002 fails with an email and a token in the message', () => {
   throw new Error(
-    'login failed for qa+admin1@example.com with key abcdefghijklmnopqrstuvwxyz0123456789ABCD\nsecond line',
+    'login failed for qa+admin1@example.com with key abcdefghijklmnopqrstuvwxyz0123456789ABCD\nsecond line'
   );
 });
 

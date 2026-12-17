@@ -13,7 +13,7 @@ const path = require('path');
 const { URL } = require('url');
 const lib = require('./lib.cjs');
 
-const env = process.env;
+const { env } = process;
 const list = (v) =>
   String(v || '')
     .split(',')
@@ -68,8 +68,7 @@ class RunHistoryReporter {
     const team = String(env.KCT_HISTORY_TEAM || 'GL').toUpperCase();
     const runner = env.KCT_RUNNER_NAME || os.userInfo().username;
     const runId =
-      env.KCT_HISTORY_RUN_ID ||
-      lib.makeRunId(this.startedAt, team, runner, crypto.randomBytes(2).toString('hex'));
+      env.KCT_HISTORY_RUN_ID || lib.makeRunId(this.startedAt, team, runner, crypto.randomBytes(2).toString('hex'));
     const finishedAt = new Date();
     const rs = String((result && result.status) || '');
     // KCT_HISTORY_STOPPED: record.mjs, when a stop kept a parallel phase from starting (its tests are not in the
@@ -91,7 +90,7 @@ class RunHistoryReporter {
             grep: cfg.grep,
             grepInvert: cfg.grepInvert,
             shard: cfg.shard,
-            narrowedBy: env.KCT_HISTORY_NARROWED_BY || '',
+            narrowedBy: env.KCT_HISTORY_NARROWED_BY || ''
           });
     const meta = {
       run_id: runId,
@@ -99,8 +98,7 @@ class RunHistoryReporter {
       parent_run_id: env.KCT_HISTORY_PARENT || '',
       rerun_no: env.KCT_HISTORY_RERUN_NO || '',
       label: env.KCT_HISTORY_LABEL || '',
-      run_started_at:
-        (env.KCT_HISTORY_STARTED_AT && new Date(env.KCT_HISTORY_STARTED_AT)) || this.startedAt,
+      run_started_at: (env.KCT_HISTORY_STARTED_AT && new Date(env.KCT_HISTORY_STARTED_AT)) || this.startedAt,
       run_finished_at: finishedAt,
       run_status: runStatus,
       run_scope: runScope,
@@ -110,15 +108,14 @@ class RunHistoryReporter {
       // Merged parallel results drop baseURL: record.mjs then passes the host in KCT_HISTORY_ENV.
       env: baseUrlHost(this.config) || env.KCT_HISTORY_ENV || '',
       branch: env.KCT_HISTORY_BRANCH || '',
-      commit: env.KCT_HISTORY_COMMIT || '',
+      commit: env.KCT_HISTORY_COMMIT || ''
     };
     meta.run_started_at = new Date(meta.run_started_at).toISOString();
     meta.run_finished_at = meta.run_finished_at.toISOString();
 
     const byModule = new Map();
     let notRecorded = 0;
-    const projectOf = (test) =>
-      typeof test.parent.project === 'function' ? test.parent.project() : null;
+    const projectOf = (test) => (typeof test.parent.project === 'function' ? test.parent.project() : null);
     // Projects with a failed test (a setup project, for example): a test whose project depends on one did not run.
     const failedProjects = new Set();
     for (const test of this.suite.allTests()) {
@@ -160,7 +157,7 @@ class RunHistoryReporter {
         status,
         attempts: results.length,
         duration_s: (duration / 1000).toFixed(1),
-        error: reason || (status === 'Pass' || status === 'Skipped' ? '' : lib.errorOf(results)),
+        error: reason || (status === 'Pass' || status === 'Skipped' ? '' : lib.errorOf(results))
       });
       byModule.set(mod, rows);
     }
@@ -186,7 +183,7 @@ class RunHistoryReporter {
         fs.mkdirSync(path.dirname(dest), { recursive: true });
         fs.copyFileSync(tmp, dest);
         console.log(
-          `Run history: run folder not reachable, kept in ${pendingDir} (move it later: node <AI kit>/recorder/record.mjs --flush)`,
+          `Run history: run folder not reachable, kept in ${pendingDir} (move it later: node <AI kit>/recorder/record.mjs --flush)`
         );
       }
       fs.unlinkSync(tmp);
@@ -198,10 +195,10 @@ class RunHistoryReporter {
         counts,
         failed: [...new Set(rows.filter((r) => r.status === 'Fail').map((r) => r.tc_id))],
         // A skipped TC got no result, so it does not close an open failure.
-        ran: [...new Set(rows.filter((r) => r.status !== 'Skipped').map((r) => r.tc_id))],
+        ran: [...new Set(rows.filter((r) => r.status !== 'Skipped').map((r) => r.tc_id))]
       };
       console.log(
-        `Run history: recorded ${rows.length} TCs (${counts.Pass} pass, ${counts.Fail} fail, ${counts.Flaky} flaky, ${counts.Skipped} skipped${didNotRun ? ` of which ${didNotRun} did not run` : ''}${notRecorded ? `, ${notRecorded} interrupted not recorded` : ''})${runScope === 'partial' ? ', partial run' : ''} → ${path.basename(dest)}`,
+        `Run history: recorded ${rows.length} TCs (${counts.Pass} pass, ${counts.Fail} fail, ${counts.Flaky} flaky, ${counts.Skipped} skipped${didNotRun ? ` of which ${didNotRun} did not run` : ''}${notRecorded ? `, ${notRecorded} interrupted not recorded` : ''})${runScope === 'partial' ? ', partial run' : ''} → ${path.basename(dest)}`
       );
     }
     if (env.KCT_HISTORY_RESULT) {

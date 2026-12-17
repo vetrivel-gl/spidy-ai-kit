@@ -50,7 +50,7 @@ export function parseArgs(argv) {
     account: 1,
     list: false,
     help: false,
-    error: '',
+    error: ''
   };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -59,12 +59,12 @@ export function parseArgs(argv) {
       if (v === undefined) o.error = `${a} needs a value`;
       return v ?? '';
     };
-    if (a === '--modules')
+    if (a === '--modules') {
       o.modules = value()
         .split(',')
         .map((m) => m.trim())
         .filter(Boolean);
-    else if (a === '--dry-run') o.dryRun = true;
+    } else if (a === '--dry-run') o.dryRun = true;
     else if (a === '--min-age') o.minAge = Number(value());
     else if (a === '--account') o.account = Number(value());
     else if (a === '--list') o.list = true;
@@ -73,19 +73,17 @@ export function parseArgs(argv) {
   }
   if (o.error || o.help || o.list) return o;
   if (!o.modules.length) o.error = '--modules is required (comma-separated module folders)';
-  else if (o.modules.some((m) => !MODULE_RE.test(m)))
-    o.error = 'a module name is not a folder name';
-  else if (o.minAge !== null && !(Number.isFinite(o.minAge) && o.minAge >= 1 && o.minAge <= 720))
+  else if (o.modules.some((m) => !MODULE_RE.test(m))) o.error = 'a module name is not a folder name';
+  else if (o.minAge !== null && !(Number.isFinite(o.minAge) && o.minAge >= 1 && o.minAge <= 720)) {
     o.error = '--min-age: hours from 1 to 720';
-  else if (!(Number.isInteger(o.account) && o.account >= 1 && o.account <= 20))
+  } else if (!(Number.isInteger(o.account) && o.account >= 1 && o.account <= 20)) {
     o.error = '--account: a slot number from 1 to 20';
+  }
   return o;
 }
 
 export const specFile = (module, dir = SPEC_DIR) => {
-  const ext = ['.spec.ts', '.spec.mjs'].find((e) =>
-    fs.existsSync(path.join(dir, `sweep-${module}${e}`)),
-  );
+  const ext = ['.spec.ts', '.spec.mjs'].find((e) => fs.existsSync(path.join(dir, `sweep-${module}${e}`)));
   return ext ? path.join(dir, `sweep-${module}${ext}`) : '';
 };
 
@@ -134,7 +132,7 @@ const ACCOUNT_NAMES = [
   'QA_WEB_COMPANY_ADMIN_EMAIL',
   'QA_WEB_COMPANY_ADMIN_PASSWORD',
   'QA_ADMIN_SUPER_EMAIL',
-  'QA_ADMIN_SUPER_PASSWORD',
+  'QA_ADMIN_SUPER_PASSWORD'
 ];
 
 /** Slots with all four sign-in names set (website and admin email and password): numbers only. */
@@ -145,9 +143,7 @@ export function completeAccounts(dotenv, environ = process.env) {
     const m = k.match(/^QA_(?:WEB_COMPANY_ADMIN|ADMIN_SUPER)_(?:EMAIL|PASSWORD)_(\d{1,2})$/);
     if (m) slots.add(Number(m[1]));
   }
-  return [...slots]
-    .filter((i) => ACCOUNT_NAMES.every((n) => pick(`${n}_${i}`)))
-    .sort((a, b) => a - b);
+  return [...slots].filter((i) => ACCOUNT_NAMES.every((n) => pick(`${n}_${i}`))).sort((a, b) => a - b);
 }
 
 /**
@@ -157,15 +153,16 @@ export function completeAccounts(dotenv, environ = process.env) {
  */
 export function accountEnv(n, dotenv, environ = process.env) {
   if (n === 1) return { env: {} };
-  if (!completeAccounts(dotenv, environ).includes(n))
+  if (!completeAccounts(dotenv, environ).includes(n)) {
     return { error: `account ${n} is not complete in .env (website and admin email and password)` };
+  }
   const pick = (k) => environ[k] || dotenv[k] || '';
   const env = {
     QA_STORAGE_STATE: path.join(ROOT, 'auth', `website_sweep${n}.json`),
     QA_ADMIN_STORAGE_STATE: path.join(ROOT, 'auth', `admin_sweep${n}.json`),
     QA_WEB_COMPANY_ADMIN_USER_ID_1: '',
     QA_WEB_COMPANY_ADMIN_COMPANY_ID_1: '',
-    QA_ADMIN_SUPER_USER_ID_1: '',
+    QA_ADMIN_SUPER_USER_ID_1: ''
   };
   for (const name of ACCOUNT_NAMES) env[`${name}_1`] = pick(`${name}_${n}`);
   return { env };
@@ -185,24 +182,24 @@ export function parseSweepOutput(text) {
     // eslint-disable-next-line no-control-regex
     const line = raw.replace(/\u001b\[[0-9;]*m/g, '').trim();
     let m;
-    if ((m = line.match(ROW)))
+    if ((m = line.match(ROW))) {
       rows.push({
         action: m[1],
         kind: m[2],
         id: Number(m[3]),
         name: m[4],
-        ...(m[5] ? { error: m[5].slice(0, 160) } : {}),
+        ...(m[5] ? { error: m[5].slice(0, 160) } : {})
       });
-    else if ((m = line.match(TALLY)))
+    } else if ((m = line.match(TALLY))) {
       kinds.push({
         kind: m[1],
         listed: Number(m[2]),
         matched: Number(m[3]),
         tooNew: Number(m[4]),
         touched: Number(m[6]),
-        failed: Number(m[7]),
+        failed: Number(m[7])
       });
-    else if ((m = line.match(NOT_RUN))) notRun.push({ kind: m[1], error: m[2].slice(0, 200) });
+    } else if ((m = line.match(NOT_RUN))) notRun.push({ kind: m[1], error: m[2].slice(0, 200) });
   }
   return { kinds, rows, notRun };
 }
@@ -232,14 +229,14 @@ function runSweeper(spec, env) {
     '--workers=1',
     '--retries=0',
     '--reporter=line',
-    `--output=${path.join(OUT, 'results')}`,
+    `--output=${path.join(OUT, 'results')}`
   ];
   if (PW_CONFIG) args.splice(2, 0, '--config', PW_CONFIG);
   return new Promise((resolve) => {
     const proc = spawn(process.execPath, args, {
       cwd: ROOT,
       env,
-      stdio: ['ignore', 'pipe', 'pipe'],
+      stdio: ['ignore', 'pipe', 'pipe']
     });
     let out = '';
     const keep = (chunk, stream) => {
@@ -281,22 +278,18 @@ async function main() {
   const host = baseUrlHost();
   if (process.env.AI_KIT_DASHBOARD === '1' && (!host || looksLikeProd(host))) {
     say(
-      `not running from the dashboard: the base URL host (${host || 'unknown'}) does not look like a test environment. Run from a terminal if that is intended`,
+      `not running from the dashboard: the base URL host (${host || 'unknown'}) does not look like a test environment. Run from a terminal if that is intended`
     );
     return 1;
   }
-  const release = takeLock(
-    { args: `sweep ${process.argv.slice(2).join(' ')}`.slice(0, 300) },
-    LOCK,
-  );
+  const release = takeLock({ args: `sweep ${process.argv.slice(2).join(' ')}`.slice(0, 300) }, LOCK);
   if (typeof release !== 'function') {
     say(
-      `a recorded run is going on in this repo (process ${release.busy.pid}, started ${release.busy.startedAt}); clean up after it ends`,
+      `a recorded run is going on in this repo (process ${release.busy.pid}, started ${release.busy.startedAt}); clean up after it ends`
     );
     return 1;
   }
-  const minAge =
-    o.minAge ?? (Number(process.env.QA_SWEEP_MIN_AGE_HOURS || dotenv.QA_SWEEP_MIN_AGE_HOURS) || 6); // the environment wins, as for every other name
+  const minAge = o.minAge ?? (Number(process.env.QA_SWEEP_MIN_AGE_HOURS || dotenv.QA_SWEEP_MIN_AGE_HOURS) || 6); // the environment wins, as for every other name
   const result = {
     startedAt: new Date().toISOString(),
     finishedAt: '',
@@ -304,14 +297,15 @@ async function main() {
     minAgeHours: minAge,
     account: o.account,
     host,
-    modules: {},
+    modules: {}
   };
   let code = 0;
   try {
-    for (const st of [acc.env.QA_STORAGE_STATE, acc.env.QA_ADMIN_STORAGE_STATE].filter(Boolean))
+    for (const st of [acc.env.QA_STORAGE_STATE, acc.env.QA_ADMIN_STORAGE_STATE].filter(Boolean)) {
       fs.rmSync(st, { force: true });
+    }
     say(
-      `${o.dryRun ? 'preview (dry run) of' : 'removing'} leftover records of ${o.modules.join(', ')} older than ${minAge} h on ${host || 'the base URL'}, signed in with account ${o.account}`,
+      `${o.dryRun ? 'preview (dry run) of' : 'removing'} leftover records of ${o.modules.join(', ')} older than ${minAge} h on ${host || 'the base URL'}, signed in with account ${o.account}`
     );
     for (const module of o.modules) {
       const r = await runSweeper(specFile(module), {
@@ -325,7 +319,7 @@ async function main() {
         STLC_ONE_CASE: '',
         STLC_CASE_GREP: '',
         FORCE_COLOR: '0',
-        DOTENV_CONFIG_QUIET: 'true',
+        DOTENV_CONFIG_QUIET: 'true'
       });
       const parsed = parseSweepOutput(r.out);
       const failed = parsed.rows.filter((x) => x.action === 'failed').length;
@@ -333,7 +327,7 @@ async function main() {
       result.modules[module] = {
         status: ok ? 'ok' : parsed.kinds.length || parsed.notRun.length ? 'problems' : 'error',
         exit: r.code,
-        ...parsed,
+        ...parsed
       };
       if (!ok) code = 1;
       if (!o.dryRun) {
@@ -346,7 +340,7 @@ async function main() {
           status: result.modules[module].status,
           minAgeHours: minAge,
           account: o.account,
-          host,
+          host
         });
         writeJson(HISTORY, history.slice(-HISTORY_KEEP));
       }
@@ -358,10 +352,10 @@ async function main() {
   }
   const touched = Object.values(result.modules).reduce(
     (n, m) => n + m.rows.filter((x) => x.action === (o.dryRun ? 'would' : 'done')).length,
-    0,
+    0
   );
   say(
-    `${o.dryRun ? `${touched} record(s) would be removed` : `${touched} record(s) removed`}${code ? '; some sweeps had problems (see above)' : ''}`,
+    `${o.dryRun ? `${touched} record(s) would be removed` : `${touched} record(s) removed`}${code ? '; some sweeps had problems (see above)' : ''}`
   );
   return code;
 }

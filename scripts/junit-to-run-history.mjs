@@ -46,7 +46,32 @@ const TOOL = 'junit-to-run-history';
 const USAGE = `usage: node <ai-kit>/scripts/${TOOL}.mjs <report.xml|folder> … (--module <id> | --module-from file|suite) [--repo <path>] [--folder tools/run-history] [--init] [--label <text>] [--partial] [--rerun-of <run_id>] [--env <host>] [--team <name>] [--runner <name>] [--branch <name>] [--commit <sha>] [--started <iso>] [--finished <iso>] [--dry-run] [--json]`;
 
 export const FORMAT_TAG = '#kc-run-history,v1';
-export const COLUMNS = ['run_id', 'run_type', 'parent_run_id', 'rerun_no', 'label', 'run_started_at', 'run_finished_at', 'run_status', 'run_scope', 'team', 'runner', 'machine', 'env', 'branch', 'commit', 'module', 'spec_file', 'project', 'tc_id', 'title', 'status', 'attempts', 'duration_s', 'error'];
+export const COLUMNS = [
+  'run_id',
+  'run_type',
+  'parent_run_id',
+  'rerun_no',
+  'label',
+  'run_started_at',
+  'run_finished_at',
+  'run_status',
+  'run_scope',
+  'team',
+  'runner',
+  'machine',
+  'env',
+  'branch',
+  'commit',
+  'module',
+  'spec_file',
+  'project',
+  'tc_id',
+  'title',
+  'status',
+  'attempts',
+  'duration_s',
+  'error'
+];
 // The recorder's default: a TC ID at the start of the title (TC-CMP-001, LOC-001, TC-US-192A …).
 export const DEFAULT_TC_PATTERN = '^\\s*([A-Z]{2,12}-(?:[A-Z]+-)?J?\\d+[A-Z]?)\\b';
 const MODULE_OK = /^(?!\.+$)[\w.-]{1,120}$/;
@@ -68,7 +93,7 @@ function decode(s) {
 
 /** Parse XML into { name, attrs, children, text }. Throws on a document with no root element. */
 export function parseXml(text) {
-  const s = String(text || '').replace(/^﻿/, '');
+  const s = String(text || '').replace(/^\uFEFF/, '');
   const root = { name: '#root', attrs: {}, children: [], text: '' };
   const stack = [root];
   const top = () => stack[stack.length - 1];
@@ -113,7 +138,9 @@ export function parseXml(text) {
       const inner = selfClosing ? body.slice(0, -1) : body;
       const name = (inner.match(/^[^\s/>]+/) || [''])[0];
       const attrs = {};
-      for (const m of inner.slice(name.length).matchAll(/([^\s=]+)\s*=\s*("([^"]*)"|'([^']*)')/g)) attrs[m[1]] = decode(m[3] ?? m[4] ?? '');
+      for (const m of inner.slice(name.length).matchAll(/([^\s=]+)\s*=\s*("([^"]*)"|'([^']*)')/g)) {
+        attrs[m[1]] = decode(m[3] ?? m[4] ?? '');
+      }
       const el = { name, attrs, children: [], text: '' };
       if (name) {
         top().children.push(el);
@@ -148,7 +175,9 @@ function attemptOf(tc) {
   const seconds = Number(tc.attrs.time) || 0;
   if (failure) return { status: 'Fail', seconds, error: errorText(failure), tries: 1 + reruns.length };
   if (skipped) return { status: 'Skipped', seconds, error: '', tries: 1 };
-  if (flaky.length) return { status: 'Flaky', seconds, error: errorText(flaky[flaky.length - 1]), tries: 1 + flaky.length };
+  if (flaky.length) {
+    return { status: 'Flaky', seconds, error: errorText(flaky[flaky.length - 1]), tries: 1 + flaky.length };
+  }
   return { status: 'Pass', seconds, error: '', tries: 1 };
 }
 
@@ -156,23 +185,42 @@ function attemptOf(tc) {
 export function junitCases(doc) {
   const out = [];
   const suites = [];
-  const walk = (el, suite) => {
+  const walk = (el, parentSuite) => {
+    let suite = parentSuite;
     const n = local(el.name);
     if (n === 'testsuite') {
       // hostname: Playwright writes the project there (one suite per project and file); other tools the machine.
-      suite = { name: el.attrs.name || '', file: el.attrs.file || '', host: el.attrs.hostname || '', timestamp: el.attrs.timestamp || '', time: Number(el.attrs.time) || 0 };
+      suite = {
+        name: el.attrs.name || '',
+        file: el.attrs.file || '',
+        host: el.attrs.hostname || '',
+        timestamp: el.attrs.timestamp || '',
+        time: Number(el.attrs.time) || 0
+      };
       suites.push(suite);
     }
     if (n === 'testcase') {
       const props = {};
-      for (const p of kids(el, 'properties').flatMap((x) => kids(x, 'property'))) props[String(p.attrs.name || '').toLowerCase()] = p.attrs.value ?? p.text;
-      out.push({ name: el.attrs.name || '', classname: el.attrs.classname || '', file: el.attrs.file || suite?.file || '', suite: suite?.name || '', host: suite?.host || '', props, attempt: attemptOf(el) });
+      for (const p of kids(el, 'properties').flatMap((x) => kids(x, 'property'))) {
+        props[String(p.attrs.name || '').toLowerCase()] = p.attrs.value ?? p.text;
+      }
+      out.push({
+        name: el.attrs.name || '',
+        classname: el.attrs.classname || '',
+        file: el.attrs.file || suite?.file || '',
+        suite: suite?.name || '',
+        host: suite?.host || '',
+        props,
+        attempt: attemptOf(el)
+      });
       return;
     }
     for (const c of el.children || []) walk(c, suite);
   };
   const rootName = local(doc.name);
-  if (!['testsuites', 'testsuite', 'testrun'].includes(rootName)) throw new Error(`not a JUnit XML report (root element <${doc.name}>)`);
+  if (!['testsuites', 'testsuite', 'testrun'].includes(rootName)) {
+    throw new Error(`not a JUnit XML report (root element <${doc.name}>)`);
+  }
   walk(doc, null);
   return { cases: out, suites };
 }
@@ -187,7 +235,9 @@ export function tcIdOf(c, pattern = DEFAULT_TC_PATTERN) {
   const prop = TC_PROPS.map((k) => c.props?.[k]).find((v) => String(v || '').trim());
   if (prop) return String(prop).trim();
   const re = new RegExp(pattern);
-  const title = String(c.name || '').split(' › ').pop();
+  const title = String(c.name || '')
+    .split(' › ')
+    .pop();
   for (const s of [c.name, title, `${c.classname} ${c.name}`]) {
     const m = String(s || '').match(re);
     if (m) return m[1] || m[0];
@@ -204,7 +254,12 @@ export function moduleOfFile(file) {
   return parts.length > 1 && !path.isAbsolute(f) ? parts[0] : '';
 }
 
-const slugId = (s) => String(s || '').trim().replace(/[^\w.-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 120);
+const slugId = (s) =>
+  String(s || '')
+    .trim()
+    .replace(/[^\w.-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 120);
 
 /**
  * Rows of one report: one per test with a TC ID. A test case listed more than once in the same suite (a retry
@@ -222,7 +277,8 @@ export function resultsOf(cases, { pattern = DEFAULT_TC_PATTERN, module = '', mo
       continue;
     }
     // From the file: the file attribute, else a path-like classname (Playwright, Jest), else the suite name.
-    const fromFile = () => [c.file, /[\\/]/.test(c.classname) ? c.classname : '', c.suite].map(moduleOfFile).find(Boolean) || '';
+    const fromFile = () =>
+      [c.file, /[\\/]/.test(c.classname) ? c.classname : '', c.suite].map(moduleOfFile).find(Boolean) || '';
     const mod = module || slugId(moduleFrom === 'suite' ? c.suite : fromFile());
     if (!mod || !MODULE_OK.test(mod)) {
       noModule.push(c.name);
@@ -245,11 +301,14 @@ export function resultsOf(cases, { pattern = DEFAULT_TC_PATTERN, module = '', mo
       project: '',
       tc_id: tc,
       // The test's own title, as the recorder writes it (Playwright prefixes its describe blocks with " › ").
-      title: String(c.name || '').split(' › ').pop().slice(0, 200),
+      title: String(c.name || '')
+        .split(' › ')
+        .pop()
+        .slice(0, 200),
       status,
       attempts: attempts.reduce((n, a) => n + a.tries, 0),
       duration_s: attempts.reduce((n, a) => n + a.seconds, 0).toFixed(1),
-      error: status === 'Pass' || status === 'Skipped' ? '' : maskError(lastError),
+      error: status === 'Pass' || status === 'Skipped' ? '' : maskError(lastError)
     });
   }
   return { rows, noId, noModule };
@@ -321,12 +380,19 @@ function runsIn(dir) {
   const out = [];
   for (const n of names) {
     try {
-      const lines = fs.readFileSync(path.join(dir, n), 'utf8').replace(/^﻿/, '').split(/\r?\n/);
+      const lines = fs
+        .readFileSync(path.join(dir, n), 'utf8')
+        .replace(/^\uFEFF/, '')
+        .split(/\r?\n/);
       if (lines[0] !== FORMAT_TAG || !lines[2] || lines[2].startsWith('#')) continue;
       const head = splitCsvLine(lines[1]);
       const cells = splitCsvLine(lines[2]);
       const r = Object.fromEntries(head.map((h, i) => [h, cells[i] ?? '']));
-      out.push({ id: r.run_id || path.basename(n, '.csv'), type: r.run_type || 'automation', parent: r.parent_run_id || '' });
+      out.push({
+        id: r.run_id || path.basename(n, '.csv'),
+        type: r.run_type || 'automation',
+        parent: r.parent_run_id || ''
+      });
     } catch {
       /* unreadable: not counted */
     }
@@ -335,7 +401,11 @@ function runsIn(dir) {
 }
 
 const pad = (n) => String(n).padStart(2, '0');
-const slug = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'unknown';
+const slug = (s) =>
+  String(s || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '') || 'unknown';
 
 /** yyyyMMdd-HHmmss_<TEAM>_<runner-slug>_<4hex>, local time: the recorder's run ID. */
 export function makeRunId(date, team, runner, hex = crypto.randomBytes(2).toString('hex')) {
@@ -366,9 +436,15 @@ export function starterConfig(modules = []) {
     tcIdPattern: DEFAULT_TC_PATTERN,
     runsDir: '.local/runs',
     modules: Object.fromEntries(modules.map((m) => [m, { title: m }])),
-    failCategories: ['Product defect', 'Environment issue', 'Test data limitation', 'Automation limitation', 'Script failure (Fix needed)'],
+    failCategories: [
+      'Product defect',
+      'Environment issue',
+      'Test data limitation',
+      'Automation limitation',
+      'Script failure (Fix needed)'
+    ],
     failCategorySuggest: [],
-    match: [],
+    match: []
   };
 }
 
@@ -381,7 +457,9 @@ export function convert(reports, opts = {}, env = process.env) {
   const folder = path.resolve(repo, opts.folder || path.join('tools', 'run-history'));
   if (!opts.module === !opts.moduleFrom) return { error: 'give --module <id> or --module-from file|suite' };
   if (opts.module && !MODULE_OK.test(opts.module)) return { error: `not a module id: ${opts.module}` };
-  if (opts.moduleFrom && !['file', 'suite'].includes(opts.moduleFrom)) return { error: '--module-from takes file or suite' };
+  if (opts.moduleFrom && !['file', 'suite'].includes(opts.moduleFrom)) {
+    return { error: '--module-from takes file or suite' };
+  }
   if (opts.rerunOf && opts.partial) return { error: '--partial is for original runs; a rerun is narrowed on purpose' };
 
   const configFile = path.join(folder, 'run-history.config.json');
@@ -397,13 +475,21 @@ export function convert(reports, opts = {}, env = process.env) {
   const files = [];
   for (const r of reports) {
     const p = path.resolve(r);
-    if (fs.existsSync(p) && fs.statSync(p).isDirectory()) files.push(...fs.readdirSync(p).filter((n) => /\.xml$/i.test(n)).sort().map((n) => path.join(p, n)));
-    else if (fs.existsSync(p)) files.push(p);
+    if (fs.existsSync(p) && fs.statSync(p).isDirectory()) {
+      files.push(
+        ...fs
+          .readdirSync(p)
+          .filter((n) => /\.xml$/i.test(n))
+          .sort()
+          .map((n) => path.join(p, n))
+      );
+    } else if (fs.existsSync(p)) files.push(p);
     else return { error: `no such report: ${r}` };
   }
   if (!files.length) return { error: 'no JUnit XML report given (a .xml file or a folder of them)' };
 
-  const pattern = typeof config?.tcIdPattern === 'string' && config.tcIdPattern ? config.tcIdPattern : DEFAULT_TC_PATTERN;
+  const pattern =
+    typeof config?.tcIdPattern === 'string' && config.tcIdPattern ? config.tcIdPattern : DEFAULT_TC_PATTERN;
   try {
     new RegExp(pattern);
   } catch {
@@ -431,16 +517,38 @@ export function convert(reports, opts = {}, env = process.env) {
 
   const times = runTimes(suites, new Date(newest));
   const started = opts.started ? new Date(opts.started) : times.started;
-  const finished = opts.finished ? new Date(opts.finished) : opts.started ? new Date(Math.max(started.getTime(), times.finished.getTime())) : times.finished;
-  if (!Number.isFinite(started.getTime()) || !Number.isFinite(finished.getTime())) return { error: '--started / --finished must be dates (ISO 8601)' };
+  const finished = opts.finished
+    ? new Date(opts.finished)
+    : opts.started
+      ? new Date(Math.max(started.getTime(), times.finished.getTime()))
+      : times.finished;
+  if (!Number.isFinite(started.getTime()) || !Number.isFinite(finished.getTime())) {
+    return { error: '--started / --finished must be dates (ISO 8601)' };
+  }
 
   const byModule = new Map();
   for (const r of all) byModule.set(r.module, [...(byModule.get(r.module) || []), r]);
-  const result = { runId: '', folder, configFile, written: [], notRecorded: { noTcId: noId.length, noTcIdExamples: noId.slice(0, 5), noModule: noModule.length }, dryRun: !!opts.dryRun };
-  if (!byModule.size) return { ...result, error: noId.length ? `no test name starts with a TC ID (tcIdPattern ${pattern}); e.g. "${noId[0]}"` : 'the report has no test cases' };
+  const result = {
+    runId: '',
+    folder,
+    configFile,
+    written: [],
+    notRecorded: { noTcId: noId.length, noTcIdExamples: noId.slice(0, 5), noModule: noModule.length },
+    dryRun: !!opts.dryRun
+  };
+  if (!byModule.size) {
+    return {
+      ...result,
+      error: noId.length
+        ? `no test name starts with a TC ID (tcIdPattern ${pattern}); e.g. "${noId[0]}"`
+        : 'the report has no test cases'
+    };
+  }
 
   if (!config) {
-    if (!opts.init) return { ...result, error: `no run-history.config.json in ${folder}; add --init to write a starter one` };
+    if (!opts.init) {
+      return { ...result, error: `no run-history.config.json in ${folder}; add --init to write a starter one` };
+    }
     config = starterConfig([...byModule.keys()].sort());
     created = configFile;
   }
@@ -460,7 +568,9 @@ export function convert(reports, opts = {}, env = process.env) {
     if (opts.rerunOf) {
       const parent = known.find((r) => r.id === opts.rerunOf);
       if (!parent) return { ...result, error: `run ${opts.rerunOf} is not in ${dir}` };
-      if (parent.type === 'rerun') return { ...result, error: `${opts.rerunOf} is itself a rerun; give the original run` };
+      if (parent.type === 'rerun') {
+        return { ...result, error: `${opts.rerunOf} is itself a rerun; give the original run` };
+      }
       rerunNo = known.filter((r) => r.type === 'rerun' && r.parent === opts.rerunOf).length + 1;
     }
     plans.push({ mod, rows, dir, rerunNo });
@@ -480,7 +590,7 @@ export function convert(reports, opts = {}, env = process.env) {
     machine: os.hostname(),
     env: hostOf(opts.env),
     branch: opts.branch ?? git(repo, ['rev-parse', '--abbrev-ref', 'HEAD']),
-    commit: opts.commit ?? git(repo, ['rev-parse', '--short', 'HEAD']),
+    commit: opts.commit ?? git(repo, ['rev-parse', '--short', 'HEAD'])
   };
 
   if (!opts.dryRun && created) {
@@ -519,7 +629,21 @@ export function convert(reports, opts = {}, env = process.env) {
 export function main(argv = process.argv.slice(2), env = process.env) {
   const { flags, rest, errors } = parseArgs(argv, {
     bool: ['init', 'partial', 'dry-run', 'json', 'help'],
-    string: ['module', 'module-from', 'repo', 'folder', 'label', 'rerun-of', 'env', 'team', 'runner', 'branch', 'commit', 'started', 'finished'],
+    string: [
+      'module',
+      'module-from',
+      'repo',
+      'folder',
+      'label',
+      'rerun-of',
+      'env',
+      'team',
+      'runner',
+      'branch',
+      'commit',
+      'started',
+      'finished'
+    ]
   });
   if (flags.help) {
     process.stdout.write(`${USAGE}\n`);
@@ -545,9 +669,9 @@ export function main(argv = process.argv.slice(2), env = process.env) {
       commit: flags.commit,
       started: flags.started,
       finished: flags.finished,
-      dryRun: flags['dry-run'],
+      dryRun: flags['dry-run']
     },
-    env,
+    env
   );
   if (flags.json) {
     process.stdout.write(`${JSON.stringify(r, null, 2)}\n`);
@@ -558,14 +682,26 @@ export function main(argv = process.argv.slice(2), env = process.env) {
     return 1;
   }
   const out = [];
-  if (r.created) out.push(`${r.dryRun ? 'Would write' : 'Wrote'} a starter config: ${r.created} (set the sheet layout, fail categories and status rules there when you need them).`);
+  if (r.created) {
+    out.push(
+      `${r.dryRun ? 'Would write' : 'Wrote'} a starter config: ${r.created} (set the sheet layout, fail categories and status rules there when you need them).`
+    );
+  }
   for (const w of r.written) {
     const c = w.counts;
-    out.push(`${r.dryRun ? 'Would record' : 'Recorded'} ${c.total} TCs in ${w.module} (${c.Pass} pass, ${c.Fail} fail, ${c.Flaky} flaky, ${c.Skipped} skipped)${w.rerunNo ? `, rerun ${w.rerunNo} of ${flags['rerun-of']}` : ''} → ${w.file}`);
+    out.push(
+      `${r.dryRun ? 'Would record' : 'Recorded'} ${c.total} TCs in ${w.module} (${c.Pass} pass, ${c.Fail} fail, ${c.Flaky} flaky, ${c.Skipped} skipped)${w.rerunNo ? `, rerun ${w.rerunNo} of ${flags['rerun-of']}` : ''} → ${w.file}`
+    );
   }
   const n = r.notRecorded;
-  if (n.noTcId) out.push(`${n.noTcId} test(s) without a TC ID at the start of the name were not recorded, e.g. ${n.noTcIdExamples.map((x) => `"${x}"`).join(', ')}.`);
-  if (n.noModule) out.push(`${n.noModule} test(s) had no module (--module-from ${flags['module-from']}) and were not recorded.`);
+  if (n.noTcId) {
+    out.push(
+      `${n.noTcId} test(s) without a TC ID at the start of the name were not recorded, e.g. ${n.noTcIdExamples.map((x) => `"${x}"`).join(', ')}.`
+    );
+  }
+  if (n.noModule) {
+    out.push(`${n.noModule} test(s) had no module (--module-from ${flags['module-from']}) and were not recorded.`);
+  }
   out.push(`Run ID: ${r.runId}. Open it in the dashboard: QA & testing → Run history.`);
   process.stdout.write(`${out.join('\n')}\n`);
   return 0;

@@ -78,7 +78,7 @@ class StopWatcher {
     say(
       this.waiting.size
         ? `stop asked: waiting for ${this.waiting.size} running TC(s) to finish (${[...this.running.values()].map((t) => t.split(' ')[0]).join(', ')}); a TC that starts meanwhile is interrupted`
-        : 'stop asked: no TC is running; stopping now',
+        : 'stop asked: no TC is running; stopping now'
     );
     this.finish();
   }
