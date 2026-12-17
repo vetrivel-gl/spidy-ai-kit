@@ -21,7 +21,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const CONFIG_FILE = path.join(os.homedir(), '.code-review-kit.json');
+export const CONFIG_FILE = path.join(process.env.AI_KIT_USER_HOME || os.homedir(), '.code-review-kit.json');
 
 let cached;
 /** @returns {string|null} absolute central reports folder, or null for the in-repo layout */

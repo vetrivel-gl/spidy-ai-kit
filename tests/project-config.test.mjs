@@ -9,8 +9,6 @@ import { ruleFilesFor } from '../scripts/lib/repo.mjs';
 
 // The review scan (code-review/scripts/code-review-scan.mjs) has no project support yet: it exports nothing and runs
 // a scan when imported, so it is not imported here. Its test below stays skipped until the code-review kit adds it.
-const REVIEW_SCAN_SKIP = 'code-review kit has no reviewProject export yet';
-
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aikit-project-'));
 const write = (name, data) => {
   const f = path.join(dir, name);
@@ -91,8 +89,4 @@ test('guardrails: no project file keeps the empty built-in host lists and the ge
   assert.deepEqual(cfg.productionHosts, []);
   assert.deepEqual(cfg.nonProductionHosts, []);
   assert.equal(stageHintFor(cfg), 'Use stage or another test environment.');
-});
-
-test('review scan: default overlay, project file can change or turn it off', { skip: REVIEW_SCAN_SKIP }, () => {
-  // Kept for when the code-review kit exports reviewProject and isProjectRepo from its scan.
 });

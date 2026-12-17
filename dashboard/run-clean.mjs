@@ -304,7 +304,9 @@ export const touched = (result, action) =>
  * The checked command of one clean-up: { cmd, args, shown, modules, dryRun, minAge, account } or { error }. `o`:
  * { modules: [ids], dryRun, minAge, account, skipPreview }. A removal needs a preview (dry run) of the same modules, age
  * and account that ended in the last PREVIEW_FOR_MIN minutes and found something to remove, unless skipPreview (the
- * page's Remove without preview, asked first): the sweepers' own rules (runtime tag, age limit) still apply.
+ * page's Remove without preview, asked first): the sweepers' own rules (runtime tag, age limit) still apply. After a
+ * preview, the removal gets the preview's host (env KCT_SWEEP_EXPECT_HOST): the sweep refuses when the base URL in
+ * .env now points at another host.
  */
 export function cleanPlan(repo, o = {}, env = process.env, nodePath = process.execPath) {
   const opts = cleanOptions(repo, env, { nodePath });
@@ -346,7 +348,9 @@ export function cleanPlan(repo, o = {}, env = process.env, nodePath = process.ex
       };
     }
     if (!touched(p, 'would')) return { error: 'the preview found nothing to remove' };
+    if (!p.host) return { error: 'the preview did not record its host: preview again' };
   }
+  const expectHost = !dryRun && !skipPreview ? opts.last.host : '';
   const base = nodeCommand(repo.path, cc.cmd, 'cleanCommand.cmd');
   const args = fill(base.words, { modules: want.join(',') });
   const add = (key, value) =>
@@ -362,7 +366,9 @@ export function cleanPlan(repo, o = {}, env = process.env, nodePath = process.ex
     dryRun,
     skipPreview,
     minAge,
-    account
+    account,
+    env: expectHost ? { KCT_SWEEP_EXPECT_HOST: expectHost } : {},
+    expectHost
   };
 }
 

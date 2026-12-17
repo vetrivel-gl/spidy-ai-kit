@@ -269,7 +269,13 @@ function parseArgs(argv) {
  * the global git ignore file so it never shows up in `git status`. Re-run after updating the kit.
  */
 function installGlobal() {
-  const home = os.homedir();
+  // The AI kit installer (and its tests) move the user folder with these; the real home is never touched then.
+  const movedHome = !!process.env.AI_KIT_USER_HOME;
+  const home = process.env.AI_KIT_USER_HOME || os.homedir();
+  const dotHome = {
+    '.claude': process.env.CLAUDE_HOME || path.join(home, '.claude'),
+    '.cursor': process.env.CURSOR_HOME || path.join(home, '.cursor')
+  };
   const fwd = (p) => p.replace(/\\/g, '/');
   const kit = fwd(KIT_ROOT);
   const quote = (p) => (/\s/.test(p) ? `"${p}"` : p);
@@ -281,8 +287,8 @@ function installGlobal() {
     'g'
   );
   const toGlobal = (dot) => {
-    const base = fwd(path.join(home, dot));
-    const claudeBase = fwd(path.join(home, '.claude'));
+    const base = fwd(dotHome[dot]);
+    const claudeBase = fwd(dotHome['.claude']);
     return (text) =>
       text
         .replace(SCRIPT_RE, (m, f) => quote(`${kit}/scripts/${f}`))
@@ -297,15 +303,15 @@ function installGlobal() {
   if (['claude', 'both', 'all'].includes(gTool)) {
     const t = toGlobal('.claude');
     jobs.push(
-      { from: path.join(KIT_ROOT, 'cursor', 'commands'), to: path.join(home, '.claude', 'commands'), transform: t },
+      { from: path.join(KIT_ROOT, 'cursor', 'commands'), to: path.join(dotHome['.claude'], 'commands'), transform: t },
       {
         from: path.join(KIT_ROOT, 'cursor', 'skills', 'code-review'),
-        to: path.join(home, '.claude', 'skills', 'code-review'),
+        to: path.join(dotHome['.claude'], 'skills', 'code-review'),
         transform: t
       },
       {
         from: path.join(KIT_ROOT, 'claude', 'agents', 'pr-reviewer.md'),
-        to: path.join(home, '.claude', 'agents', 'pr-reviewer.md'),
+        to: path.join(dotHome['.claude'], 'agents', 'pr-reviewer.md'),
         transform: t
       }
     );
@@ -313,10 +319,10 @@ function installGlobal() {
   if (['cursor', 'both', 'all'].includes(gTool)) {
     const t = toGlobal('.cursor');
     jobs.push(
-      { from: path.join(KIT_ROOT, 'cursor', 'commands'), to: path.join(home, '.cursor', 'commands'), transform: t },
+      { from: path.join(KIT_ROOT, 'cursor', 'commands'), to: path.join(dotHome['.cursor'], 'commands'), transform: t },
       {
         from: path.join(KIT_ROOT, 'cursor', 'skills', 'code-review'),
-        to: path.join(home, '.cursor', 'skills', 'code-review'),
+        to: path.join(dotHome['.cursor'], 'skills', 'code-review'),
         transform: t
       }
     );
@@ -334,9 +340,9 @@ function installGlobal() {
     console.log(`  ✓ ${to}`);
   }
   for (const dot of ['.claude', '.cursor']) {
-    if (fs.existsSync(path.join(home, dot, 'commands', 'code-review.md'))) {
+    if (fs.existsSync(path.join(dotHome[dot], 'commands', 'code-review.md'))) {
       console.log(
-        `  ! Old command ${path.join(home, dot, 'commands', 'code-review.md')} still exists — delete it (now /pr-code-review).`
+        `  ! Old command ${path.join(dotHome[dot], 'commands', 'code-review.md')} still exists — delete it (now /pr-code-review).`
       );
     }
   }
@@ -375,16 +381,22 @@ function installGlobal() {
   // Keep review output out of every repo's `git status` (in-repo layout, and older reports).
   if (!args['no-git-ignore']) {
     let ignoreFile = '';
-    try {
-      ignoreFile = execFileSync('git', ['config', '--global', '--get', 'core.excludesFile'], {
-        encoding: 'utf8'
-      }).trim();
-    } catch {
-      /* not set */
+    // A moved user folder never reads or changes the real git configuration.
+    if (!movedHome) {
+      try {
+        ignoreFile = execFileSync('git', ['config', '--global', '--get', 'core.excludesFile'], {
+          encoding: 'utf8'
+        }).trim();
+      } catch {
+        /* not set */
+      }
     }
     if (ignoreFile.startsWith('~')) ignoreFile = path.join(home, ignoreFile.slice(1));
     if (!ignoreFile) {
-      ignoreFile = path.join(process.env.XDG_CONFIG_HOME || path.join(home, '.config'), 'git', 'ignore');
+      const configHome = movedHome
+        ? path.join(home, '.config')
+        : process.env.XDG_CONFIG_HOME || path.join(home, '.config');
+      ignoreFile = path.join(configHome, 'git', 'ignore');
     }
     const entry = 'reports/review-reports/';
     let current = '';

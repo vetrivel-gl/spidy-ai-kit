@@ -27,3 +27,5 @@ reports/
 .cursor/token-usage/*.jsonl
 .cursor/token-usage/*.json
 .cursor/last-run/*.json
+# guardrails audit log (written to ~/.ai-kit; never commit a copy)
+guardrails-audit.jsonl

@@ -241,6 +241,12 @@ test('a clean-up plan: a dry run first; removing needs a recent preview of the s
     ['--modules', 'alpha', '--min-age', '8'],
     "the preview's age limit, said out loud"
   );
+  assert.deepEqual(
+    go.env,
+    { KCT_SWEEP_EXPECT_HOST: 'stage.example.com' },
+    "the removal must run on the preview's host"
+  );
+  assert.deepEqual(dry.env, {}, 'a preview runs on whatever host .env names');
   assert.match(
     cleanPlan(REPO, { modules: ['alpha'], dryRun: false, minAge: 6 }, ENV).error,
     /preview first/,
@@ -260,6 +266,7 @@ test('a clean-up plan: a dry run first; removing needs a recent preview of the s
   const direct = cleanPlan(REPO, { modules: ['alpha', 'slow'], dryRun: false, skipPreview: true, minAge: 12 }, ENV);
   assert.deepEqual(direct.args.slice(1), ['--modules', 'alpha,slow', '--min-age', '12']);
   assert.equal(direct.skipPreview, true);
+  assert.deepEqual(direct.env, {}, 'no preview, no host to hold it to');
   assert.deepEqual(
     cleanPlan(REPO, { modules: ['alpha'], dryRun: false, skipPreview: true }, ENV).args.slice(1),
     ['--modules', 'alpha'],
@@ -290,6 +297,8 @@ test('a clean-up plan: a dry run first; removing needs a recent preview of the s
     }
   });
   assert.equal(cleanPlan(REPO, { modules: ['alpha'], dryRun: false }, ENV).error, undefined, 'past the kept names');
+  preview({ host: '' });
+  assert.match(cleanPlan(REPO, { modules: ['alpha'], dryRun: false }, ENV).error, /did not record its host/);
   // Account 1 only when the repo lists it as complete; without an account option, only account 1.
   writeConfig({
     ...CONFIG,

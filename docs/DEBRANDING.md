@@ -10,7 +10,6 @@ The AI Kit has been updated to remove all organization-specific references (Proj
 
 **Package & Configuration**
 - `package.json`: Name changed from `generic-ai-kit` to `ai-kit`
-- `.env.example`: Org-agnostic OAuth configuration
 - `README.md`: Generic descriptions, removed Project branding
 
 **Documentation**
@@ -38,7 +37,6 @@ The AI Kit has been updated to remove all organization-specific references (Proj
 | UI Rules | generic.md | generic.md |
 | API Rules | generic.md | generic.md |
 | Repo Matching | Hardcoded (kc-, verify-pro-ivrflow) | Empty (user configures) |
-| OAuth App | Org-specific | Generic "AI Kit Dashboard" |
 | Future Orgs | Requires code change | Automatic support |
 
 ## What This Means
@@ -87,17 +85,6 @@ Then create your org-specific rules:
 - `~/.ai-kit/rules/my-org-core.md`
 - `~/.ai-kit/rules/my-org-ui.md`
 - `~/.ai-kit/rules/my-org-api.md`
-
-## OAuth for Your Organization
-
-The OAuth implementation is now fully organization-agnostic:
-
-1. Create a GitHub OAuth app (generic name: "AI Kit Dashboard")
-2. Set environment variables with your credentials
-3. Use across all organizations
-4. GitHub automatically enforces access control
-
-See [docs/OAUTH-MULTI-ORG.md](./OAUTH-MULTI-ORG.md) for details.
 
 ## Migration Guide
 
@@ -192,7 +179,6 @@ It will show:
 
 - See [README.md](../README.md) for general setup
 - See [rules/README.md](../rules/README.md) for rule configuration
-- See [docs/OAUTH-MULTI-ORG.md](./OAUTH-MULTI-ORG.md) for OAuth setup
 - See `templates/project.example.json` for configuration example
 
 ---

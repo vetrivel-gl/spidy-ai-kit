@@ -3,7 +3,7 @@
 | Role                    | Command                                                                           |
 | ----------------------- | --------------------------------------------------------------------------------- |
 | Author (before push)    | `/verify-code` — fix **Mandatory** issues locally                                 |
-| Reviewer (on PR)        | `/code-review <url>` — formal review + merge recommendation                       |
+| Reviewer (on PR)        | `/pr-code-review <url>` — formal review + merge recommendation                    |
 | Reviewer (after fixes)  | `/re-review <url>` — checklist PASS/FAIL/N/A + remaining C/H/M/L; attach HTML/PDF |
 | Reviewer (close-out)    | `/review-report <url>` — **final** attachable PDF (checklist + remaining C/H/M/L) |
 | Author (after comments) | `/address-review <url>` — VALID vs NOT VALID; fix only after **yes**              |

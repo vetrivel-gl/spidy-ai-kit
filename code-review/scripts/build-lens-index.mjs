@@ -89,7 +89,7 @@ for (const [file, title] of LENSES) {
   if (rows.length > 40) parts.push(`- _…${rows.length - 40} more in the lens._`);
   parts.push('');
 }
-const md = parts.join('\r\n');
+const md = parts.join('\n');
 
 if (process.argv.includes('--check')) {
   const cur = fs.existsSync(outFile) ? fs.readFileSync(outFile, 'utf8') : '';

@@ -855,3 +855,38 @@ test('a new tests/<folder> with TCs is a module without any setting; helpers and
     for (const d of made) fs.rmSync(d, { recursive: true, force: true });
   }
 });
+
+test('server: a repo from a loaded folder (Load folder) works in Run history, Run module and Clean up', async () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'aikit-rm-folders-'));
+  const emptyRoot = path.join(home, 'main-repos');
+  fs.mkdirSync(emptyRoot);
+  // The main repos folder has no repos; demo-repo is only in a loaded folder.
+  fs.writeFileSync(path.join(home, 'dashboard.json'), JSON.stringify({ root: emptyRoot, folders: [ROOT] }));
+  const server = createServer({
+    flags: { root: emptyRoot, reports: path.join(home, 'review-reports') },
+    env: { ...ENV, AI_KIT_HOME: home },
+    key: 'folder-key'
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const { port } = server.address();
+  try {
+    const login = await new Promise((resolve) =>
+      http.get({ host: '127.0.0.1', port, path: '/?k=folder-key', headers: { Host: `127.0.0.1:${port}` } }, resolve)
+    );
+    const Cookie = String(login.headers['set-cookie']).split(';')[0];
+    const get = (p) => request(port, { path: `/api/${p}`, headers: { Cookie } });
+    const opts = await get(`run-history/run-options?repo=${REPO.name}`);
+    assert.equal(opts.status, 200, JSON.stringify(opts.body));
+    assert.equal(opts.body.modules[0].id, 'alpha');
+    const reports = await get(`run-history/reports?repo=${REPO.name}`);
+    assert.notEqual(reports.status, 400, JSON.stringify(reports.body));
+    assert.equal(
+      (await get('run-history/run-options?repo=no-such-repo')).status,
+      400,
+      'an unknown repo is still refused'
+    );
+  } finally {
+    server.close();
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});

@@ -1,7 +1,8 @@
 name: kit-check
 
-# Advisory only: runs the kit's tests, pack validation, lint and format check on every PR and push,
-# reports the result, and never fails or blocks a merge.
+# Runs the kit's tests, pack validation, lint and format check on every PR and push. Every check runs even when
+# an earlier one fails; the job summary lists each result and the job fails when any of them failed. It blocks a
+# merge only if the branch rules make kit-check a required check.
 on:
   pull_request:
   push:
@@ -10,7 +11,6 @@ on:
 jobs:
   check:
     runs-on: ubuntu-latest
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -22,15 +22,15 @@ jobs:
         run: |
           git config --global user.email "kit-check@example.com"
           git config --global user.name "kit-check"
-      - name: Tests (advisory)
+      - name: Tests
         id: tests
         continue-on-error: true
-        run: npm test > tests.log 2>&1
-      - name: Validate packs (advisory)
+        run: node --test --test-concurrency=1 tests/*.test.mjs code-review/tests/*.test.mjs > tests.log 2>&1
+      - name: Validate packs
         id: validate
         continue-on-error: true
         run: npm run validate > validate.log 2>&1
-      - name: Lint and format (advisory)
+      - name: Lint and format
         id: style
         continue-on-error: true
         run: (npm run lint && npm run format:check) > style.log 2>&1
@@ -39,11 +39,11 @@ jobs:
         run: |
           t="${{ steps.tests.outcome }}"; v="${{ steps.validate.outcome }}"; m="${{ steps.style.outcome }}"
           {
-            echo "## kit-check (advisory — never blocks)"
+            echo "## kit-check"
             echo ""
             echo "| Check | Result |"
             echo "|---|---|"
-            echo "| npm test | $t |"
+            echo "| tests (tests/ and code-review/tests/) | $t |"
             echo "| npm run validate | $v |"
             echo "| npm run lint + format:check | $m |"
             echo ""
@@ -51,7 +51,7 @@ jobs:
             echo "<details><summary>Validate</summary>"; echo ""; echo '```'; tail -40 validate.log || true; echo '```'; echo "</details>"
             echo "<details><summary>Lint and format</summary>"; echo ""; echo '```'; tail -40 style.log || true; echo '```'; echo "</details>"
           } >> "$GITHUB_STEP_SUMMARY"
-          [ "$t" = "success" ] || echo "::warning::npm test reported failures — see the job summary."
-          [ "$v" = "success" ] || echo "::warning::npm run validate reported problems — see the job summary."
-          [ "$m" = "success" ] || echo "::warning::lint or format check reported problems — run npm run lint:fix and npm run format."
-          exit 0
+          [ "$t" = "success" ] || echo "::error::tests failed — see the job summary."
+          [ "$v" = "success" ] || echo "::error::npm run validate reported problems — see the job summary."
+          [ "$m" = "success" ] || echo "::error::lint or format check reported problems — run npm run lint:fix and npm run format."
+          [ "$t" = "success" ] && [ "$v" = "success" ] && [ "$m" = "success" ]

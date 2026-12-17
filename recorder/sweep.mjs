@@ -282,6 +282,14 @@ async function main() {
     );
     return 1;
   }
+  // A removal after a dashboard preview: the base URL must still point at the host the preview listed.
+  const expectHost = String(process.env.KCT_SWEEP_EXPECT_HOST || '').trim();
+  if (!o.dryRun && expectHost && host !== expectHost) {
+    say(
+      `not removing: the preview ran on ${expectHost}, but the base URL host is now ${host || 'unknown'}. Preview again on this host first`
+    );
+    return 1;
+  }
   const release = takeLock({ args: `sweep ${process.argv.slice(2).join(' ')}`.slice(0, 300) }, LOCK);
   if (typeof release !== 'function') {
     say(

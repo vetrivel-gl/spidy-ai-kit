@@ -1,6 +1,6 @@
 {
   "name": "ai-kit",
-  "version": "3.2.0",
+  "version": "3.2.1",
   "private": true,
   "description": "AI kit: global slash commands, agents, rules and the code-review kit for test automation with Claude Code and Cursor",
   "type": "module",
@@ -10,7 +10,7 @@
   "scripts": {
     "install-kit": "node install.mjs",
     "validate": "node scripts/validate-kit.mjs",
-    "test": "node scripts/validate-kit.mjs && node --test --test-concurrency=1 tests/*.test.mjs && node --test --test-concurrency=1 code-review/tests/*.test.mjs",
+    "test": "node scripts/validate-kit.mjs && node --test --test-concurrency=1 tests/*.test.mjs code-review/tests/*.test.mjs",
     "doctor": "node scripts/run-doctor.mjs",
     "evals": "node scripts/run-evals.mjs",
     "dashboard": "node dashboard/server.mjs --open",

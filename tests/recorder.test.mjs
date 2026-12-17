@@ -968,12 +968,13 @@ test(
   { skip: NO_PW },
   () => {
     const out = tmp();
-    const run = (args) =>
+    const run = (args, extra = {}) =>
       spawnSync(process.execPath, [path.join(HERE, 'sweep.mjs'), ...args], {
         cwd: ROOT,
         encoding: 'utf8',
         env: {
           ...process.env,
+          ...extra,
           KCT_SWEEP_OUT: out,
           KCT_SWEEP_SPEC_DIR: path.join(SELF, 'sweep-tests'),
           KCT_SWEEP_CONFIG: path.join(SELF, 'playwright.selftest-sweep.config.mjs'),
@@ -1008,6 +1009,13 @@ test(
     assert.equal(fs.existsSync(path.join(out, 'history.json')), false, 'a dry run is not a clean-up');
     assert.match(dry.stdout, /account email slot 1 now: slot 1/);
     assert.match(dry.stdout, /Clean up: 2 record\(s\) would be removed/);
+    // A removal after a dashboard preview: refused when the base URL host is no longer the preview's.
+    const moved = run(['--modules', 'selftest-module', '--min-age', '8'], {
+      KCT_SWEEP_EXPECT_HOST: 'other-host.example'
+    });
+    assert.equal(moved.status, 1, moved.stdout + moved.stderr);
+    assert.match(moved.stdout + moved.stderr, /preview ran on other-host\.example/);
+    assert.equal(fs.existsSync(path.join(out, 'history.json')), false, 'nothing was removed');
 
     const real = run(['--modules', 'selftest-module', '--account', '2']);
     assert.equal(real.status, 1, 'a failed row fails the clean-up');

@@ -136,7 +136,27 @@ test('without a project file the scan is generic: no project overlay or project 
       .dir
   );
   assert.equal(j.meta.projectOverlay ?? null, null);
-  assert.deepEqual(j.meta.overlays, [], 'the kit itself ships no project overlay');
+  assert.deepEqual(
+    j.meta.overlays.map((o) => o.name).filter((n) => n !== 'default'),
+    [],
+    'only the kit default overlay, no project overlay'
+  );
+});
+
+test('the default overlay (AI kit rule ids) applies to test-automation repos only', () => {
+  const ui = scan(
+    makeRepo(
+      'web-e2e',
+      { 'package.json': '{"name":"web-e2e","devDependencies":{"@playwright/test":"1"}}', 'tests/a.spec.ts': 'x\n' },
+      { 'tests/a.spec.ts': "import { test } from '@playwright/test';\ntest('a', async () => {});\n" }
+    ).dir
+  );
+  assert.ok(
+    ui.meta.overlays.some((o) => o.name === 'default'),
+    `default overlay for a Playwright repo (${ui.meta.primaryKind})`
+  );
+  const lib = scan(makeRepo('lib', { 'package.json': '{"name":"lib"}', 'src/a.js': 'x\n' }, { 'src/a.js': 'y\n' }).dir);
+  assert.ok(!lib.meta.overlays.some((o) => o.name === 'default'), 'no default overlay outside test automation');
 });
 
 test('repeated hits are grouped per file and suppressions apply', () => {

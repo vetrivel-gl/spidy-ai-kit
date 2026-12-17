@@ -1,2 +1,0 @@
-{"time":"2026-12-09T15:40:30.134Z","host":"claude","decision":"deny","rules":["M8"],"tool":"Edit","agent":null,"cwd":".","target":"src/a.ts","reason":"This read-only dashboard run tried to edit src/a.ts."}
-{"time":"2026-12-10T06:21:17.094Z","host":"claude","decision":"ask","rules":["U2"],"tool":"Write","agent":null,"cwd":".","target":"src/fixtures/prod/a.json","reason":"production fixtures"}

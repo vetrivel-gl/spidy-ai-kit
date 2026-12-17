@@ -482,6 +482,10 @@ export function allRepos(settings) {
   return out.sort((a, b) => a.name.localeCompare(b.name));
 }
 
+/** A repo by name in any loaded folder (the folder picked in the header narrows lists, not lookups). */
+export const findRepo = (settings, name) =>
+  allRepos({ ...settings, activeFolder: '' }).find((r) => r.name === String(name ?? ''));
+
 /**
  * The repos the PR lists and Home use by default: the ones chosen for the Pull requests screen, else the active
  * project's. With one folder picked, or when no repo matches the project, every repo in view.
@@ -1732,6 +1736,9 @@ export function replyOptions(text) {
   return found.slice(0, 6);
 }
 
+// The environment of the server that started the jobs: usage rows go to its kit home (a test's temp home, not ~/.ai-kit).
+let serverEnv = process.env;
+
 function newJob(action, label, params, extra = {}) {
   const id = `j${++jobSeq}-${crypto.randomBytes(3).toString('hex')}`;
   const job = {
@@ -1756,6 +1763,7 @@ function newJob(action, label, params, extra = {}) {
     lastResult: '',
     allowEdits: false,
     redact: makeRedactor(secretValues(integrationPaths().envFile)),
+    usageEnv: serverEnv,
     ...extra
   };
   jobs.set(id, job);
@@ -1813,7 +1821,7 @@ function runTurn(job, c, cwd, reportsDir) {
         job.sessionId = ev.session_id;
       }
       if (ev.type === 'result' && typeof ev.result === 'string') job.lastResult = job.redact(ev.result);
-      if (ev.type === 'result') recordUsage(job, ev);
+      if (ev.type === 'result') recordUsage(job, ev, job.usageEnv);
       trackSteps(job, ev);
       for (const e of describeClaudeEvent(ev)) pushLog(job, e.kind, e.text);
     }
@@ -2236,9 +2244,9 @@ function finish(job, code, reportsDir, turnStart) {
   }
   if (!job.ai) {
     try {
-      fs.mkdirSync(path.dirname(usageFile()), { recursive: true });
+      fs.mkdirSync(path.dirname(usageFile(job.usageEnv)), { recursive: true });
       fs.appendFileSync(
-        usageFile(),
+        usageFile(job.usageEnv),
         `${JSON.stringify({ at: job.endedAt, label: job.label, action: job.action, kind: 'script', repo: job.repo, ai: false, ms: Date.parse(job.endedAt) - Date.parse(job.startedAt), ok: job.status === 'done' || job.status === 'issues', status: job.status })}\n`
       );
     } catch {
@@ -2482,6 +2490,7 @@ export function createServer({
   env = process.env,
   key = crypto.randomBytes(18).toString('base64url')
 } = {}) {
+  serverEnv = env;
   // The start flags; saving Settings drops --root / --reports from them (see below).
   let flags = startFlags;
   let settings = resolveSettings(flags, env);
@@ -2764,7 +2773,7 @@ export function createServer({
       .replace(/^\/rh-report\//, '')
       .split('/')
       .map(decodeURIComponent);
-    if (!listRepos(settings.root).some((r) => r.name === repoName)) return send(res, 404, { error: 'not found' });
+    if (!findRepo(settings, repoName)) return send(res, 404, { error: 'not found' });
     // Without the trailing slash the page's relative links would point one folder up.
     if (!rest.length) {
       return send(res, 302, '', 'text/plain', {
@@ -2908,13 +2917,13 @@ export function createServer({
         return send(res, 200, { file: src.file, text: fs.readFileSync(src.file, 'utf8').slice(0, 400_000) });
       }
       if (p === 'run-history/run-options') {
-        const repo = listRepos(settings.root).find((r) => r.name === q('repo'));
+        const repo = findRepo(settings, q('repo'));
         if (!repo) return send(res, 400, { error: 'pick one of the listed repos' });
         return send(res, 200, runOptions(repo, env, { counts: true }));
       }
       if (p === 'run-history/clean') {
         // The Clean up tab: modules with a sweeper, accounts, the last clean-up and the removals, the clean-up running.
-        const repo = listRepos(settings.root).find((r) => r.name === q('repo'));
+        const repo = findRepo(settings, q('repo'));
         if (!repo) return send(res, 400, { error: 'pick one of the listed repos' });
         const busy = testRunBusy();
         const held = runLock(repo, env);
@@ -2933,13 +2942,13 @@ export function createServer({
       }
       if (p === 'run-history/run/progress') {
         // Polled while a module run goes on: the job and its live counts, without reading the run history again.
-        const repo = listRepos(settings.root).find((r) => r.name === q('repo'));
+        const repo = findRepo(settings, q('repo'));
         if (!repo) return send(res, 400, { error: 'pick one of the listed repos' });
         const mj = [...jobs.values()].filter((j) => j.action === 'run-history-run' && j.repo === repo.name).pop();
         return send(res, 200, { runJob: mj ? runJobView(mj) : null });
       }
       if (p === 'run-history/reports/allure') {
-        const repo = listRepos(settings.root).find((r) => r.name === q('repo'));
+        const repo = findRepo(settings, q('repo'));
         if (!repo) return send(res, 400, { error: 'pick one of the listed repos' });
         const z = allureZip(repo, String(q('id') || ''), env);
         if (z.error) return send(res, 404, z);
@@ -2948,7 +2957,7 @@ export function createServer({
         });
       }
       if (p === 'run-history/reports' || p === 'run-history/reports/zip') {
-        const repo = listRepos(settings.root).find((r) => r.name === q('repo'));
+        const repo = findRepo(settings, q('repo'));
         if (!repo) return send(res, 400, { error: 'pick one of the listed repos' });
         if (p === 'run-history/reports') return send(res, 200, listReports(repo, env));
         const z = reportZip(repo, String(q('id') || ''), env);
@@ -2964,7 +2973,7 @@ export function createServer({
         p === 'run-history/compare' ||
         p === 'run-history/rca'
       ) {
-        const repo = listRepos(settings.root).find((r) => r.name === q('repo'));
+        const repo = findRepo(settings, q('repo'));
         if (!repo) return send(res, 400, { error: 'pick one of the listed repos' });
         if (p === 'run-history/run') {
           const d = runDetail(repo, String(q('module') || ''), String(q('run') || ''), env);
@@ -2995,7 +3004,7 @@ export function createServer({
             runJob: mj ? runJobView(mj) : null,
             rerunJob: rj ? { ...publicJob(rj), module: rj.rh.module, runId: rj.rh.runId, count: rj.rh.count } : null,
             aiJob: aj ? publicJob(aj) : null,
-            withHistory: listRepos(settings.root)
+            withHistory: allRepos(settings)
               .filter((r) => hasRunHistory(r, env))
               .map((r) => r.name),
             reportIds: v.configFound ? reportIds(repo, env) : []
@@ -3635,7 +3644,7 @@ export function createServer({
         return r.error ? send(res, 400, r) : send(res, 200, r);
       }
       if (p.startsWith('run-history/')) {
-        const repo = listRepos(settings.root).find((r) => r.name === body.repo);
+        const repo = findRepo(settings, body.repo);
         if (!repo) return send(res, 400, { error: 'pick one of the listed repos' });
         if (p === 'run-history/rerun') {
           // Runs the tests again: asked first on the page, one at a time (a new login ends the other run's sessions).
@@ -3804,6 +3813,7 @@ export function createServer({
             {
               target: `clean-up · ${plan.modules.join(', ')}`,
               plainEnv: true,
+              envOverride: plan.env,
               rh: {
                 clean: true,
                 dryRun: plan.dryRun,
@@ -3817,7 +3827,7 @@ export function createServer({
           pushLog(
             job,
             'info',
-            `Running in ${repo.name}: ${plan.shown}\n${plan.dryRun ? 'Dry run: lists what would be removed, touches nothing.' : plan.skipPreview ? 'Removes without a preview: every record of these modules with the runtime tag and older than the age limit.' : 'Runs the sweepers again with the same rules (runtime tag, older than the age limit): they remove what matches now, which can be more than the preview listed (records that crossed the age limit since).'} It signs in with account ${plan.account}, which ends that account's other sessions. The repo's script checks the base URL host first. No AI, no tokens.`
+            `Running in ${repo.name}: ${plan.shown}\n${plan.dryRun ? 'Dry run: lists what would be removed, touches nothing.' : plan.skipPreview ? 'Removes without a preview: every record of these modules with the runtime tag and older than the age limit.' : 'Runs the sweepers again with the same rules (runtime tag, older than the age limit): they remove what matches now, which can be more than the preview listed (records that crossed the age limit since).'} It signs in with account ${plan.account}, which ends that account's other sessions. The repo's script checks the base URL host first${plan.expectHost ? ` (it must still be ${plan.expectHost}, the preview's host)` : ''}. No AI, no tokens.`
           );
           job.onDone = () => forgetList(repo);
           runTurn(job, { cmd: plan.cmd, args: plan.args }, repo.path, settings.reportsDir);
@@ -3932,7 +3942,7 @@ export function createServer({
           r = body.confirmed === true ? resetProgress(project, env) : { error: 'please confirm first' };
         } else if (p === 'progress/sheet') r = sheetForImport(project, String(body.id || ''), env);
         else if (p === 'progress/sync-tests') {
-          const repo = listRepos(settings.root).find((x) => x.name === body.repo);
+          const repo = findRepo(settings, body.repo);
           let recorded = null;
           try {
             recorded = repo ? moduleResults(repo, env) : null;
@@ -3942,7 +3952,9 @@ export function createServer({
           r = repo ? syncFromTests(project, repo, env, recorded) : { error: 'pick one of the listed repos' };
         } else if (p === 'progress/refresh') {
           // Module progress opened: refresh the results of modules already read from test folders (no new modules).
-          r = refreshFromTests(project, listRepos(settings.root), env, (repo) => moduleResults(repo, env));
+          r = refreshFromTests(project, allRepos({ ...settings, activeFolder: '' }), env, (repo) =>
+            moduleResults(repo, env)
+          );
         } else if (p === 'progress/pdf') {
           const d = loadProgress(project, env);
           if (!d.modules.length) return send(res, 400, { error: 'add or import modules first' });

@@ -162,5 +162,4 @@ Features:
 ## Related Documentation
 
 - [GitHub Integration](./github-setup.md)
-- [OAuth Setup](./OAUTH-QUICKSTART.md)
 - [Connections/Integrations](./integrations.md)

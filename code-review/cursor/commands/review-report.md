@@ -2,7 +2,7 @@
 description: Final attachable review report — checklist verified (mandatory + optional), remaining Critical/High/Medium/Low, merge verdict, HTML/PDF
 ---
 
-**Final report only.** Do not edit product code. Do not change the `/code-review` first-pass PDF.
+**Final report only.** Do not edit product code. Do not change the `/pr-code-review` first-pass PDF.
 
 This is the **close-out** document to download and attach. It is not a second rulebook.
 
@@ -12,7 +12,7 @@ Use when you need the file to send: what we verified, whether C/H/M/L remain, me
 
 | Command              | Purpose                                                                     | Attach?                                     |
 | -------------------- | --------------------------------------------------------------------------- | ------------------------------------------- |
-| `/code-review`       | First-pass findings                                                         | Optional (`yes pdf`) — leave that PDF as-is |
+| `/pr-code-review`    | First-pass findings                                                         | Optional (`yes pdf`) — leave that PDF as-is |
 | `/re-review`         | After fixes: verify blockers + fill checklist                               | Yes (working re-review PDF)                 |
 | **`/review-report`** | **Final** HTML/PDF from the latest re-review (or a fresh close-out if none) | **Always** — this is the attach file        |
 
@@ -63,6 +63,6 @@ The final PDF must include:
 - Remaining issue tables + merge recommendation + action hint / waivers
 - Bottom **Issue and suggested fix** (current code + suggested change) for remaining findings
 
-Leave `reports/pr-<n>-review.pdf` (first-pass `/code-review`) untouched.
+Leave `reports/pr-<n>-review.pdf` (first-pass `/pr-code-review`) untouched.
 
 $ARGUMENTS
