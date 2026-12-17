@@ -1858,6 +1858,8 @@ export function createServer({ flags = {}, env = process.env, key = crypto.rando
       stopAsked: !!rh.cancel && !rh.stopNow,
       stopNow: !!rh.stopNow,
       lastFull: rh.lastFull || null,
+      // A parallel run whose runner has no hooks: no live counts, and Stop after current tests cannot end it early.
+      hooks: rh.hooks || null,
       allure: rh.allureKept || null,
       // Live TC counts of the recorded run (not of a step before it), from the files the recorder writes.
       progress: rh.progressDir && rh.current && rh.current.kind !== 'before' ? readProgress(rh.progressDir, rh.stepStartedMs || 0, rh.progressBefore || null) : null,
@@ -1875,7 +1877,7 @@ export function createServer({ flags = {}, env = process.env, key = crypto.rando
       target: `${plan.module} · ${plan.mode}`,
       plainEnv: true,
       envOverride: plan.env,
-      rh: { module: plan.module, mode: plan.mode, label: plan.label, lockFile: runLockFile(repo, env), steps: plan.steps, reruns: plan.reruns, rerunsLeft: plan.reruns, rerunNo: 0, allure: plan.allure, allureDir: plan.allureDir, startedMs: Date.now(), lastFull: plan.lastFull, progressDir: plan.progressDir || '', stepStartedMs: 0, runId: '', current: null, next: false, cancel: false },
+      rh: { module: plan.module, mode: plan.mode, label: plan.label, lockFile: runLockFile(repo, env), steps: plan.steps, reruns: plan.reruns, rerunsLeft: plan.reruns, rerunNo: 0, allure: plan.allure, allureDir: plan.allureDir, startedMs: Date.now(), lastFull: plan.lastFull, hooks: plan.hooks || null, progressDir: plan.progressDir || '', stepStartedMs: 0, runId: '', current: null, next: false, cancel: false },
     });
     pushLog(job, 'info', `Running in ${repo.name}: ${plan.steps.map((x) => x.label).join(', then ')}${plan.reruns ? `, then up to ${plan.reruns} automatic rerun(s) of what still fails` : ''}.${plan.shownEnv ? `\nFor this run only (.env is not changed): ${plan.shownEnv}` : ''}\nThe recorder checks the base URL host first and refuses one that does not look like a test environment. No AI, no tokens.`);
     const go = (step) => {
@@ -2050,7 +2052,7 @@ export function createServer({ flags = {}, env = process.env, key = crypto.rando
       if (p === 'run-history/run-options') {
         const repo = listRepos(settings.root).find((r) => r.name === q('repo'));
         if (!repo) return send(res, 400, { error: 'pick one of the listed repos' });
-        return send(res, 200, runOptions(repo, env));
+        return send(res, 200, runOptions(repo, env, { counts: true }));
       }
       if (p === 'run-history/clean') {
         // The Clean up tab: modules with a sweeper, accounts, the last clean-up and the removals, the clean-up running.

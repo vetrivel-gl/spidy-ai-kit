@@ -3505,8 +3505,10 @@ function openDrawer(id, host = null) {
     $('#dr-target', el).title = j.target || '';
     $('#dr-stop', el).hidden = j.status !== 'running';
     // An AI run keeps its Claude session: Pause stops it now and Resume carries on from there. A script can only stop.
-    $('#dr-stop', el).innerHTML = j.ai ? `${icon('pause')} Pause` : `${icon('stop')} Stop`;
-    $('#dr-stop', el).title = j.ai ? 'Pause now: Resume continues where it stopped (same Claude session)' : 'Stop the script';
+    // A recorded test run (Run history): this Stop ends it at once and records nothing; the card there can also stop it gently.
+    const recRun = j.action === 'run-history-run' || j.action === 'run-history-rerun';
+    $('#dr-stop', el).innerHTML = j.ai ? `${icon('pause')} Pause` : `${icon('stop')} ${recRun ? 'Stop now' : 'Stop'}`;
+    $('#dr-stop', el).title = j.ai ? 'Pause now: Resume continues where it stopped (same Claude session)' : recRun ? 'Ends the run at once: nothing is recorded. To keep the finished TCs as a partial run, use “Stop after current tests” on the Run history card, when the run offers it.' : 'Stop the script';
     $('#dr-stop', el).className = j.ai ? 'btn sm warn-btn' : 'btn sm danger';
     $('#dr-retry', el).hidden = j.status === 'running' && j.turns <= 0;
     $('#dr-resume', el).hidden = !(j.ai && j.status === 'stopped' && j.canReply);
@@ -3654,7 +3656,11 @@ function openDrawer(id, host = null) {
       }),
   );
   $('#dr-steps', el).onchange = drawLog;
-  $('#dr-stop', el).onclick = () => api(`jobs/${encodeURIComponent(id)}/stop`, { body: {} }).catch((e) => toast(e.message));
+  $('#dr-stop', el).onclick = () => {
+    const a = state.job?.action;
+    if ((a === 'run-history-run' || a === 'run-history-rerun') && !confirm('Stop the run now? It ends at once: nothing is recorded, and the tests’ own clean-up does not run. To keep the TCs that finished as a partial run, close this and use “Stop after current tests” on the Run history card, when the run offers it.')) return;
+    api(`jobs/${encodeURIComponent(id)}/stop`, { body: {} }).catch((e) => toast(e.message));
+  };
   $('#dr-resume', el).onclick = () => send('Continue from where you stopped. Do not repeat the steps you already finished.');
   $('#dr-save', el).onclick = async (e) => {
     const b = e.currentTarget;

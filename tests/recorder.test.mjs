@@ -14,6 +14,7 @@ import { test } from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
   TEMP_CONFIG_TEXT,
+  authFilesToClear,
   configTemplates,
   templateNote,
   excludeTempConfig,
@@ -251,6 +252,42 @@ test('record.mjs arguments: own flags out, Playwright and run-parallel flags thr
     [d.failed, d.parallel, d.module, d.rest],
     [true, true, 'location-localisation', ['--accounts', '2']],
   );
+});
+
+test('--clear-auth: own flag; the saved logins are the git-ignored files of the patterns, never a tracked one', () => {
+  assert.equal(parseArgs(['--clear-auth']).clearAuth, true);
+  assert.deepEqual(parseArgs(['--clear-auth']).rest, []);
+  const root = tmp();
+  fs.mkdirSync(path.join(root, 'auth'), { recursive: true });
+  fs.mkdirSync(path.join(root, 'node_modules', 'x'), { recursive: true });
+  for (const f of ['auth/website.json', 'auth/admin_shard2.json', 'auth/readme.md', 'auth/kept.json', 'node_modules/x/a.json', 'package.json'])
+    fs.writeFileSync(path.join(root, f), '{}');
+  fs.mkdirSync(path.join(root, 'auth', 'sub.json'));
+  // Stand-in for git: kept.json is tracked (never ignored).
+  const ignoredSeen = [];
+  const ignored = (r, files) => (ignoredSeen.push(...files), files.filter((f) => f !== 'auth/kept.json'));
+  const r = authFilesToClear(root, ['auth/*.json', '*.json', '../auth/*.json', 'node_modules/x/*.json', 'auth/../package.json', '/abs/*.json', 'auth\\*.json'], ignored);
+  assert.deepEqual(r.files, ['auth/admin_shard2.json', 'auth/website.json'], 'files only, matching, ignored by git');
+  assert.deepEqual(r.skipped, ['*.json', '../auth/*.json', 'node_modules/x/*.json', 'auth/../package.json', '/abs/*.json', 'auth\\*.json']);
+  assert.ok(!ignoredSeen.includes('package.json'));
+  assert.deepEqual(authFilesToClear(root, undefined, ignored), { files: [], skipped: [] });
+  assert.deepEqual(authFilesToClear(path.join(root, 'none'), ['auth/*.json'], ignored).files, [], 'no folder: nothing');
+
+  // With real git: a tracked file that matches .gitignore is still never listed.
+  const git = (...a) => spawnSync('git', a, { cwd: root, encoding: 'utf8' });
+  if (git('init', '-q').status !== 0) return;
+  fs.writeFileSync(path.join(root, '.gitignore'), 'auth/*.json\n');
+  git('add', '-f', 'auth/kept.json');
+  assert.deepEqual(authFilesToClear(root, ['auth/*.json']).files, ['auth/admin_shard2.json', 'auth/website.json']);
+});
+
+test('the kc-app-testing template removes the saved logins only when asked, before the env check', () => {
+  const rc = JSON.parse(fs.readFileSync(TEMPLATE, 'utf8')).runCommand;
+  assert.deepEqual(rc.authFiles, ['auth/*.json']);
+  const fresh = rc.before.find((b) => b.id === 'fresh-login');
+  assert.equal(fresh.cmd, 'node {recorder}/record.mjs --clear-auth');
+  assert.equal(fresh.on, false);
+  assert.ok(rc.before.indexOf(fresh) < rc.before.findIndex((b) => b.id === 'env-check'));
 });
 
 test('rerun arguments: one process on the module folder, or run-parallel on the module with the same filter', () => {

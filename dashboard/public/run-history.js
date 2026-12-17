@@ -273,13 +273,17 @@ tr.click:hover .rh-sticky{background:var(--panel-2)}
 .rh-dl dt{color:var(--muted);font-weight:600}
 .rh-dl dd{margin:0;white-space:pre-wrap}
 .rh-rm{display:flex;flex-direction:column;gap:14px}
-.rh-rm-top{display:flex;justify-content:space-between;align-items:center;gap:12px 18px;flex-wrap:wrap;padding:12px 16px;border-radius:14px;border:1px solid color-mix(in srgb,var(--brand) 24%,var(--line));background:linear-gradient(120deg,color-mix(in srgb,var(--brand) 12%,var(--panel)),color-mix(in srgb,var(--brand) 2%,var(--panel)) 70%)}
-.rh-rm-lead{display:flex;gap:11px;align-items:flex-start;margin:0;font-size:12.5px;color:var(--muted);max-width:600px;line-height:1.45}
+.rh-rm-top{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px 18px;padding:12px 16px;border-radius:14px;border:1px solid color-mix(in srgb,var(--brand) 24%,var(--line));background:linear-gradient(120deg,color-mix(in srgb,var(--brand) 12%,var(--panel)),color-mix(in srgb,var(--brand) 2%,var(--panel)) 70%)}
+.rh-rm-lead{display:flex;gap:11px;align-items:flex-start;margin:0;font-size:12.5px;color:var(--muted);line-height:1.45;min-width:0}
 .rh-rm-lead .ic{flex:none;width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:var(--brand);color:#fff;box-shadow:0 4px 12px color-mix(in srgb,var(--brand) 35%,transparent)}
 .rh-rm-lead .ic svg{width:15px;height:15px}
 .rh-rm-lead b{display:block;color:var(--text);font-size:13.5px;margin-bottom:1px}
-.rh-rm-presets{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);padding:4px 4px 4px 10px;border-radius:10px;background:var(--panel);border:1px solid var(--line)}
-.rh-rm-presets select{width:auto;padding:4px 8px}
+.rh-rm-presets{display:flex;flex-direction:column;gap:4px;width:230px;padding:7px 8px 8px 10px;border-radius:11px;background:var(--panel);border:1px solid var(--line);box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.rh-rm-presets .lb{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--faint)}
+.rh-rm-presets .row{display:flex;align-items:center;gap:4px}
+.rh-rm-presets select{flex:1;min-width:0;width:auto;padding:4px 8px;font-size:12.5px}
+.rh-rm-presets .icon-btn{flex:none;width:28px;height:28px}
+.rh-rm-presets .icon-btn svg{width:14px;height:14px}
 .rh-rm-sec{border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:12px;background:var(--panel);min-width:0}
 .rh-rm-h{display:flex;align-items:center;gap:10px;min-width:0}
 .rh-rm-h .n{flex:none;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:var(--brand-soft);color:var(--brand)}
@@ -298,14 +302,25 @@ tr.click:hover .rh-sticky{background:var(--panel-2)}
 .rh-rm-mod .c{display:flex;gap:5px;flex-wrap:wrap}
 .rh-rm-mod .c span{font-size:11px;padding:1px 7px;border-radius:999px;background:var(--panel-2);color:var(--muted)}
 .rh-rm-mod.on .c span{background:var(--brand-soft);color:var(--brand)}
-.rh-rm-run{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:12px 16px;align-items:start}
-.rh-rm-modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px}
-.rh-rm-mode{all:unset;box-sizing:border-box;cursor:pointer;display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:10px 12px;transition:border-color .15s,background .15s}
+.rh-rm-run{display:flex;flex-direction:column;gap:12px}
+.rh-rm-modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px}
+.rh-rm-mode{all:unset;box-sizing:border-box;cursor:pointer;display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 12px;transition:border-color .15s,background .15s;min-width:0}
+.rh-rm-mode .tx{flex:1;min-width:0}
+.rh-rm-mode .rd{flex:none;width:16px;height:16px;border-radius:50%;border:2px solid color-mix(in srgb,var(--faint) 60%,var(--line));box-sizing:border-box;transition:border-color .15s,box-shadow .15s}
+.rh-rm-mode.on .rd{border-color:var(--brand);box-shadow:inset 0 0 0 3px var(--panel),inset 0 0 0 8px var(--brand)}
+.rh-rm-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px 14px;align-items:start}
+.rh-rm-fields .field{min-width:0}
+.rh-rm-ex{display:flex;flex-direction:column;gap:4px;margin-top:-4px;font-size:11.5px;color:var(--faint)}
+.rh-rm-ex button{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:68px minmax(0,1fr);align-items:baseline;gap:8px;padding:4px 9px;border-radius:7px;border:1px dashed color-mix(in srgb,var(--brand) 35%,var(--line));background:color-mix(in srgb,var(--brand) 4%,var(--panel));color:var(--muted);width:100%}
+.rh-rm-ex button:hover{border-style:solid;border-color:var(--brand);color:var(--text)}
+.rh-rm-ex button:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
+.rh-rm-ex button code{font:600 11px var(--mono);color:var(--brand);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rh-rm-mode:hover{border-color:color-mix(in srgb,var(--brand) 45%,var(--line))}
 .rh-rm-mode .ic{flex:none;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:var(--panel-2);color:var(--muted)}
 .rh-rm-mode .ic svg{width:15px;height:15px}
 .rh-rm-mode b{display:block;font-size:13px;color:var(--text)}
 .rh-rm-mode small{display:block;font-size:11.5px;color:var(--faint);line-height:1.35;margin-top:1px}
+.rh-rm-mode small.rh-rm-nohook{color:var(--warn);display:flex;gap:4px;align-items:center;margin-top:3px}.rh-rm-nohook svg{width:12px;height:12px;flex:none}
 .rh-rm-mode.on{border-color:var(--brand);background:color-mix(in srgb,var(--brand) 8%,var(--panel))}
 .rh-rm-mode.on .ic{background:var(--brand);color:#fff}
 .rh-rm-tgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
@@ -346,7 +361,7 @@ tr.click:hover .rh-sticky{background:var(--panel-2)}
 .rh-rm-foot #rm-note{flex-basis:100%;order:3;font-size:12px}
 .rh-rm-foot .note{color:var(--muted)}
 .rh-rm-foot .err{color:var(--bad)}
-@media (max-width:900px){.rh-rm-cols,.rh-rm-run{grid-template-columns:1fr}}
+@media (max-width:900px){.rh-rm-cols{grid-template-columns:1fr}.rh-rm-top{grid-template-columns:1fr}}
 .rh-rep-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .rh-rep-head h2{margin:0}
 .rh-rep-keep{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted)}
@@ -950,7 +965,17 @@ function runsHtml(v) {
 // ---------------------------------------------------------------------------------------------------------------
 // Run module: a recorded run of a module started here (run-module.mjs builds and checks it from the repo's config).
 
-const RUN_FORM = { module: '', mode: '', label: '', grep: '', grepInvert: '', project: '', headed: false, accounts: 0, sweep: true, env: [], switches: null, before: null, reruns: 0, allure: false };
+const RUN_FORM = { module: '', mode: '', label: '', grep: '', grepInvert: '', project: '', headed: false, accounts: 0, sweep: true, env: [], switches: null, before: null, retries: '', reruns: 0, allure: false };
+
+/** A parallel run whose branch's scripts/run-parallel.mts lacks a run-history hook ('stop' or 'progress'). */
+const runnerLacks = (j, hook) => j.mode === 'parallel' && !!j.hooks && !j.hooks[hook];
+
+/** Why a parallel run has no live counts or no gentle stop: its runner predates the hooks (other branches have them). */
+function noHooksNote(j) {
+  const miss = [runnerLacks(j, 'progress') && 'live counts', runnerLacks(j, 'stop') && '“Stop after current tests”'].filter(Boolean);
+  if (!miss.length) return '';
+  return `<div class="notice warn no-x" style="margin-top:8px">${icon('warn')}<div class="small">No ${miss.join(' and no ')} for this run: this branch’s <code>scripts/run-parallel.mts</code> has no run-history hooks (the branches with them have <code>KCT_EXTRA_REPORTERS</code> and <code>KCT_STOP_FILE</code> in it). The run goes to the end and is recorded then; Stop now ends it at once and records nothing. A single-runner run has both.</div></div>`;
+}
 
 /** The banner of the module run: running (step, time, usual time, stops) or just ended (until closed). */
 function runLiveHtml(v) {
@@ -965,7 +990,9 @@ function runLiveHtml(v) {
     const usual = j.lastFull?.durationS;
     const step = j.keeping ? 'keeping the report…' : j.continuing ? 'starting the next step…' : j.step ? esc(j.step.label) : '';
     // Stop after current tests needs the repo's stop command while the recorded run goes; before it, not starting it is enough.
-    const soft = !j.stopAsked && !j.stopNow && (v.commands?.stop || j.step?.kind === 'before' || j.continuing);
+    // A parallel run whose runner has no stop hook goes to the end once it runs: then only Stop now is left.
+    const noSoft = runnerLacks(j, 'stop') && j.step?.kind !== 'before' && !j.continuing;
+    const soft = !j.stopAsked && !j.stopNow && !noSoft && (v.commands?.stop || j.step?.kind === 'before' || j.continuing);
     return `<div class="card rh-live rh-prog" style="--c:var(--brand)"><div class="rh-prog-head"><span class="rh-dot rh-pulse" style="--c:var(--brand);width:10px;height:10px"></span><div class="t"><b>Running ${what}</b> <span class="muted small">· ${step} · <span id="rh-run-time">${esc(since(j.startedAt))}</span>${usual ? ` · the last full run took ${esc(dur(usual))}` : ''}${j.stopNow ? ' · <b>stopping now</b>: the processes are ending, nothing is recorded' : j.stopAsked && j.continuing ? ' · <b>stop asked</b>: no further step starts' : j.stopAsked ? ' · <b>stop asked</b>: the running tests finish, nothing new starts' : ''}</span></div>
       ${out}${!soft ? '' : `<button class="btn" data-run-soft title="The TCs running now finish and are recorded; a TC that starts while they finish is interrupted (its clean-up runs), and no later step runs. Recorded as a partial run.">${icon('pause')} Stop after current tests</button>`}${j.stopNow ? '' : `<button class="btn ghost" data-run-stop="${esc(j.id)}" title="Ends the processes at once: not recorded, and the tests' own clean-up does not run">${icon('stop')} Stop now</button>`}</div><div id="rh-prog-body">${progressHtml(j)}</div></div>`;
   }
@@ -998,6 +1025,9 @@ function progBar(c, total, small) {
  */
 function progressHtml(j) {
   const p = j.progress;
+  // Before the run starts (a step before it) the counts are not due yet either way.
+  const warn = j.step?.kind === 'before' ? '' : noHooksNote(j);
+  if (!p && warn) return warn;
   if (!p) {
     const msg = j.step?.kind === 'before' ? 'The counts show once the run starts.' : j.continuing ? 'Starting the next step…' : `Starting: the counts show when the first TCs start${j.mode === 'parallel' ? ' (the parallel runner checks the accounts first)' : ''}.`;
     return `<div class="rh-prog-note">${esc(msg)}</div>`;
@@ -1042,7 +1072,7 @@ function progressHtml(j) {
     const now = nowOf(p.procs);
     if (now.length) html += `<div class="rh-prog-note rh-now" title="${esc(now.join('\n'))}">Now: ${esc(now.join(' · '))}</div>`;
   }
-  return html;
+  return html + warn;
 }
 
 /**
@@ -1143,14 +1173,67 @@ async function openRunModule() {
     `<label class="rh-tg ${cls}"><input type="checkbox" ${attrs} ${on ? 'checked' : ''}><span class="sw"></span><span class="tx">${label}${help ? `<small>${help}</small>` : ''}${tag ? `<span class="tag">${esc(tag)}</span>` : ''}</span></label>`;
   const head = (ic, title, sub = '', aside = '') => `<div class="rh-rm-h"><span class="n">${icon(ic)}</span><div><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</div>${aside ? `<div class="aside">${aside}</div>` : ''}</div>`;
 
+  // TCs: the count in the code on the branch checked out (the last full run's count when the server has none).
+  // Meta: the last full run, else the last run of any scope (a filtered run is partial), else none yet.
   const modTile = (x) => {
     const lf = x.lastFull;
-    const meta = lf ? `Last full run ${esc(ago(lf.at) || when(lf.at))}${lf.durationS ? ` · took ${esc(dur(lf.durationS))}` : ''}` : 'No full run recorded yet';
-    const chips = [lf?.total ? `${lf.total} TCs` : '', lf?.env || ''].filter(Boolean);
-    return `<button type="button" class="rh-rm-mod ${x.id === f.module ? 'on' : ''}" data-mod="${esc(x.id)}" aria-pressed="${x.id === f.module}" title="${esc(lf ? `${x.id} · last full run ${when(lf.at)}` : x.id)}"><span class="t">${esc(x.title)}</span><span class="m">${meta}</span>${chips.length ? `<span class="c">${chips.map((c) => `<span>${esc(c)}</span>`).join('')}</span>` : ''}</button>`;
+    const lr = x.lastRun && (!lf || Date.parse(x.lastRun.at) > Date.parse(lf.at)) ? x.lastRun : null;
+    const meta = lf
+      ? `Last full run ${esc(ago(lf.at) || when(lf.at))}${lf.durationS ? ` · took ${esc(dur(lf.durationS))}` : ''}`
+      : lr
+        ? `Last run ${esc(ago(lr.at) || when(lr.at))} · ${lr.scope === 'full' ? 'full' : 'partial'}`
+        : 'No run recorded yet';
+    const tcs = Number.isInteger(x.tcs) ? x.tcs : lf?.total || 0;
+    const chips = [
+      tcs ? [`${tcs} TCs`, `TC IDs in tests/${x.id} on the branch checked out`] : Number.isInteger(x.tcs) ? ['No TCs on this branch', `No TC IDs in tests/${x.id} on the branch checked out`] : null,
+      lr && lr.scope !== 'full' && lr.total ? [`${lr.total} in last run`, `The last run was partial (filtered): ${lr.total} TCs, ${when(lr.at)}`] : null,
+      (lf || lr)?.env ? [(lf || lr).env, 'Environment of that run'] : null,
+    ].filter(Boolean);
+    const tip = [x.id, lf ? `last full run ${when(lf.at)}${lf.total ? ` (${lf.total} TCs)` : ''}` : '', lr ? `last run ${when(lr.at)} (${lr.scope}${lr.total ? `, ${lr.total} TCs` : ''})` : ''].filter(Boolean).join(' · ');
+    return `<button type="button" class="rh-rm-mod ${x.id === f.module ? 'on' : ''}" data-mod="${esc(x.id)}" aria-pressed="${x.id === f.module}" title="${esc(tip)}"><span class="t">${esc(x.title)}</span><span class="m">${meta}</span>${chips.length ? `<span class="c">${chips.map(([c, t]) => `<span title="${esc(t)}">${esc(c)}</span>`).join('')}</span>` : ''}</button>`;
+  };
+  // Filter examples from the picked module's own TC IDs (a range, a few, one); a click puts one in the field.
+  const rangeRe = (lo, hi, w) => {
+    const pad = (n) => String(n).padStart(w, '0');
+    const part = (head, a, b) => `${head}${a === b ? a : `[${a}-${b}]`}`;
+    const out = [];
+    for (let n = lo; n <= hi; ) {
+      const dec = Math.floor(n / 10);
+      const end = Math.min(hi, dec * 10 + 9);
+      if (n % 10 === 0 && end === dec * 10 + 9 && w >= 2) {
+        let last = dec;
+        while ((last + 1) * 10 + 9 <= hi && Math.floor((last + 1) / 10) === Math.floor(dec / 10)) last++;
+        out.push(`${part(pad(dec * 10).slice(0, -2), dec % 10, last % 10)}\\d`);
+        n = last * 10 + 10;
+      } else {
+        out.push(part(pad(n).slice(0, -1), n % 10, end % 10));
+        n = end + 1;
+      }
+    }
+    return out.length === 1 ? out[0] : `(${out.join('|')})`;
+  };
+  const esc4re = (v) => String(v).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const examples = () => {
+    const t = mod()?.tcSample;
+    if (!t || !t.prefix || !(t.max >= t.min)) return [];
+    const p = esc4re(t.prefix);
+    const pad = (n) => String(n).padStart(t.width, '0');
+    const lo = t.min;
+    const hi = Math.min(t.max, lo + 19);
+    const out = [];
+    if (hi > lo) out.push([`Range ${t.prefix}${pad(lo)} to ${pad(hi)}`, `${p}${rangeRe(lo, hi, t.width)}\\b`]);
+    if (t.some.length > 1) out.push([`Some TCs: ${t.some.join(', ')}`, `\\b(${t.some.map(esc4re).join('|')})\\b`]);
+    out.push([`One TC: ${t.some[0]}`, `${esc4re(t.some[0])}\\b`]);
+    return out;
+  };
+  // This branch's parallel runner predates the run-history hooks: said on the Parallel card before the run starts.
+  const noHooksTag = () => {
+    const h = o.modes.parallel?.hooks;
+    const miss = h ? [!h.progress && 'live counts', !h.stop && 'stop after current tests'].filter(Boolean) : [];
+    return miss.length ? `<small class="rh-rm-nohook" title="This branch’s scripts/run-parallel.mts has no run-history hooks (KCT_EXTRA_REPORTERS, KCT_STOP_FILE; other branches have them): the run goes to the end and is recorded then, and Stop now records nothing.">${icon('warn')} No ${miss.join(' or ')} on this branch</small>` : '';
   };
   const modeCard = (k) =>
-    `<button type="button" class="rh-rm-mode ${f.mode === k ? 'on' : ''}" data-mode="${k}" aria-pressed="${f.mode === k}"><span class="ic">${icon(k === 'parallel' ? 'users' : 'play')}</span><span><b>${k === 'parallel' ? 'Parallel' : 'Single runner'}</b><small>${k === 'parallel' ? 'One account per shard; the repo’s parallel runner splits the tests.' : 'One Playwright process with the repo’s own workers.'}</small></span></button>`;
+    `<button type="button" class="rh-rm-mode ${f.mode === k ? 'on' : ''}" data-mode="${k}" role="radio" aria-checked="${f.mode === k}"><span class="ic">${icon(k === 'parallel' ? 'users' : 'play')}</span><span class="tx"><b>${k === 'parallel' ? 'Parallel' : 'Single runner'}</b><small>${k === 'parallel' ? 'One account per shard; the repo’s parallel runner splits the tests.' : 'One Playwright process with the repo’s own workers.'}</small>${k === 'parallel' ? noHooksTag() : ''}</span><span class="rd" aria-hidden="true"></span></button>`;
   const envRows = () =>
     f.env
       .map(
@@ -1164,6 +1247,7 @@ async function openRunModule() {
     if ((can('grep') && String(f.grep || '').trim()) || (can('grepInvert') && String(f.grepInvert || '').trim()) || (can('project') && f.project)) chips.push(['Partial (filtered)', 'w']);
     if (can('headed') && f.headed) chips.push(['Headed', '']);
     if (can('accounts') && Number(f.accounts) > 0) chips.push([`${f.accounts} account(s)`, '']);
+    if (f.retries !== '' && f.retries != null) chips.push([Number(f.retries) ? `${f.retries} retr${Number(f.retries) === 1 ? 'y' : 'ies'}` : 'No retries', '']);
     if (f.env.some(([n]) => n)) chips.push([`${f.env.filter(([n]) => n).length} variable(s)`, '']);
     if (Number(f.reruns) > 0) chips.push([`Up to ${f.reruns} rerun(s)`, '']);
     if (f.allure) chips.push(['Allure', '']);
@@ -1178,7 +1262,7 @@ async function openRunModule() {
     body.innerHTML = `<div class="rh-rm">
       <div class="rh-rm-top">
         <p class="rh-rm-lead"><span class="ic">${icon('play')}</span><span><b>Recorded run, live in the dashboard</b>The repo’s recorder runs it as a dashboard job: live output, one test run at a time, recorded in Run history with its report under Reports. It checks the base URL host first and refuses one that does not look like a test environment.</span></p>
-        <div class="rh-rm-presets">Preset <select id="rm-preset">${optionList(Object.keys(o.presets), '', '— none —')}</select><button class="btn ghost sm" id="rm-psave">Save as…</button><button class="btn ghost sm" id="rm-pdel" title="Delete the picked preset">${icon('trash')}</button></div>
+        <div class="rh-rm-presets"><span class="lb">Preset</span><div class="row"><select id="rm-preset" aria-label="Preset" title="Fill the form from a saved set of choices">${optionList(Object.keys(o.presets), '', Object.keys(o.presets).length ? '— pick one —' : '— none saved —')}</select><button class="icon-btn" id="rm-psave" title="Save these choices as a preset…" aria-label="Save as preset">${icon('save')}</button><button class="icon-btn" id="rm-pdel" title="Delete the picked preset" aria-label="Delete preset">${icon('trash')}</button></div></div>
       </div>
       <section class="rh-rm-sec">
         ${head('folder', 'Module', `${o.modules.length} in this repo · a new tests/&lt;folder&gt; with TCs shows up by itself`)}
@@ -1187,10 +1271,11 @@ async function openRunModule() {
       <section class="rh-rm-sec">
         ${head('settings', 'How it runs', 'Runner, label and the checkboxes this repo offers')}
         <div class="rh-rm-run">
-          <div class="rh-rm-modes">${modes.map(modeCard).join('')}</div>
-          <div style="display:flex;flex-direction:column;gap:10px">
+          <div class="rh-rm-modes" role="radiogroup" aria-label="Runner">${modes.map(modeCard).join('')}</div>
+          <div class="rh-rm-fields">
             <label class="field">Label<input id="rm-label" maxlength="120" value="${esc(f.label)}" placeholder="e.g. nightly, after FE drop 42"><span class="rh-hint">Shown with the run in Run history</span></label>
-            ${can('accounts') ? `<label class="field">Accounts (shards)<select id="rm-accounts">${[0, 1, 2, 3, 4].map((n) => `<option value="${n}" ${Number(f.accounts) === n ? 'selected' : ''}>${n ? n : 'Auto: every ready account'}</option>`).join('')}</select></label>` : ''}
+            ${o.retries ? `<label class="field">Retries per failed TC<select id="rm-retries"><option value="" ${f.retries === '' || f.retries == null ? 'selected' : ''}>Default (${o.retries.default}, run-history .env)</option>${Array.from({ length: o.retries.max + 1 }, (_, n) => `<option value="${n}" ${String(f.retries) === String(n) ? 'selected' : ''}>${n}${n ? '' : ': a failure is final'}</option>`).join('')}</select><span class="rh-hint" title="This run and its automatic reruns. A TC that passes only on a retry is recorded as Flaky; with 0 a failure is final and nothing is Flaky.">Passes only on a retry = Flaky</span></label>` : ''}
+            ${can('accounts') ? `<label class="field">Accounts (shards)<select id="rm-accounts">${[0, 1, 2, 3, 4].map((n) => `<option value="${n}" ${Number(f.accounts) === n ? 'selected' : ''}>${n ? n : 'Auto: every ready account'}</option>`).join('')}</select><span class="rh-hint">One shard per account</span></label>` : ''}
           </div>
         </div>
         ${runToggles.length ? `<div class="rh-rm-tgs">${runToggles.join('')}</div>` : ''}
@@ -1199,8 +1284,8 @@ async function openRunModule() {
         <section class="rh-rm-sec">
           ${head('search', 'Which TCs', 'Leave empty for the whole module')}
           ${can('project') && o.projects.length ? `<label class="field">Project<select id="rm-project">${optionList(o.projects, f.project, 'Every project')}</select></label>` : ''}
-          ${can('grep') ? `<label class="field">Only TCs matching (regular expression)<input id="rm-grep" value="${esc(f.grep)}" placeholder="e.g. TC-SET-0(4|5)\\d" spellcheck="false"></label>` : ''}
-          ${can('grepInvert') ? `<label class="field">Leave out TCs matching<input id="rm-grepinv" value="${esc(f.grepInvert)}" placeholder="e.g. @slow" spellcheck="false"></label>` : ''}
+          ${can('grep') ? `<label class="field">Only TCs matching (regular expression)<input id="rm-grep" value="${esc(f.grep)}" placeholder="${esc(examples()[0]?.[1] || 'e.g. TC-SET-0(4|5)\\d')}" spellcheck="false"></label>${examples().length ? `<div class="rh-rm-ex"><span>Examples from this module’s TC IDs (click one to use it):</span>${examples().map(([l, re]) => `<button type="button" data-ex="${esc(re)}" title="${esc(l)}">${esc(l.split(':')[0].replace(/ \S+ to .*$/, ''))}<code>${esc(re)}</code></button>`).join('')}</div>` : ''}` : ''}
+          ${can('grepInvert') ? `<label class="field">Leave out TCs matching<input id="rm-grepinv" value="${esc(f.grepInvert)}" placeholder="${esc(examples().at(-1)?.[1] ? `e.g. ${examples().at(-1)[1]}` : 'e.g. @slow')}" spellcheck="false"></label>` : ''}
           <span class="rh-hint">A filter or a project makes the run <b>partial</b>: its results count as the newest result of its TCs, but it does not become the module’s latest full run.</span>
         </section>
         <section class="rh-rm-sec">
@@ -1223,6 +1308,7 @@ async function openRunModule() {
   // Only what the picked runner takes (a choice kept from the other runner is not sent).
   const bodyOf = () => {
     const b = { repo: S.repo, module: f.module, mode: f.mode, label: f.label, env: Object.fromEntries(f.env.filter(([n]) => n)), before: f.before, reruns: f.reruns, allure: f.allure };
+    if (o.retries && f.retries !== '' && f.retries != null) b.retries = Number(f.retries);
     if (o.switches.length) b.switches = f.switches;
     if (can('grep')) b.grep = f.grep;
     if (can('grepInvert')) b.grepInvert = f.grepInvert;
@@ -1277,6 +1363,12 @@ async function openRunModule() {
     if ((el = t.closest('[data-envdel]'))) return f.env.splice(Number(el.dataset.envdel), 1), draw();
     if (t.closest('[data-close]')) return m.close();
     if (t.closest('#rm-copy')) return copy(body.querySelector('#rm-cmd')?.textContent || '');
+    if ((el = t.closest('[data-ex]'))) {
+      f.grep = el.dataset.ex;
+      const input = body.querySelector('#rm-grep');
+      if (input) (input.value = f.grep), input.focus();
+      return preview();
+    }
     if (t.closest('#rm-psave')) {
       const name = prompt('Name of the preset (e.g. Full parallel nightly):', body.querySelector('#rm-preset').value || '');
       if (!name) return;
@@ -1342,6 +1434,7 @@ async function openRunModule() {
     if (t.dataset.before) f.before = t.checked ? [...new Set([...f.before, t.dataset.before])] : f.before.filter((x) => x !== t.dataset.before);
     if (t.id === 'rm-accounts') f.accounts = Number(t.value);
     if (t.id === 'rm-reruns') f.reruns = Number(t.value);
+    if (t.id === 'rm-retries') f.retries = t.value === '' ? '' : Number(t.value);
     if (t.id === 'rm-project') f.project = t.value;
     if (t.id === 'rm-sweep') f.sweep = t.checked;
     if (t.id === 'rm-headed') f.headed = t.checked;

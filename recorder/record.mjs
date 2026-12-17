@@ -11,6 +11,7 @@
  *   node $HOME/.ai-kit/recorder/record.mjs --parallel --modules company-tenancy       parallel run
  *   node $HOME/.ai-kit/recorder/record.mjs --flush                                    move pending files
  *   node $HOME/.ai-kit/recorder/record.mjs --stop                 stop the running run after its current tests
+ *   node $HOME/.ai-kit/recorder/record.mjs --clear-auth           remove the saved logins (runCommand.authFiles)
  *
  * Nothing of the recorder is in the test repo. Its config, .env and run files are in the repo's run-history folder
  * (lib.historyFolder: by default <AI kit home>/run-history/repos/<repo folder name>). The test framework is not
@@ -67,6 +68,7 @@ export function parseArgs(argv) {
     parallel: false,
     flush: false,
     stop: false,
+    clearAuth: false,
     setup: false,
     config: '',
     from: '',
@@ -86,6 +88,7 @@ export function parseArgs(argv) {
     else if (a === '--parallel') o.parallel = true;
     else if (a === '--flush') o.flush = true;
     else if (a === '--stop') o.stop = true;
+    else if (a === '--clear-auth') o.clearAuth = true;
     else if (a === '--setup') o.setup = true;
     else if (a === '--config' && argv.includes('--setup')) o.config = argv[++i] || '';
     else if (a === '--from' && argv.includes('--setup')) o.from = argv[++i] || '';
@@ -600,16 +603,92 @@ export function takeLock(info, file = LOCK) {
   return { busy: readJson(file, null) || justNow };
 }
 
+// A saved-login pattern: a folder in the repo, then a file name where * stands for any characters (auth/*.json).
+const AUTH_PATTERN = /^(?:[\w-][\w.-]*\/)+[\w.*-]+$/;
+
+/**
+ * The saved-login files to remove before a fresh login: files in the repo that match one of the patterns
+ * (runCommand.authFiles, e.g. "auth/*.json": a folder, then a file name with *) and that git ignores, so a tracked or
+ * new file is never removed. No pattern reaches outside the repo or into node_modules or .git. Returns
+ * { files: [repo-relative paths], skipped: [bad patterns] }.
+ */
+export function authFilesToClear(root, patterns, ignored = gitIgnored) {
+  const files = [];
+  const skipped = [];
+  for (const p of Array.isArray(patterns) ? patterns.map(String) : []) {
+    const parts = p.split('/');
+    if (!AUTH_PATTERN.test(p) || parts.some((x) => x === '.' || x === '..' || x === '.git' || x === 'node_modules')) {
+      skipped.push(p);
+      continue;
+    }
+    const name = parts.pop();
+    const dir = path.join(root, ...parts);
+    const re = new RegExp(`^${name.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*')}$`);
+    let names = [];
+    try {
+      names = fs.readdirSync(dir, { withFileTypes: true });
+    } catch {
+      continue;
+    }
+    for (const d of names) if (d.isFile() && re.test(d.name)) files.push([...parts, d.name].join('/'));
+  }
+  const keep = new Set(ignored(root, [...new Set(files)]));
+  return { files: [...new Set(files)].filter((f) => keep.has(f)).sort(), skipped };
+}
+
+/** The ones of `files` (repo-relative) that git ignores; tracked files are never listed. None without git. */
+function gitIgnored(root, files) {
+  if (!files.length) return [];
+  const r = spawnSync('git', ['check-ignore', '--stdin'], { cwd: root, input: files.join('\n'), encoding: 'utf8' });
+  // 0: some are ignored, 1: none; anything else (no git, not a repo) removes nothing.
+  return r.status === 0 ? r.stdout.split(/\r?\n/).map((l) => l.trim().replace(/\\/g, '/')).filter(Boolean) : [];
+}
+
+/**
+ * --clear-auth: removes the saved logins so the next run logs in again. Not while a recorded run is going (it is
+ * using them): the lock is taken for the time it takes.
+ */
+function clearAuth() {
+  const patterns = readJson(CONFIG, {}).runCommand?.authFiles;
+  if (!Array.isArray(patterns) || !patterns.length) {
+    say('this repo has no saved-login files set (runCommand.authFiles in run-history.config.json); nothing removed');
+    return 1;
+  }
+  const release = takeLock({ args: '--clear-auth' });
+  if (release.busy) {
+    say(`a recorded run is running in this repo (pid ${release.busy.pid}, started ${release.busy.startedAt}) and uses the saved logins: nothing removed`);
+    return 1;
+  }
+  try {
+    const r = authFilesToClear(ROOT, patterns);
+    for (const p of r.skipped) say(`skipped the pattern ${p}: a folder in the repo, then a file name with * (e.g. auth/*.json)`);
+    let removed = 0;
+    for (const f of r.files) {
+      try {
+        fs.rmSync(path.join(ROOT, f));
+        removed++;
+      } catch (e) {
+        say(`could not remove ${f}: ${e.code || e.message}`);
+        return 1;
+      }
+    }
+    say(
+      removed
+        ? `removed ${removed} saved login file(s), the run logs in again: ${r.files.join(', ')}`
+        : `no saved login files to remove (${patterns.join(', ')}, git-ignored only)`,
+    );
+    return 0;
+  } finally {
+    release();
+  }
+}
+
 /**
  * Can a parallel run of this repo stop after its current tests? Only when its scripts/run-parallel.mts reads the stop
  * file (KCT_STOP_FILE) and so adds the stop watcher to each shard; without that hook it goes on to the end.
  */
 export function parallelCanStop(root = ROOT) {
-  try {
-    return fs.readFileSync(path.join(root, 'scripts', 'run-parallel.mts'), 'utf8').includes('KCT_STOP_FILE');
-  } catch {
-    return false;
-  }
+  return lib.parallelHooks(root).stop;
 }
 
 /**
@@ -754,6 +833,7 @@ function main() {
     );
     return r.running ? 0 : 1;
   }
+  if (o.clearAuth) return clearAuth();
   if (!fs.existsSync(PW_CLI)) {
     console.error('Run history: @playwright/test is not installed here (run npm ci first).');
     return 1;
@@ -873,6 +953,11 @@ function recordRun(o, s) {
   if (o.parallel) {
     // run-parallel.mts makes its own config per shard; record from its merged blobs afterwards.
     // KCT_EXTRA_REPORTERS: the repo's run-parallel adds these to every shard (stop after current tests, live counts).
+    const hooks = lib.parallelHooks(ROOT);
+    if (!hooks.stop || !hooks.progress)
+      say(
+        `this branch's scripts/run-parallel.mts has no ${[!hooks.progress && 'KCT_EXTRA_REPORTERS (live counts)', !hooks.stop && 'KCT_STOP_FILE (stop after current tests)'].filter(Boolean).join(' or ')} hook: the run goes to the end and is recorded then`,
+      );
     code = node([TSX_CLI, 'scripts/run-parallel.mts', ...args], {
       ...env,
       PW_RETRIES: String(s.retries),

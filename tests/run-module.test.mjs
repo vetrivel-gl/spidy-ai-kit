@@ -5,7 +5,7 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { deletePreset, envNames, isSecretName, progressSnapshot, readProgress, runModulePlan, runOptions, runStartedSince, savePreset, stopPlan } from '../dashboard/run-module.mjs';
+import { deletePreset, envNames, isSecretName, progressSnapshot, readProgress, runModulePlan, runOptions, runStartedSince, savePreset, stopPlan, tcInfo } from '../dashboard/run-module.mjs';
 import { createServer } from '../dashboard/server.mjs';
 
 // Synthetic repo with a fake recorder: no real project data, no real tests.
@@ -194,6 +194,35 @@ test('checkboxes (runCommand.switches) set one name each, ticked or not, and tha
   }
 });
 
+test('retries: a run sets them for itself (0 to 3) through KCT_HISTORY_RETRIES; none given leaves the recorder setting', () => {
+  const ownEnv = path.join(FOLDER, '.env');
+  const plan = (extra = {}) => runModulePlan(REPO, { module: 'alpha', mode: 'single', ...extra }, ENV, 'node');
+  assert.deepEqual(runOptions(REPO, ENV).retries, { default: 1, max: 3 }, 'no run-history .env: the recorder default, 1');
+  fs.writeFileSync(ownEnv, 'KCT_HISTORY_TEAM=GL\nKCT_HISTORY_RETRIES=2\n');
+  try {
+    assert.equal(runOptions(REPO, ENV).retries.default, 2, 'the setting in the run-history folder .env');
+    assert.deepEqual(plan({ retries: 0 }).env, { KCT_HISTORY_MODULES: 'alpha', KCT_HISTORY_RETRIES: '0' });
+    assert.equal(plan({ retries: 0 }).retries, 0);
+    assert.match(plan({ retries: 3 }).shownEnv, /KCT_HISTORY_RETRIES=3/);
+    for (const none of [undefined, null, '']) {
+      assert.deepEqual(plan({ retries: none }).env, { KCT_HISTORY_MODULES: 'alpha' }, 'nothing given: not set');
+      assert.equal(plan({ retries: none }).retries, null);
+    }
+    for (const bad of [4, -1, 1.5, 'x']) assert.match(plan({ retries: bad }).error, /retries: 0 to 3/);
+    const saved = savePreset(REPO, 'No retries', { module: 'alpha', retries: 0 }, ENV);
+    assert.deepEqual(saved.presets['No retries'], { module: 'alpha', retries: 0 });
+    deletePreset(REPO, 'No retries', ENV);
+  } finally {
+    fs.rmSync(ownEnv, { force: true });
+  }
+});
+
+test('steps before the run go in the config order, whatever order they were ticked in', () => {
+  const plan = runModulePlan(REPO, { module: 'alpha', mode: 'single', before: ['broken', 'check'] }, ENV, 'node');
+  assert.deepEqual(plan.steps.map((s) => s.id || s.kind), ['check', 'broken', 'run']);
+  assert.match(runModulePlan(REPO, { module: 'alpha', mode: 'single', before: ['check', 'gone'] }, ENV, 'node').error, /unknown step before the run: gone/);
+});
+
 function request(port, { method = 'GET', path: p = '/', headers = {}, body } = {}) {
   return new Promise((resolve, reject) => {
     const req = http.request({ host: '127.0.0.1', port, method, path: p, headers: { Host: `127.0.0.1:${port}`, ...headers } }, (res) => {
@@ -350,6 +379,53 @@ test('the run a step recorded: one that started after the step, not an earlier r
   file('Z3', '2026-12-12T10:01:30Z');
   assert.equal(runStartedSince(REPO, 'zeta', step, ENV)?.id, 'Z3', 'the newest');
   fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('module tiles: the TC IDs in the code, the last full run and the newest run of any scope', () => {
+  const dir = path.join(RUNS, 'eta');
+  const specs = path.join(REPO.path, 'tests', 'eta');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.mkdirSync(path.join(specs, 'deep'), { recursive: true });
+  const file = (id, at, scope, n) =>
+    fs.writeFileSync(path.join(dir, id + '.csv'), ['#kc-run-history,v1', HEAD, ...Array.from({ length: n }, (_, i) => [id, 'automation', '', '', '', at, at, 'complete', scope, 'stage.example', 'main', `TC-ETA-00${i + 1}`, 'Pass'].join(',')), `#END,${n}`].join('\n') + '\n');
+  try {
+    fs.writeFileSync(path.join(specs, 'a.spec.ts'), "test('TC-ETA-001 opens', async () => {});\ntest('TC-ETA-002 saves', async () => {});\ntest('no id here', async () => {});\n");
+    fs.writeFileSync(path.join(specs, 'deep', 'b.spec.ts'), "test.skip('TC-ETA-010 later', async () => {});\ntest('TC-ETA-001 again', async () => {});\n");
+    file('E1', '2026-12-12T10:00:00Z', 'full', 3);
+    file('E2', '2026-12-12T11:00:00Z', 'partial', 1);
+    const eta = runOptions(REPO, ENV, { counts: true }).modules.find((m) => m.id === 'eta');
+    assert.equal(eta.tcs, 3, 'distinct TC IDs, at any depth, skipped tests included');
+    assert.deepEqual(eta.tcSample, { prefix: 'TC-ETA-', width: 3, min: 1, max: 10, some: ['TC-ETA-001', 'TC-ETA-002', 'TC-ETA-010'] });
+    assert.equal(eta.lastFull.total, 3);
+    assert.deepEqual([eta.lastRun.scope, eta.lastRun.total, eta.lastRun.at], ['partial', 1, '2026-12-12T11:00:00.000Z']);
+    assert.equal('tcs' in runOptions(REPO, ENV).modules.find((m) => m.id === 'eta'), false, 'counted only when asked (not on every preview)');
+    assert.deepEqual(tcInfo([]), { tcs: 0, tcSample: null });
+    assert.equal(tcInfo(['A-1', 'B-001', 'B-002', 'B-003']).tcSample.prefix, 'B-', 'the most common prefix');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+    fs.rmSync(specs, { recursive: true, force: true });
+  }
+});
+
+test("parallel runner hooks: the kit recorder's parallel run says when the branch's run-parallel.mts lacks them", () => {
+  const runner = path.join(REPO.path, 'scripts', 'run-parallel.mts');
+  const kitParallel = { ...CONFIG, runCommand: { ...CONFIG.runCommand, parallel: { cmd: 'node {recorder}/record.mjs --parallel --modules {module}' } } };
+  try {
+    assert.equal(runOptions(REPO, ENV).modes.parallel.hooks, null, 'a repo command the kit cannot check');
+    assert.equal(runModulePlan(REPO, { module: 'alpha', mode: 'parallel' }, ENV, 'node').hooks, null);
+    assert.equal(runModulePlan(REPO, { module: 'alpha', mode: 'single' }, ENV, 'node').hooks, null, 'single runs need no hooks');
+    writeConfig(kitParallel);
+    assert.deepEqual(runOptions(REPO, ENV).modes.parallel.hooks, { stop: false, progress: false }, 'no run-parallel.mts');
+    fs.writeFileSync(runner, "// an older runner\nconst x = process.env.PW_GREP;\n");
+    assert.deepEqual(runOptions(REPO, ENV).modes.parallel.hooks, { stop: false, progress: false }, 'a runner before the hooks');
+    assert.equal('hooks' in runOptions(REPO, ENV).modes.single, false);
+    fs.writeFileSync(runner, "const STOP_FILE = process.env.KCT_STOP_FILE;\nconst EXTRA = process.env.KCT_EXTRA_REPORTERS;\n");
+    assert.deepEqual(runOptions(REPO, ENV).modes.parallel.hooks, { stop: true, progress: true });
+    assert.deepEqual(runModulePlan(REPO, { module: 'alpha', mode: 'parallel' }, ENV, 'node').hooks, { stop: true, progress: true }, 'the run job carries them');
+  } finally {
+    fs.rmSync(runner, { force: true });
+    writeConfig(CONFIG);
+  }
 });
 
 test('looksLikeProd: whole host labels only, the path and query do not count', async () => {
