@@ -1,6 +1,6 @@
 name: kit-check
 
-# Advisory only: runs the kit's tests and pack validation on every PR and push,
+# Advisory only: runs the kit's tests, pack validation, lint and format check on every PR and push,
 # reports the result, and never fails or blocks a merge.
 on:
   pull_request:
@@ -11,14 +11,15 @@ jobs:
   check:
     runs-on: ubuntu-latest
     continue-on-error: true
-    defaults:
-      run:
-        working-directory: context-kit/scaffold
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: true # code-review/ is the code-review kit; npm test runs its tests too
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Install dev tools (eslint, prettier)
+        run: npm ci
       - name: Git identity for tests that create temp repos
         run: |
           git config --global user.email "kit-check@example.com"
@@ -26,19 +27,19 @@ jobs:
       - name: Tests (advisory)
         id: tests
         continue-on-error: true
-        run: npm test > ../../tests.log 2>&1
+        run: npm test > tests.log 2>&1
       - name: Validate packs (advisory)
         id: validate
         continue-on-error: true
-        run: npm run validate > ../../validate.log 2>&1
-      - name: Mirrors in sync (advisory)
-        id: mirrors
+        run: npm run validate > validate.log 2>&1
+      - name: Lint and format (advisory)
+        id: style
         continue-on-error: true
-        run: npm run mirrors:check > ../../mirrors.log 2>&1
+        run: (npm run lint && npm run format:check) > style.log 2>&1
       - name: Report
         if: always()
         run: |
-          t="${{ steps.tests.outcome }}"; v="${{ steps.validate.outcome }}"; m="${{ steps.mirrors.outcome }}"
+          t="${{ steps.tests.outcome }}"; v="${{ steps.validate.outcome }}"; m="${{ steps.style.outcome }}"
           {
             echo "## kit-check (advisory — never blocks)"
             echo ""
@@ -46,12 +47,13 @@ jobs:
             echo "|---|---|"
             echo "| npm test | $t |"
             echo "| npm run validate | $v |"
-            echo "| npm run mirrors:check | $m |"
+            echo "| npm run lint + format:check | $m |"
             echo ""
-            echo "<details><summary>Tests</summary>"; echo ""; echo '```'; grep -E '^# (tests|pass|fail)|^not ok' ../../tests.log || true; echo '```'; echo "</details>"
-            echo "<details><summary>Validate</summary>"; echo ""; echo '```'; tail -40 ../../validate.log || true; echo '```'; echo "</details>"
+            echo "<details><summary>Tests</summary>"; echo ""; echo '```'; grep -E '^# (tests|pass|fail)|^not ok' tests.log || true; echo '```'; echo "</details>"
+            echo "<details><summary>Validate</summary>"; echo ""; echo '```'; tail -40 validate.log || true; echo '```'; echo "</details>"
+            echo "<details><summary>Lint and format</summary>"; echo ""; echo '```'; tail -40 style.log || true; echo '```'; echo "</details>"
           } >> "$GITHUB_STEP_SUMMARY"
           [ "$t" = "success" ] || echo "::warning::npm test reported failures — see the job summary."
           [ "$v" = "success" ] || echo "::warning::npm run validate reported problems — see the job summary."
-          [ "$m" = "success" ] || echo "::warning::Claude/Copilot copies are out of date — run npm run mirrors."
+          [ "$m" = "success" ] || echo "::warning::lint or format check reported problems — run npm run lint:fix and npm run format."
           exit 0

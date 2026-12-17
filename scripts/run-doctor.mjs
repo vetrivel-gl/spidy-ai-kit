@@ -1,11 +1,11 @@
-﻿#!/usr/bin/env node
+#!/usr/bin/env node
 /**
  * Doctor: one table that says whether this machine + repo are ready to run the default kit.
  * Read-only, no network (only `gh auth status`, which reads local login state). Env NAMES only, never values.
  *
  *   node scripts/run-doctor.mjs [--repo <path>] [--json]
  *
- * Exit: 0 no FAIL (WARN allowed) Â· 1 at least one FAIL Â· 2 usage/path error. AI_KIT_HOME overrides ~/.ai-kit.
+ * Exit: 0 no FAIL (WARN allowed) · 1 at least one FAIL · 2 usage/path error. AI_KIT_HOME overrides ~/.ai-kit.
  */
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -136,7 +136,7 @@ export function tokenMeterCheck(env = process.env) {
   return row(
     'Token meter',
     'PASS',
-    `on â€” ${turns} turn(s) logged`,
+    `on — ${turns} turn(s) logged`,
     turns ? `See usage: node ${norm(path.join(home, 'hooks', 'token-meter.mjs'))} --report` : ''
   );
 }
@@ -175,7 +175,7 @@ export function runDoctor({ repo = process.cwd(), env = process.env } = {}) {
       row(
         'Rules',
         files.length ? 'PASS' : 'FAIL',
-        `${kind} â†’ ${files.map((f) => path.basename(f)).join(' + ') || 'no rule files'} (${rules.source})`,
+        `${kind} → ${files.map((f) => path.basename(f)).join(' + ') || 'no rule files'} (${rules.source})`,
         files.length ? '' : 'Reinstall the kit: node install.mjs --update'
       )
     );
@@ -184,7 +184,7 @@ export function runDoctor({ repo = process.cwd(), env = process.env } = {}) {
     row(
       'Repo kind',
       kind === 'generic' ? 'WARN' : 'PASS',
-      `${kind} â€” ${evidence.join(', ')}`,
+      `${kind} — ${evidence.join(', ')}`,
       kind === 'generic' ? `Not a ${project.name} UI/API layout: only the core rules apply` : ''
     )
   );
@@ -206,7 +206,7 @@ export function runDoctor({ repo = process.cwd(), env = process.env } = {}) {
           ? row(
               'Env names',
               'WARN',
-              `${missing.length} missing in .env: ${missing.slice(0, 8).join(', ')}${missing.length > 8 ? ', â€¦' : ''}`,
+              `${missing.length} missing in .env: ${missing.slice(0, 8).join(', ')}${missing.length > 8 ? ', …' : ''}`,
               'Add the missing names to .env (values stay local)'
             )
           : row('Env names', 'PASS', `${Object.keys(example).length} names present`)
@@ -273,7 +273,7 @@ export function runDoctor({ repo = process.cwd(), env = process.env } = {}) {
 function render(res) {
   const lines = ['| Check | Status | Detail | Fix |', '|---|---|---|---|'];
   for (const r of res.rows) lines.push(`| ${r.check} | ${r.status} | ${r.detail} | ${r.fix || '-'} |`);
-  lines.push('', `${res.totals.pass} pass Â· ${res.totals.warn} warn Â· ${res.totals.fail} fail`);
+  lines.push('', `${res.totals.pass} pass · ${res.totals.warn} warn · ${res.totals.fail} fail`);
   return lines.join('\n');
 }
 
@@ -298,4 +298,3 @@ function main() {
 }
 
 if (isMain(import.meta.url)) main();
-

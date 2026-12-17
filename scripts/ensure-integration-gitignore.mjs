@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env node
+#!/usr/bin/env node
 /**
  * Merge PAT / integration secret patterns into a repo .gitignore.
  *
@@ -17,7 +17,7 @@ export const MARKER_END = '# --- end ai-context-kit integration secrets ---';
 
 export const IGNORE_BLOCK = `
 ${MARKER_START}
-# Added by the your project AI kit (ensure-integration-gitignore.mjs) â€” do not commit tokens.
+# Added by the your project AI kit (ensure-integration-gitignore.mjs) — do not commit tokens.
 integrations.env
 integrations.config.json
 **/.ai-kit/
@@ -80,7 +80,7 @@ export function ensureIntegrationGitignore(repoRoot, { dryRun = false } = {}) {
       gitRoot: null,
       gitignorePath: '',
       changed: false,
-      message: 'not a git repo â€” skipped .gitignore (secrets stay in ~/.ai-kit/ outside git)'
+      message: 'not a git repo — skipped .gitignore (secrets stay in ~/.ai-kit/ outside git)'
     };
   }
 
@@ -115,7 +115,7 @@ function main() {
   if (opts.help) {
     console.log(`Usage: node ensure-integration-gitignore.mjs [--repo PATH] [--dry-run] [--quiet]
 Updates .gitignore in a git repo so copied PAT/MCP files are not committed.
-Home profile paths (~/.ai-kit/, ~/.cursor/mcp.json) are outside git â€” this guards accidental copies into the repo.`);
+Home profile paths (~/.ai-kit/, ~/.cursor/mcp.json) are outside git — this guards accidental copies into the repo.`);
     process.exit(0);
   }
 
@@ -133,4 +133,3 @@ Home profile paths (~/.ai-kit/, ~/.cursor/mcp.json) are outside git â€” thi
 
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
 if (isMain) main();
-

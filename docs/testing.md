@@ -1,4 +1,4 @@
-﻿# Testing
+# Testing
 
 | Layer    | Tool                    | Where                                                | Run                                |
 | -------- | ----------------------- | ---------------------------------------------------- | ---------------------------------- |
@@ -18,5 +18,4 @@
 | **UI tests**         | One screen, Playwright + TypeScript, own suite folder | `/generate-ui-tests`     |
 | **API tests**        | One endpoint, runner already in this repo             | `/generate-api-tests`    |
 | **Regression**       | One critical path in the shared Playwright repo       | `/generate-regression`   |
-| **Failing run**      | Group, confirm, fix test-side causes                  | `/qa triage` â†’ `/qa fix` |
-
+| **Failing run**      | Group, confirm, fix test-side causes                  | `/qa triage` → `/qa fix` |

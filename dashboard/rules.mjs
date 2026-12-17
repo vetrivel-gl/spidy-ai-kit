@@ -115,7 +115,7 @@ const titleOf = (text, fallback) => (/^#\s+(.+)$/m.exec(text)?.[1] || fallback).
 /** The steps of /pr-code-review, as short lines (from the command file). */
 export function reviewSteps(kit) {
   const f = [
-    path.join(kit, 'src', 'code-review', 'cursor', 'commands', 'pr-code-review.md'),
+    path.join(kit, 'code-review', 'cursor', 'commands', 'pr-code-review.md'),
     path.join(kit, 'cursor', 'commands', 'pr-code-review.md')
   ].find((x) => fs.existsSync(x));
   const text = f ? read(f) : '';
@@ -139,7 +139,7 @@ export function reviewSteps(kit) {
 
 /** Every rule source the review uses, with its rules. */
 export function checklistCatalog({ kit, env = process.env, project = null }) {
-  const skill = path.join(kit, 'src', 'code-review', 'cursor', 'skills', 'code-review');
+  const skill = path.join(kit, 'code-review', 'cursor', 'skills', 'code-review');
   const sources = [];
   const add = (group, file, extra = {}) => {
     const text = read(file);

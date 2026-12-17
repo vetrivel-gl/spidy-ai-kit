@@ -1,4 +1,4 @@
-﻿# Integration transport (REST vs MCP)
+# Integration transport (REST vs MCP)
 
 ## Run from any repo (after `node install.mjs`)
 
@@ -54,7 +54,6 @@ Read `JIRA_TRANSPORT` / `CONFLUENCE_TRANSPORT` from the loaded env before choosi
 | Command     | Jira / Confluence                                  | GitHub         |
 | ----------- | -------------------------------------------------- | -------------- |
 | `/qa <KEY>` | REST or MCP per transport; paste still skips fetch | Not used       |
-| `/ship`     | â€”                                                  | `GITHUB_TOKEN` |
+| `/ship`     | —                                                  | `GITHUB_TOKEN` |
 
 Do not commit tokens or `mcp.json` into the product repo.
-

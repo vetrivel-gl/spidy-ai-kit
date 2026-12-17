@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Fixture builders for the hybrid-script tests: throw-away repos in os.tmpdir() (ui-like, api-like, generic) and a
  * throw-away AI_KIT_HOME with the rules copied from this kit. Nothing here touches the real home folder or repos.
  */
@@ -142,5 +142,3 @@ export function run(script, args = [], env = {}) {
   });
   return { status: r.status, stdout: r.stdout, stderr: r.stderr };
 }
-
-

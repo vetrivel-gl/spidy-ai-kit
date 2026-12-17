@@ -9,7 +9,7 @@ import path from 'node:path';
 import { RULE_TITLES, isSecretPath, loadConfig as loadGuardrails } from '../hooks/guardrails.mjs';
 import { loadEnvFile } from '../scripts/integration-lib.mjs';
 import { DEFAULT_PROJECT, loadProject, projectConfigFile } from '../scripts/lib/project.mjs';
-import { addCandidates, decideCandidates } from '../src/code-review/scripts/rule-candidates.mjs';
+import { addCandidates, decideCandidates } from '../code-review/scripts/rule-candidates.mjs';
 
 const aiHome = (env = process.env) => env.AI_KIT_HOME || path.join(os.homedir(), '.ai-kit');
 const readJson = (f) => {
@@ -702,9 +702,9 @@ export function commandSync({ kit, claudeHome }) {
       });
   };
   add('command', path.join(kit, 'commands'), 'commands');
-  add('command', path.join(kit, 'src', 'code-review', 'cursor', 'commands'), 'commands');
+  add('command', path.join(kit, 'code-review', 'cursor', 'commands'), 'commands');
   add('agent', path.join(kit, 'agents'), 'agents');
-  add('agent', path.join(kit, 'src', 'code-review', 'claude', 'agents'), 'agents');
+  add('agent', path.join(kit, 'code-review', 'claude', 'agents'), 'agents');
   const rows = pairs.map((p) => {
     const src = (() => {
       try {

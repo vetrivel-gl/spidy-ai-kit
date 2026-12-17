@@ -1,21 +1,21 @@
-﻿---
+---
 description: Critical end-to-end path in the shared Playwright + TypeScript regression repo.
 ---
 
 # Generate regression
 
-**Rules:** follow `<ai-kit>/docs/command-rules.md` â†’ _Rules_: the nearest repo `AGENTS.md` first, else `<ai-kit>/rules/core.md` plus `ui.md` or `api.md` for this repo kind.
+**Rules:** follow `<ai-kit>/docs/command-rules.md` → _Rules_: the nearest repo `AGENTS.md` first, else `<ai-kit>/rules/core.md` plus `ui.md` or `api.md` for this repo kind.
 
 ## Script first
 
-1. `node <ai-kit>/scripts/run-context.mjs` â€” read the context pack; do not re-read what it summarised. Missing prerequisite â†’ report and **stop**.
+1. `node <ai-kit>/scripts/run-context.mjs` — read the context pack; do not re-read what it summarised. Missing prerequisite → report and **stop**.
 2. Before writing: `node <ai-kit>/scripts/check-rules.mjs --before`. After writing: `--after` must exit 0 before you say "done".
 
 **Model only for:** choosing the critical path and writing the page object and spec.
 
 **One critical path** in the shared Playwright + TypeScript repo. Page object and spec in the team folder already used here. **Not** a single-screen check. **Not** a spec inside a developer repo.
 
-**HARD GATE:** Preview (**Will apply** vs **Will ignore**) â†’ **stop**. Write only the â€œWill applyâ€ rows after **yes / apply / go**.
+**HARD GATE:** Preview (**Will apply** vs **Will ignore**) → **stop**. Write only the “Will apply” rows after **yes / apply / go**.
 
 The nightly Excel report stays in the pipeline. Do not create or edit that file.
 
@@ -33,7 +33,7 @@ Read at most **2** specs and **2** page objects.
 
 ## Rules
 
-Follow [`<ai-kit>/docs/testing/playwright-standards.md`](<ai-kit>/docs/testing/playwright-standards.md) â€” a test must fail when the feature is broken.
+Follow [`<ai-kit>/docs/testing/playwright-standards.md`](<ai-kit>/docs/testing/playwright-standards.md) — a test must fail when the feature is broken.
 
 - Page objects hold locators and actions. The spec holds `expect`.
 - `await` every `expect`; web-first assertions only, no truthy check on a locator, no `if` around an `expect`.
@@ -43,18 +43,18 @@ Follow [`<ai-kit>/docs/testing/playwright-standards.md`](<ai-kit>/docs/testing/p
 - Secrets stay in env.
 - The spec walks the critical path. It does not stop at one control.
 
-## Turn 1 â€” Preview
+## Turn 1 — Preview
 
 | Section     | Content                                                                                                          |
 | ----------- | ---------------------------------------------------------------------------------------------------------------- |
-| Will apply  | spec path Â· page-object path Â· critical path Â· â‰¤ 5 expects                                                       |
-| Fails when  | each expect â†’ the broken behaviour that turns it red                                                             |
-| Will ignore | path Â· why (single screen, other team, missing runner)                                                           |
+| Will apply  | spec path · page-object path · critical path · ≤ 5 expects                                                       |
+| Fails when  | each expect → the broken behaviour that turns it red                                                             |
+| Will ignore | path · why (single screen, other team, missing runner)                                                           |
 | Run command | Playwright command already in this repo, plus `--retries=0 --repeat-each=3` for the new spec. 0 tests run = fail |
 
 **Stop.**
 
-## Turn 2 â€” Apply
+## Turn 2 — Apply
 
 Write only the Will apply spec and the page-object methods it needs.
 
@@ -66,4 +66,3 @@ Write only the Will apply spec and the page-object methods it needs.
 - Treat this as the next step after `/qa <KEY>` scope is approved
 
 Next: none. Run the printed command.
-

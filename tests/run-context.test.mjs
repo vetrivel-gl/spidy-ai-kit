@@ -1,4 +1,4 @@
-﻿import assert from 'node:assert/strict';
+import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
@@ -55,10 +55,7 @@ test('rules: core + ui, core + api, core (+ fallback) for generic; the repo AGEN
     assert.equal(u.rules.source, 'AI_KIT_HOME');
     assert.ok(u.rules.files.every((f) => path.isAbsolute(f)));
     assert.ok(u.agentsMd.endsWith('AGENTS.md'));
-    assert.deepEqual(names(buildContext(api, { noCache: true, env: envFor(home) })), [
-      'core.md',
-      'api.md'
-    ]);
+    assert.deepEqual(names(buildContext(api, { noCache: true, env: envFor(home) })), ['core.md', 'api.md']);
     const g = buildContext(gen, { noCache: true, env: envFor(home) });
     assert.deepEqual(names(g), ['core.md']);
     assert.equal(g.agentsMd, null);
@@ -183,4 +180,3 @@ test('not a git repo: still works, no changed list; CLI exit codes and --json', 
     cleanup(home, gen);
   }
 });
-

@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env node
+#!/usr/bin/env node
 /**
  * Rule drift: keeps the repo's AGENTS.md and the global test automation rules from becoming two sources of truth.
  *
@@ -6,7 +6,7 @@
  *   node scripts/check-rule-drift.mjs --rules-a <dir> --rules-b <dir> [--json]      (kit maintainers: compare two rule sets)
  *
  * Repo mode reports (a) missing pointer to the global rules, (b) verbatim / near-duplicate overlap that should be a
- * pointer instead, (c) repo rules that contradict the global ones. Exit: 0 no findings Â· 1 findings Â· 2 usage/path.
+ * pointer instead, (c) repo rules that contradict the global ones. Exit: 0 no findings · 1 findings · 2 usage/path.
  * Severity: contradiction = fail; missing pointer / overlap = warn.
  */
 import fs from 'node:fs';
@@ -321,8 +321,8 @@ function main() {
   }
   if (flags.json) console.log(JSON.stringify(res, null, 2));
   else {
-    if (res.mode === 'compare') console.log(`rule sets: A ${res.rulesA} rule(s) Â· B ${res.rulesB} rule(s)`);
-    else console.log(`rule drift Â· ${res.repo} Â· kind ${res.kind} Â· AGENTS.md ${res.agentsMd || 'none'}`);
+    if (res.mode === 'compare') console.log(`rule sets: A ${res.rulesA} rule(s) · B ${res.rulesB} rule(s)`);
+    else console.log(`rule drift · ${res.repo} · kind ${res.kind} · AGENTS.md ${res.agentsMd || 'none'}`);
     for (const n of res.notes || []) console.log(`note: ${n}`);
     for (const f of res.findings)
       console.log(
@@ -334,4 +334,3 @@ function main() {
 }
 
 if (isMain(import.meta.url)) main();
-

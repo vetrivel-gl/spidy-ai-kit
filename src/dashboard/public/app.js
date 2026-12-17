@@ -1,4 +1,4 @@
-﻿// Spidy AI Kit dashboard â€” the page. Plain JavaScript, no build step. Everything shown comes from the local server.
+// Spidy AI Kit dashboard — the page. Plain JavaScript, no build step. Everything shown comes from the local server.
 
 // ---------------------------------------------------------------------------------------------------------------
 // Helpers
@@ -287,7 +287,7 @@ function md(src) {
 const scoreClass = (s) => (s == null ? '' : s >= 85 ? 'good' : s >= 60 ? 'mid' : 'poor');
 const scoreBadge = (s, big = false) =>
   s == null
-    ? `<div class="score ${big ? 'big' : ''}" style="--p:0" title="No score"><span>â€“</span></div>`
+    ? `<div class="score ${big ? 'big' : ''}" style="--p:0" title="No score"><span>–</span></div>`
     : `<div class="score ${big ? 'big' : ''} ${scoreClass(s)}" style="--p:${Math.max(0, Math.min(100, s))}" title="Score ${s}/100"><span>${s}</span></div>`;
 
 function mergeChip(m) {
@@ -414,11 +414,11 @@ function renderNav(active) {
 function setTitle(title, sub = '') {
   $('#page-title').textContent = title;
   $('#page-sub').innerHTML = sub;
-  document.title = `${title} Â· Spidy AI Kit`;
+  document.title = `${title} · Spidy AI Kit`;
 }
 
 // The page files are read fresh on every load, the server code only when the dashboard starts: after an update the
-// page can be newer than the server. Then some buttons (Browse, Pull requests â€¦) call endpoints the server lacks.
+// page can be newer than the server. Then some buttons (Browse, Pull requests …) call endpoints the server lacks.
 const PAGE_API_VERSION = 12;
 function drawBanner() {
   const b = $('#banner');
@@ -479,7 +479,7 @@ function reviewListItem(r) {
   return `<div class="list-item" data-review="${esc(r.repo)}/${esc(r.tag)}">
     ${scoreBadge(l.score)}
     <div class="grow">
-      <div class="ellipsis"><b>${esc(prLabel(r))}</b> <span class="muted">Â· ${esc(r.repo)}</span></div>
+      <div class="ellipsis"><b>${esc(prLabel(r))}</b> <span class="muted">· ${esc(r.repo)}</span></div>
       <div class="ellipsis muted small">${esc(r.title)}</div>
     </div>
     <div class="row" style="justify-content:flex-end">${mergeChip(l.merge)}<span class="faint small">${ago(r.updated)}</span></div>
@@ -498,7 +498,7 @@ const filters = { q: '', repo: '', merge: '' };
 
 ROUTES.reviews = async (view) => {
   const d = S.data;
-  setTitle('Reviews', `Every PR the kit has reviewed Â· from <code>${esc(d.settings.reportsDir || 'no folder')}</code>`);
+  setTitle('Reviews', `Every PR the kit has reviewed · from <code>${esc(d.settings.reportsDir || 'no folder')}</code>`);
   const repos = [...new Set(d.reviews.map((r) => r.repo))];
   view.innerHTML = `
     <div class="row mb">
@@ -532,9 +532,9 @@ ROUTES.reviews = async (view) => {
           .map(
             (r) => `<tr class="click" data-review="${esc(r.repo)}/${esc(r.tag)}">
           <td>${scoreBadge(r.latest?.score)}</td>
-          <td><div><b>${esc(prLabel(r))}</b> <span class="muted">Â· ${esc(r.repo)}</span></div><div class="muted small ellipsis" style="max-width:420px">${esc(r.title)}</div></td>
+          <td><div><b>${esc(prLabel(r))}</b> <span class="muted">· ${esc(r.repo)}</span></div><div class="muted small ellipsis" style="max-width:420px">${esc(r.title)}</div></td>
           <td>${mergeChip(r.latest?.merge)}</td>
-          <td>${r.latest?.hasFindings ? countChips(r.latest.counts) : '<span class="faint small">â€“</span>'}</td>
+          <td>${r.latest?.hasFindings ? countChips(r.latest.counts) : '<span class="faint small">–</span>'}</td>
           <td class="num">${r.runs.length}</td>
           <td class="num muted small" title="${esc(dateStr(r.updated))}">${ago(r.updated)}</td></tr>`
           )
@@ -621,7 +621,7 @@ ROUTES.prs = async (view) => {
     $('#pr-body').innerHTML = `
       ${
         sameErr
-          ? `<div class="notice bad mb no-x">${icon('warn')}<div><b>GitHub: ${esc(warn[0].error)}</b> (all ${warn.length} repos). <a href="#" data-ga="${/cannot see|SSO|approved|permission/.test(warn[0].error) ? 'repos' : 'account'}">Fix GitHub access</a> Â· <a href="#" id="pr-retry">Try again</a></div></div>`
+          ? `<div class="notice bad mb no-x">${icon('warn')}<div><b>GitHub: ${esc(warn[0].error)}</b> (all ${warn.length} repos). <a href="#" data-ga="${/cannot see|SSO|approved|permission/.test(warn[0].error) ? 'repos' : 'account'}">Fix GitHub access</a> · <a href="#" id="pr-retry">Try again</a></div></div>`
           : warn.length
             ? `<div class="notice warn mb">${icon('warn')}<div>${warn.map((w) => `<b>${esc(w.repo)}</b>: ${esc(w.error)}`).join('<br>')}<div style="margin-top:4px"><a href="#" data-ga="repos">Check repo access</a></div></div></div>`
             : ''
@@ -636,11 +636,11 @@ ROUTES.prs = async (view) => {
                 (
                   p,
                   i
-                ) => `${i === 0 || items[i - 1].repo !== p.repo ? `<tr class="repo-row"><td colspan="7">${icon('folder', 'style="width:15px;vertical-align:-3px"')} <b>${esc(p.repo)}</b> <span class="faint small">${esc(p.owner)}/${esc(p.ghRepo)} Â· ${plural(items.filter((x) => x.repo === p.repo).length, 'PR')}</span></td></tr>` : ''}<tr class="click" data-pr="${esc(p.repo)}|${p.number}">
-              <td><div><b>#${p.number}</b></div><div class="small ellipsis" style="max-width:460px" title="${esc(p.title)}">${esc(p.title)}</div><div class="faint small mono">${esc(p.head || '')} â†’ ${esc(p.base || '')}</div></td>
+                ) => `${i === 0 || items[i - 1].repo !== p.repo ? `<tr class="repo-row"><td colspan="7">${icon('folder', 'style="width:15px;vertical-align:-3px"')} <b>${esc(p.repo)}</b> <span class="faint small">${esc(p.owner)}/${esc(p.ghRepo)} · ${plural(items.filter((x) => x.repo === p.repo).length, 'PR')}</span></td></tr>` : ''}<tr class="click" data-pr="${esc(p.repo)}|${p.number}">
+              <td><div><b>#${p.number}</b></div><div class="small ellipsis" style="max-width:460px" title="${esc(p.title)}">${esc(p.title)}</div><div class="faint small mono">${esc(p.head || '')} → ${esc(p.base || '')}</div></td>
               <td class="small">${esc(p.author)}${p.bot ? ' <span class="chip">bot</span>' : ''}</td>
               <td>${stateChip(p)}</td>
-              <td class="small">${p.reviewers.length ? esc(p.reviewers.join(', ')) : '<span class="faint">â€“</span>'}</td>
+              <td class="small">${p.reviewers.length ? esc(p.reviewers.join(', ')) : '<span class="faint">–</span>'}</td>
               <td>${prJobChip(p)}${p.review ? `<div class="row" style="flex-wrap:nowrap">${scoreBadge(p.review.score)}<div class="small">${mergeChip(p.review.merge)}<div class="faint">${plural(p.review.runs, 'run')}</div></div></div>` : '<span class="faint small">not reviewed</span>'}</td>
               <td class="num muted small" title="${esc(dateStr(p.updated))}">${ago(p.updated)}</td>
               <td class="num"><div class="menu-wrap"><button class="btn sm primary" data-act="${esc(p.repo)}|${p.number}">${icon('spark')} Actions</button><div class="menu" hidden></div></div></td></tr>
@@ -653,7 +653,7 @@ ROUTES.prs = async (view) => {
               prFilter.state === 'open' ? 'Switch to Closed or All to see older ones.' : 'Nothing matches.'
             )
       }</div>
-      <div class="faint small mt">${plural(items.length, 'pull request')} Â· GitHub access: ${esc(data.source || 'â€“')}${data.login ? ` (${esc(data.login)})` : ''} Â· cached for 3 minutes</div>`;
+      <div class="faint small mt">${plural(items.length, 'pull request')} · GitHub access: ${esc(data.source || '–')}${data.login ? ` (${esc(data.login)})` : ''} · cached for 3 minutes</div>`;
     $$('[data-openjob]', $('#pr-body')).forEach(
       (b) => (b.onclick = (e) => (e.stopPropagation(), openDrawer(b.dataset.openjob)))
     );
@@ -729,17 +729,17 @@ ROUTES.prs = async (view) => {
               ? x.reviews
                   .map(
                     (r) =>
-                      `<span class="chip ${r.state === 'APPROVED' ? 'ok' : r.state === 'CHANGES_REQUESTED' ? 'bad' : 'outline'}" title="${esc(dateStr(r.at))}">${esc(r.user)} Â· ${esc(r.state.toLowerCase().replace('_', ' '))}</span>`
+                      `<span class="chip ${r.state === 'APPROVED' ? 'ok' : r.state === 'CHANGES_REQUESTED' ? 'bad' : 'outline'}" title="${esc(dateStr(r.at))}">${esc(r.user)} · ${esc(r.state.toLowerCase().replace('_', ' '))}</span>`
                   )
                   .join(' ')
               : '<span class="faint">no reviews yet</span>';
             det.firstElementChild.innerHTML = `<div class="pr-facts">
               <div><span class="faint small">Created by</span><b>${esc(x.author)}</b> <span class="faint small">${ago(x.created)}</span></div>
               <div><span class="faint small">Commits</span><b>${x.commits}</b> <span class="faint small">${esc(x.committers.join(', '))}</span></div>
-              <div><span class="faint small">Latest commit</span><b>${esc(x.lastCommit?.author || 'â€“')}</b> <span class="faint small">${ago(x.lastCommit?.date)} Â· <span class="mono">${esc(x.lastCommit?.sha || '')}</span> ${esc(x.lastCommit?.message || '')}</span></div>
-              <div><span class="faint small">Size</span><b>${x.changedFiles} files</b> <span class="faint small"><span style="color:var(--ok)">+${x.additions}</span> <span style="color:var(--bad)">âˆ’${x.deletions}</span></span></div>
+              <div><span class="faint small">Latest commit</span><b>${esc(x.lastCommit?.author || '–')}</b> <span class="faint small">${ago(x.lastCommit?.date)} · <span class="mono">${esc(x.lastCommit?.sha || '')}</span> ${esc(x.lastCommit?.message || '')}</span></div>
+              <div><span class="faint small">Size</span><b>${x.changedFiles} files</b> <span class="faint small"><span style="color:var(--ok)">+${x.additions}</span> <span style="color:var(--bad)">−${x.deletions}</span></span></div>
               <div><span class="faint small">Reviews</span>${rv}</div>
-              <div><span class="faint small">Approved by</span>${x.approvedBy.length ? `<b>${esc(x.approvedBy.join(', '))}</b>` : '<span class="faint">nobody yet</span>'}${x.mergedBy ? ` Â· merged by <b>${esc(x.mergedBy)}</b>` : ''}</div>
+              <div><span class="faint small">Approved by</span>${x.approvedBy.length ? `<b>${esc(x.approvedBy.join(', '))}</b>` : '<span class="faint">nobody yet</span>'}${x.mergedBy ? ` · merged by <b>${esc(x.mergedBy)}</b>` : ''}</div>
             </div>`;
           } catch (err) {
             det.firstElementChild.innerHTML = `<span style="color:var(--bad)">${esc(err.message)}</span>`;
@@ -789,13 +789,13 @@ async function openGithubAccess({ tab = 'account', onDone = null } = {}) {
       ['auto', 'Automatic', 'The first that works: saved token, GH_TOKEN, GITHUB_TOKEN, your active gh account'],
       [
         'saved',
-        `Saved token ${d.saved.token ? `(${d.saved.token})` : 'â€” none saved'}`,
+        `Saved token ${d.saved.token ? `(${d.saved.token})` : '— none saved'}`,
         d.saved.connected ? 'The token pasted on this page' : 'Paste one below first'
       ],
       ...d.gh.accounts.map((g) => [
         `gh:${g.user}`,
         `gh account ${g.user}`,
-        `${g.host}${g.active ? ' Â· active in gh' : ''}`
+        `${g.host}${g.active ? ' · active in gh' : ''}`
       ])
     ];
     const repoRows = d.repos.filter((r) => r.github);
@@ -878,16 +878,16 @@ async function openGithubAccess({ tab = 'account', onDone = null } = {}) {
       body.innerHTML = `<div class="stack">
         <ol class="steps"><li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Create a fine-grained token</a>.</li>
           <li><b>Resource owner: the organisation</b> that owns the repos (not your own account), <b>Repository access</b>: the repos you review.</li>
-          <li>Permissions â†’ Repository: <b>Contents</b> and <b>Pull requests</b> read-only (Pull requests read and write only to post comments).</li>
+          <li>Permissions → Repository: <b>Contents</b> and <b>Pull requests</b> read-only (Pull requests read and write only to post comments).</li>
           <li>If the organisation asks for approval or uses SSO, an owner approves it / you authorize it for SSO on GitHub.</li></ol>
-        <label class="field">Token <span class="req">required</span><input type="password" id="ga-token" autocomplete="off" spellcheck="false" placeholder="${d.saved.token ? `saved ${esc(d.saved.token)} Â· paste to replace` : 'github_pat_â€¦'}"></label>
+        <label class="field">Token <span class="req">required</span><input type="password" id="ga-token" autocomplete="off" spellcheck="false" placeholder="${d.saved.token ? `saved ${esc(d.saved.token)} · paste to replace` : 'github_pat_…'}"></label>
         <label class="field">GitHub address <span class="faint small">optional</span><input type="text" id="ga-host" placeholder="leave empty for github.com"></label>
         <div id="ga-res" class="small"></div>
         <div class="row"><span class="spacer"></span><button class="btn" id="ga-test">Test only</button><button class="btn primary" id="ga-tsave">Test, save and use it</button></div>
       </div>`;
       const payload = () => ({ service: 'github', token: $('#ga-token', body).value, host: $('#ga-host', body).value });
       $('#ga-test', body).onclick = async () => {
-        $('#ga-res', body).textContent = 'Testingâ€¦';
+        $('#ga-res', body).textContent = 'Testing…';
         try {
           const r = await api('integrations/test', { body: payload() });
           $('#ga-res', body).innerHTML =
@@ -897,7 +897,7 @@ async function openGithubAccess({ tab = 'account', onDone = null } = {}) {
         }
       };
       $('#ga-tsave', body).onclick = async () => {
-        $('#ga-res', body).textContent = 'Testingâ€¦';
+        $('#ga-res', body).textContent = 'Testing…';
         try {
           await api('integrations/save', { body: payload() });
           const r = await api('github/prefer', { body: { source: 'saved' } });
@@ -921,7 +921,7 @@ async function openGithubAccess({ tab = 'account', onDone = null } = {}) {
             ? repoRows
                 .map(
                   (r) =>
-                    `<label class="check-row"><input type="checkbox" value="${esc(r.name)}" ${chosen.includes(r.name) ? 'checked' : ''}><span><b>${esc(r.name)}</b> <span class="faint small">${esc(r.github)}${r.project ? ' Â· project' : ''}</span></span></label>`
+                    `<label class="check-row"><input type="checkbox" value="${esc(r.name)}" ${chosen.includes(r.name) ? 'checked' : ''}><span><b>${esc(r.name)}</b> <span class="faint small">${esc(r.github)}${r.project ? ' · project' : ''}</span></span></label>`
                 )
                 .join('')
             : '<p class="muted small">No local repo has a GitHub origin remote. Set the repos folder in Settings.</p>'
@@ -985,7 +985,7 @@ function openReviewActions({
   const m = modal(
     title,
     `<div class="stack">
-      ${prUrl ? `<div class="notice no-x">${icon('pr')}<div><b>${esc(prUrl)}</b>${prContext?.head ? ` Â· branch <code>${esc(prContext.head)}</code>` : ''}</div></div>` : '<p class="muted" style="margin:0">Pick what to do; the next step asks for the PR link and the options (model, your instructions, attachments).</p>'}
+      ${prUrl ? `<div class="notice no-x">${icon('pr')}<div><b>${esc(prUrl)}</b>${prContext?.head ? ` · branch <code>${esc(prContext.head)}</code>` : ''}</div></div>` : '<p class="muted" style="margin:0">Pick what to do; the next step asks for the PR link and the options (model, your instructions, attachments).</p>'}
       <div class="tasks">${PR_ACTIONS.filter(([c]) => cmds.some((k) => k.name === c))
         .map(
           ([c, label, help]) =>
@@ -1049,7 +1049,7 @@ ROUTES.review = async (view, [repo, tag, runName]) => {
   }
   const withFindings = pr.runs.filter((r) => r.hasFindings);
   const current = runName || (withFindings[withFindings.length - 1] || pr.runs[pr.runs.length - 1]).run;
-  setTitle(`${prLabel(pr)} Â· ${pr.repo}`, esc(pr.title));
+  setTitle(`${prLabel(pr)} · ${pr.repo}`, esc(pr.title));
   view.innerHTML =
     '<div class="card card-pad"><div class="skeleton" style="width:40%"></div><div class="skeleton mt"></div></div>';
   const run = await api(
@@ -1089,7 +1089,7 @@ ROUTES.review = async (view, [repo, tag, runName]) => {
               .filter((f) => ['pdf', 'summary', 'html', 'findings'].includes(f.kind))
               .map(
                 (f) =>
-                  `<a href="${fileUrl(f.name)}?download=1">${esc({ pdf: 'PDF report', summary: 'Summary (.md)', html: 'Web report (.html)', findings: 'Findings (.json)' }[f.kind])}${f.name.includes('rereview') ? ' Â· re-review' : ''}</a>`
+                  `<a href="${fileUrl(f.name)}?download=1">${esc({ pdf: 'PDF report', summary: 'Summary (.md)', html: 'Web report (.html)', findings: 'Findings (.json)' }[f.kind])}${f.name.includes('rereview') ? ' · re-review' : ''}</a>`
               )
               .join('')}</div></div>`
           : ''
@@ -1102,8 +1102,8 @@ ROUTES.review = async (view, [repo, tag, runName]) => {
         ? `<div class="tabs">${pr.runs
             .map(
               (r) =>
-                `<button class="${r.run === current ? 'on' : ''}" data-run="${esc(r.run)}">${esc(r.run.replace('run-', 'Run '))}${r.rereview ? ' Â· re-review' : ''}${
-                  r.hasFindings ? ` Â· ${r.score ?? 'â€“'}` : ' Â· scan only'
+                `<button class="${r.run === current ? 'on' : ''}" data-run="${esc(r.run)}">${esc(r.run.replace('run-', 'Run '))}${r.rereview ? ' · re-review' : ''}${
+                  r.hasFindings ? ` · ${r.score ?? '–'}` : ' · scan only'
                 }</button>`
             )
             .join('')}</div>`
@@ -1115,7 +1115,7 @@ ROUTES.review = async (view, [repo, tag, runName]) => {
         ${scoreBadge(Number.isFinite(score.total) ? score.total : null, true)}
         <div class="grow">
           <div class="row">${mergeChip(mainDoc.mergeRecommendation)}${mainDoc.verdict ? `<span class="chip outline">${esc(mainDoc.verdict)}</span>` : ''}${countChips(counts)}</div>
-          <div class="muted small mt" style="margin-top:8px">${score.target ? `Target ${score.target} Â· ` : ''}${mainDoc.headCommit ? `head <code>${esc(String(mainDoc.headCommit).slice(0, 8))}</code> Â· ` : ''}${dateStr(pr.runs.find((r) => r.run === current)?.updated)}</div>
+          <div class="muted small mt" style="margin-top:8px">${score.target ? `Target ${score.target} · ` : ''}${mainDoc.headCommit ? `head <code>${esc(String(mainDoc.headCommit).slice(0, 8))}</code> · ` : ''}${dateStr(pr.runs.find((r) => r.run === current)?.updated)}</div>
         </div>
         ${scoreSpark(pr.runs)}
       </div>
@@ -1235,7 +1235,7 @@ ROUTES.review = async (view, [repo, tag, runName]) => {
 function reviewSummary(fmt, { pr, doc, counts, score, run, pdf }) {
   const b = (t) => (fmt === 'slack' ? `*${t}*` : fmt === 'teams' ? `**${t}**` : t);
   const code = (t) => (fmt === 'plain' ? t : `\`${t}\``);
-  const bullet = fmt === 'plain' ? '-' : 'â€¢';
+  const bullet = fmt === 'plain' ? '-' : '•';
   const merge = String(doc.mergeRecommendation || '').toUpperCase();
   const verdict = merge.includes('DO NOT')
     ? 'Do not merge'
@@ -1249,17 +1249,17 @@ function reviewSummary(fmt, { pr, doc, counts, score, run, pdf }) {
     .sort((x, y) => SEV.indexOf(x.severity) - SEV.indexOf(y.severity))
     .slice(0, 6);
   const lines = [
-    `${b(`${prLabel(pr)} Â· ${pr.repo}`)} â€” ${pr.title}`,
-    `${b('Result')}: ${verdict}${Number.isFinite(score?.total) ? ` Â· score ${score.total}/100${score.target ? ` (target ${score.target})` : ''}` : ''} Â· Critical ${counts.Critical} Â· High ${counts.High} Â· Medium ${counts.Medium} Â· Low ${counts.Low}`
+    `${b(`${prLabel(pr)} · ${pr.repo}`)} — ${pr.title}`,
+    `${b('Result')}: ${verdict}${Number.isFinite(score?.total) ? ` · score ${score.total}/100${score.target ? ` (target ${score.target})` : ''}` : ''} · Critical ${counts.Critical} · High ${counts.High} · Medium ${counts.Medium} · Low ${counts.Low}`
   ];
   if (must.length) {
     lines.push('', b(`Must fix (${must.length})`));
     for (const f of must)
-      lines.push(`${bullet} [${f.severity}] ${f.title}${f.location ? ` â€” ${code(f.location)}` : ''}`);
+      lines.push(`${bullet} [${f.severity}] ${f.title}${f.location ? ` — ${code(f.location)}` : ''}`);
   } else lines.push('', 'No Critical / High / mandatory findings.');
   const other = (doc.findings || []).length - must.length;
   if (other > 0) lines.push(`${bullet} plus ${other} other finding${other === 1 ? '' : 's'} (recommended / optional)`);
-  lines.push('', `${run.replace('run-', 'Run ')}${pdf ? ` Â· report: ${pdf}` : ''}${pr.prUrl ? ` Â· ${pr.prUrl}` : ''}`);
+  lines.push('', `${run.replace('run-', 'Run ')}${pdf ? ` · report: ${pdf}` : ''}${pr.prUrl ? ` · ${pr.prUrl}` : ''}`);
   return lines.join('\n');
 }
 
@@ -1282,7 +1282,7 @@ function scanOnlyView(run, pr) {
       <button class="btn ${j?.canReply ? '' : 'primary'}" data-scan-ai>${icon('spark')} Run the AI review</button></div></div>
     <div class="card-pad"><p class="muted" style="margin-top:0">${why}</p>${
       sc
-        ? `<div class="row">${countChips(sc.counts)}<span class="muted small">${plural(sc.total, 'scan hit')} Â· ${sc.files ?? 'â€“'} files Â· ${sc.diffLines ?? 'â€“'} diff lines Â· ${esc(sc.kind || '')}</span></div>
+        ? `<div class="row">${countChips(sc.counts)}<span class="muted small">${plural(sc.total, 'scan hit')} · ${sc.files ?? '–'} files · ${sc.diffLines ?? '–'} diff lines · ${esc(sc.kind || '')}</span></div>
           <p class="faint small">Scan hits are unconfirmed: the AI review confirms or dismisses each one. They are not findings yet.</p>`
         : ''
     }</div>
@@ -1317,7 +1317,7 @@ function findingCard(f, i) {
       <button class="icon-btn" title="Copy as a review comment" data-copy="${i}">${icon('copy')}</button>
     </div>
     <div class="finding-body">
-      <div class="row small muted"><span>Rule <code>${esc(f.rule || 'â€“')}</code></span>${f.confidence ? `<span>Â· confidence ${esc(f.confidence)}</span>` : ''}${f.source ? `<span>Â· from ${esc(f.source)}</span>` : ''}</div>
+      <div class="row small muted"><span>Rule <code>${esc(f.rule || '–')}</code></span>${f.confidence ? `<span>· confidence ${esc(f.confidence)}</span>` : ''}${f.source ? `<span>· from ${esc(f.source)}</span>` : ''}</div>
       ${f.problem ? `<div class="section-label">Problem</div><div>${esc(f.problem)}</div>` : ''}
       ${f.whyItMatters ? `<div class="section-label">Why it matters</div><div>${esc(f.whyItMatters)}</div>` : ''}
       ${f.recommendation ? `<div class="section-label">How to fix</div><div>${esc(f.recommendation)}</div>` : ''}
@@ -1328,7 +1328,7 @@ function findingCard(f, i) {
         <button class="btn sm" data-copy="${i}">${icon('copy')} Copy as comment</button>
         <button class="btn sm" data-explain="${i}">${icon('spark')} Explain</button>
         <button class="btn sm" data-idea="${i}">${icon('idea')} Save as rule idea</button>
-        <button class="btn sm" data-dismiss="${i}">Not a real problemâ€¦</button>
+        <button class="btn sm" data-dismiss="${i}">Not a real problem…</button>
       </div>
     </div>
   </div>`;
@@ -1336,7 +1336,7 @@ function findingCard(f, i) {
 
 function commentText(f) {
   return [
-    `**${f.severity}${f.fixGate ? ` Â· ${f.fixGate}` : ''}** â€” ${f.title}`,
+    `**${f.severity}${f.fixGate ? ` · ${f.fixGate}` : ''}** — ${f.title}`,
     f.location ? `\`${f.location}\`` : '',
     '',
     f.problem,
@@ -1371,7 +1371,7 @@ function scoreSpark(runs) {
 
 function openDismiss(repo, f) {
   const loc = String(f.location || '').replace(/:\d+(-\d+)?$/, '');
-  // "KC-C1 conditional-assert / title-claims" â†’ "conditional-assert": the scan rule id, without the rule-book id.
+  // "KC-C1 conditional-assert / title-claims" → "conditional-assert": the scan rule id, without the rule-book id.
   const rule =
     String(f.rule || '')
       .split('/')[0]
@@ -1424,7 +1424,7 @@ ROUTES.trends = async (view) => {
     const h = all.filter((x) => new Date(x.at).getTime() >= since);
     const repos = [...new Set(h.map((x) => x.repo))];
     const scored = h.filter((x) => Number.isFinite(x.score));
-    const avg = scored.length ? Math.round(scored.reduce((a, b) => a + b.score, 0) / scored.length) : 'â€“';
+    const avg = scored.length ? Math.round(scored.reduce((a, b) => a + b.score, 0) / scored.length) : '–';
     const tot = (k) => h.reduce((n, x) => n + (x.counts?.[k] || 0), 0);
     const ruleCount = new Map();
     h.forEach((x) =>
@@ -1443,7 +1443,7 @@ ROUTES.trends = async (view) => {
           <div class="card"><div class="card-head"><h2>Scores</h2><span class="muted small">every review in the period</span></div><div class="card-pad">${donut(
             [
               ['On target (85+)', (x) => x.score >= 85, 'var(--ok)'],
-              ['Close (70â€“84)', (x) => x.score >= 70 && x.score < 85, 'var(--warn)'],
+              ['Close (70–84)', (x) => x.score >= 70 && x.score < 85, 'var(--warn)'],
               ['Low (under 70)', (x) => x.score < 70, 'var(--bad)']
             ].map(([label, test, color]) => ({ label, value: scored.filter(test).length, color })),
             130
@@ -1466,8 +1466,8 @@ ROUTES.trends = async (view) => {
               .map((r) => {
                 const rs = h.filter((x) => x.repo === r);
                 const sc = rs.filter((x) => Number.isFinite(x.score));
-                const a = sc.length ? Math.round(sc.reduce((s, x) => s + x.score, 0) / sc.length) : 'â€“';
-                const last = sc[sc.length - 1]?.score ?? 'â€“';
+                const a = sc.length ? Math.round(sc.reduce((s, x) => s + x.score, 0) / sc.length) : '–';
+                const last = sc[sc.length - 1]?.score ?? '–';
                 return `<tr><td><b>${esc(r)}</b></td><td class="num">${rs.length}</td><td class="num">${a}</td><td class="num">${last}</td><td class="num">${rs.reduce((n, x) => n + (x.counts?.Critical || 0), 0)}</td><td class="num">${rs.reduce((n, x) => n + (x.counts?.High || 0), 0)}</td></tr>`;
               })
               .join('')}</tbody></table></div>
@@ -1538,7 +1538,7 @@ async function peopleTab(view) {
   const maxO = Math.max(1, ...d.authors.map((a) => a.opened));
   const maxR = Math.max(1, ...d.reviewers.map((a) => a.reviews));
   const week = (n) =>
-    n ? `<span class="chip brand" title="In the last 7 days">${n}</span>` : '<span class="faint">â€“</span>';
+    n ? `<span class="chip brand" title="In the last 7 days">${n}</span>` : '<span class="faint">–</span>';
   const bar = (n, max, color = '') =>
     `<div class="bar-row" style="grid-template-columns:1fr 28px"><div class="bar"><i style="width:${(n / max) * 100}%${color ? `;background:${color}` : ''}"></i></div><span class="num small">${n}</span></div>`;
   const person = (a) =>
@@ -1635,7 +1635,7 @@ function lineChart(points, repos) {
       return `<path d="${d}" fill="none" stroke="${c}" stroke-width="1.5" opacity="0.35"/>${ps
         .map(
           (p) =>
-            `<circle cx="${x(new Date(p.at).getTime())}" cy="${y(p.score)}" r="3.5" fill="${c}"><title>${esc(repo)} Â· ${esc(dateStr(p.at))} Â· score ${p.score} Â· ${esc(p.merge || '')}</title></circle>`
+            `<circle cx="${x(new Date(p.at).getTime())}" cy="${y(p.score)}" r="3.5" fill="${c}"><title>${esc(repo)} · ${esc(dateStr(p.at))} · score ${p.score} · ${esc(p.merge || '')}</title></circle>`
         )
         .join('')}`;
     })
@@ -1672,13 +1672,13 @@ ROUTES.ideas = async (view) => {
           ? `<div class="grid g2">${list
               .map(
                 (i) => `<div class="card card-pad">
-            <div class="row"><h3 style="flex:1">${esc(i.title)}</h3>${i.count > 1 ? `<span class="chip brand">seen ${i.count}Ã—</span>` : ''}<span class="chip ${i.status === 'added' ? 'ok' : i.status === 'rejected' ? 'bad' : 'warn'}">${esc(i.status)}</span></div>
+            <div class="row"><h3 style="flex:1">${esc(i.title)}</h3>${i.count > 1 ? `<span class="chip brand">seen ${i.count}×</span>` : ''}<span class="chip ${i.status === 'added' ? 'ok' : i.status === 'rejected' ? 'bad' : 'warn'}">${esc(i.status)}</span></div>
             ${i.problem && !String(i.title || '').startsWith(String(i.problem).slice(0, 60)) && !String(i.problem).startsWith(String(i.title || '').slice(0, 60)) ? `<p class="muted">${esc(i.problem)}</p>` : ''}
             ${i.fix ? `<div class="section-label">Fix</div><div>${esc(i.fix)}</div>` : ''}
             ${i.badCode ? `<div class="section-label">Bad</div><pre class="code">${esc(i.badCode)}</pre>` : ''}
             ${i.goodCode ? `<div class="section-label">Good</div><pre class="code suggest">${esc(i.goodCode)}</pre>` : ''}
-            ${i.status === 'pending' && i.id ? `<div class="row mt"><button class="btn sm primary" data-approve="${esc(i.id)}">${icon('check')} Approve â†’ kit rule</button><button class="btn sm danger" data-reject="${esc(i.id)}">Reject</button></div>` : ''}
-            <div class="row small faint mt">${i.id ? `<span class="mono">${esc(i.id)}</span>` : ''}${i.source && i.source !== 'unknown' ? `<span>Â· from ${esc(i.source)}</span>` : ''}${i.scope ? `<span>Â· ${esc(i.scope)}</span>` : ''}${i.url ? `<a href="${esc(i.url)}" target="_blank" rel="noopener">source</a>` : ''}</div>
+            ${i.status === 'pending' && i.id ? `<div class="row mt"><button class="btn sm primary" data-approve="${esc(i.id)}">${icon('check')} Approve → kit rule</button><button class="btn sm danger" data-reject="${esc(i.id)}">Reject</button></div>` : ''}
+            <div class="row small faint mt">${i.id ? `<span class="mono">${esc(i.id)}</span>` : ''}${i.source && i.source !== 'unknown' ? `<span>· from ${esc(i.source)}</span>` : ''}${i.scope ? `<span>· ${esc(i.scope)}</span>` : ''}${i.url ? `<a href="${esc(i.url)}" target="_blank" rel="noopener">source</a>` : ''}</div>
           </div>`
               )
               .join('')}</div>`
@@ -1735,7 +1735,7 @@ function approveIdea(i) {
       <div class="notice no-x"><div><b>${esc(i.title)}</b>${i.problem && !String(i.problem).startsWith(String(i.title || '').slice(0, 60)) ? `<div class="muted small">${esc(String(i.problem).slice(0, 240))}</div>` : ''}</div></div>
       <label class="field">Which checklist should it go in?<select id="ap-where">${RULE_TARGETS.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join('')}</select><span class="help" id="ap-help"></span></label>
       <label class="field">Repo to run in${repoPicker('ap-repo')}<span class="help">Any repo; the rule goes into your local rules, not the repo.</span></label>
-      <div class="notice brand no-x">${icon('info')}<div><b>It goes into your local rules on this machine</b> (after you answer <code>yes</code> to Claude's draft) and every review here uses it from then on. A kit update keeps it, and no repo is changed. To share it with the team: <b>Rules & checklist â†’ Export for a PR</b>, then raise a PR on the ai-kit repo. Nothing is committed or pushed.</div></div>
+      <div class="notice brand no-x">${icon('info')}<div><b>It goes into your local rules on this machine</b> (after you answer <code>yes</code> to Claude's draft) and every review here uses it from then on. A kit update keeps it, and no repo is changed. To share it with the team: <b>Rules & checklist → Export for a PR</b>, then raise a PR on the ai-kit repo. Nothing is committed or pushed.</div></div>
     </div>`,
     {
       okLabel: 'Draft the rule',
@@ -1819,7 +1819,7 @@ const repoPicker = (id = 'repo-pick') => {
 };
 
 ROUTES.tests = async (view) => {
-  setTitle('Tests', 'Run the kitâ€™s test scripts on a repo. Scripts are quick and use no AI.');
+  setTitle('Tests', 'Run the kit’s test scripts on a repo. Scripts are quick and use no AI.');
   if (!S.data.repos.length) {
     view.innerHTML = `<div class="card">${emptyState('test', 'No repos found', 'Set the folder with your repos in <a href="#/settings">Settings</a>.')}</div>`;
     return;
@@ -1837,7 +1837,7 @@ ROUTES.tests = async (view) => {
         ${t('qa-preflight', 'Pre-run check', 'Prerequisites before you run the suite')}
         ${t('check', 'Quality check', 'Lint, typecheck, rule scan and test impact (/check)')}
       </div></div></div>
-    <div class="card mt"><div class="card-head"><h2>With AI</h2><span class="muted small">Claude Code Â· takes minutes Â· uses tokens</span></div>
+    <div class="card mt"><div class="card-head"><h2>With AI</h2><span class="muted small">Claude Code · takes minutes · uses tokens</span></div>
       <div class="card-pad"><div class="tasks">
         ${t('ai-triage', 'AI triage', 'Claude reads the failures and suggests the cause and a test-side fix')}
         ${t('ai-verify', 'Self-review before push', 'Claude reviews your local changes (/verify-code)')}
@@ -1878,9 +1878,9 @@ ROUTES.health = async (view) => {
         )
         .join('')}</tbody></table></div>
       <div class="grid g3 mt">
-        <div class="card card-pad"><h3>Production hosts (blocked)</h3><p class="mono small">${esc(g.productionHosts.join(', ') || 'â€“')}</p></div>
-        <div class="card card-pad"><h3>Stage / test hosts (allowed)</h3><p class="mono small">${esc(g.nonProductionHosts.join(', ') || 'â€“')}</p></div>
-        <div class="card card-pad"><h3>Protected branches</h3><p class="mono small">${esc(g.protectedBranches.join(', ') || 'â€“')}</p></div>
+        <div class="card card-pad"><h3>Production hosts (blocked)</h3><p class="mono small">${esc(g.productionHosts.join(', ') || '–')}</p></div>
+        <div class="card card-pad"><h3>Stage / test hosts (allowed)</h3><p class="mono small">${esc(g.nonProductionHosts.join(', ') || '–')}</p></div>
+        <div class="card card-pad"><h3>Protected branches</h3><p class="mono small">${esc(g.protectedBranches.join(', ') || '–')}</p></div>
       </div>
       <div class="card mt"><div class="card-head"><h2>Recent blocks and questions</h2><span class="muted small">${plural(g.audit.length, 'entry')}, newest first; secrets are removed</span></div>${
         g.audit.length
@@ -1903,7 +1903,7 @@ ROUTES.health = async (view) => {
           ? `<table><thead><tr><th>Case</th><th>PR</th><th class="num">Known defects</th><th>Expected merge</th><th class="num">Min recall</th></tr></thead><tbody>${e.cases
               .map(
                 (c) =>
-                  `<tr><td><b>${esc(c.id)}</b>${c.template ? ' <span class="chip outline">template</span>' : ''}</td><td class="mono small">${esc(c.prUrl)}</td><td class="num">${c.expect}</td><td>${esc(c.expectMerge)}</td><td class="num">${c.minRecall ?? 'â€“'}</td></tr>`
+                  `<tr><td><b>${esc(c.id)}</b>${c.template ? ' <span class="chip outline">template</span>' : ''}</td><td class="mono small">${esc(c.prUrl)}</td><td class="num">${c.expect}</td><td>${esc(c.expectMerge)}</td><td class="num">${c.minRecall ?? '–'}</td></tr>`
               )
               .join('')}</tbody></table>`
           : emptyState('check', 'No eval cases', 'Copy evals/golden/example.json to your cases folder to add one.')
@@ -1919,7 +1919,7 @@ ROUTES.health = async (view) => {
         <div>Tickets</div><div>${esc(d.project.ticketSystem)}</div>
       </div></div>
       <div class="card card-pad"><h2>Kit</h2><div class="kv mt">
-        <div>Version</div><div>${esc(d.kitVersion || 'â€“')}</div>
+        <div>Version</div><div>${esc(d.kitVersion || '–')}</div>
         <div>Kit folder</div><div class="mono small">${esc(d.kitDir)}</div>
         <div>Claude Code</div><div>${d.claude ? '<span class="chip ok">found</span>' : '<span class="chip warn">not found</span>'}</div>
         <div>Repos</div><div>${d.repos.length}</div>
@@ -1957,7 +1957,7 @@ ROUTES.health = async (view) => {
           `<tr><td><b>${esc(x.check)}</b></td><td>${st(x.status)}</td><td class="small">${esc(x.detail)}</td><td class="small">${
             x.fix
               ? `${esc(x.fix)} ${/^Run: /.test(x.fix) ? `<button class="icon-btn" title="Copy command" data-cmd="${esc(x.fix.replace(/^Run: /, '').replace(/ \(from.*\)$/, ''))}">${icon('copy')}</button>` : ''}`
-              : '<span class="faint">â€“</span>'
+              : '<span class="faint">–</span>'
           }</td></tr>`
       )
       .join('')}</tbody></table>`;
@@ -1993,7 +1993,7 @@ ROUTES.usage = async (view) => {
       [
         st.scriptsFirst,
         'Script-only commands run without AI',
-        '/doctor, /check, /qa triage â€¦ cost nothing.',
+        '/doctor, /check, /qa triage … cost nothing.',
         '#/settings'
       ],
       [
@@ -2006,13 +2006,13 @@ ROUTES.usage = async (view) => {
         !ghOn.length,
         'No GitHub MCP server loaded',
         ghOn.length
-          ? `On: ${ghOn.map((m) => m.name).join(', ')} â€” its tool list is sent with every chat.`
+          ? `On: ${ghOn.map((m) => m.name).join(', ')} — its tool list is sent with every chat.`
           : 'No MCP tool list is added to every chat.',
         '#/connections'
       ],
       [
         tRules.length > 0 && tRules.every((x) => x.level !== 'off'),
-        'Token guardrails on (T1â€“T3)',
+        'Token guardrails on (T1–T3)',
         'Blocks reading whole large files, lockfiles and whole PR diffs into the chat.',
         '#/health'
       ],
@@ -2039,11 +2039,11 @@ ROUTES.usage = async (view) => {
       : `<div class="card-head"><h2>Runs from this dashboard</h2><span class="muted small">measured from Claude's own report at the end of each turn</span></div>
         ${
           runs.rows?.length
-            ? `<div class="grid g4 card-pad" style="padding-bottom:0">${stat('AI runs', t.runs, `last ${usageDays} days`)}${stat('Tokens processed', fmtK(t.processed), 'input + cache + output')}${stat('New tokens', fmtK(t.fresh), 'new input + output: what costs most')}${stat('Cost', t.cost ? `$${t.cost.toFixed(2)}` : 'â€“', 'as Claude Code reports it')}</div>
+            ? `<div class="grid g4 card-pad" style="padding-bottom:0">${stat('AI runs', t.runs, `last ${usageDays} days`)}${stat('Tokens processed', fmtK(t.processed), 'input + cache + output')}${stat('New tokens', fmtK(t.fresh), 'new input + output: what costs most')}${stat('Cost', t.cost ? `$${t.cost.toFixed(2)}` : '–', 'as Claude Code reports it')}</div>
               <table class="mt"><thead><tr><th>Task</th><th class="num">Runs</th><th class="num">Per run</th><th class="num">New input</th><th class="num">Output</th><th class="num">Cache read</th><th class="num">Cost</th><th>Model</th></tr></thead><tbody>${runs.rows
                 .map(
                   (x) =>
-                    `<tr><td><b>${esc(x.command)}</b></td><td class="num">${x.runs}</td><td class="num"><b>${fmtK(x.perRun)}</b></td><td class="num">${fmtK(x.input)}</td><td class="num">${fmtK(x.output)}</td><td class="num">${fmtK(x.cacheRead)}</td><td class="num">${x.cost ? `$${x.cost.toFixed(2)}` : 'â€“'}</td><td class="small">${esc(x.models.join(', ') || 'default')}</td></tr>`
+                    `<tr><td><b>${esc(x.command)}</b></td><td class="num">${x.runs}</td><td class="num"><b>${fmtK(x.perRun)}</b></td><td class="num">${fmtK(x.input)}</td><td class="num">${fmtK(x.output)}</td><td class="num">${fmtK(x.cacheRead)}</td><td class="num">${x.cost ? `$${x.cost.toFixed(2)}` : '–'}</td><td class="small">${esc(x.models.join(', ') || 'default')}</td></tr>`
                 )
                 .join('')}</tbody></table>`
             : emptyState(
@@ -2068,8 +2068,8 @@ ROUTES.usage = async (view) => {
                   ''
                 )}</tbody></table><div class="card-pad muted small">Processed = cache read + new input + output. Cache reads cost far less than new input.</div>`
             : `<div class="card-pad"><p class="muted" style="margin-top:0">Nothing measured yet. The meter is a Claude Code hook the kit installs; it logs one line after every reply.</p>
-              <ol class="steps"><li>In the ai-kit folder run <code>node install.mjs --update</code> (the meter is on by default; <code>--no-token-meter</code> turns it off).</li><li>Restart Claude Code so it loads the hook.</li><li>Use the kit as usual (<code>/pr-code-review</code>, <code>/qa</code> â€¦). Rows appear here, per command.</li><li>In a terminal, <code>node ~/.ai-kit/hooks/token-meter.mjs --report</code> shows the same table.</li></ol>
-              <p class="muted small">Check it on <a href="#/health">Health</a> â†’ Doctor: the <b>Token meter</b> row should say PASS.</p></div>`
+              <ol class="steps"><li>In the ai-kit folder run <code>node install.mjs --update</code> (the meter is on by default; <code>--no-token-meter</code> turns it off).</li><li>Restart Claude Code so it loads the hook.</li><li>Use the kit as usual (<code>/pr-code-review</code>, <code>/qa</code> …). Rows appear here, per command.</li><li>In a terminal, <code>node ~/.ai-kit/hooks/token-meter.mjs --report</code> shows the same table.</li></ol>
+              <p class="muted small">Check it on <a href="#/health">Health</a> → Doctor: the <b>Token meter</b> row should say PASS.</p></div>`
       }`;
   };
   draw();
@@ -2109,11 +2109,11 @@ function cmdGroup(name, source) {
 let cmdQuery = '';
 let cmdSub = 'review';
 const AGENT_HINT = {
-  'api-tester': 'For example: KC-123 â€” POST /v1/companies, mode preview',
-  'ui-tester': 'For example: KC-123 â€” the Scheduler Groups list screen, mode preview',
-  'regression-writer': 'For example: the login â†’ create company â†’ logout path, mode preview',
+  'api-tester': 'For example: KC-123 — POST /v1/companies, mode preview',
+  'ui-tester': 'For example: KC-123 — the Scheduler Groups list screen, mode preview',
+  'regression-writer': 'For example: the login → create company → logout path, mode preview',
   'test-fixer': 'For example: fix the failures in the last run, mode preview',
-  'qa-scope': 'For example: KC-123 â€” which test layers does it need?',
+  'qa-scope': 'For example: KC-123 — which test layers does it need?',
   'pr-reviewer': 'For example: review https://github.com/<org>/<repo>/pull/22'
 };
 
@@ -2175,7 +2175,7 @@ ROUTES.agents = async (view) => {
                     .join(
                       ''
                     )}</div><span class="spacer"></span><div class="search">${icon('search')}<input type="text" id="cq" placeholder="Search all commands" value="${esc(cmdQuery)}"></div></div>
-                  ${shown.map(([, label, l]) => `<div class="card mb"><div class="card-head"><h2>${esc(label)}</h2><span class="muted small">${plural(l.length, 'command')} Â· each runs inside the repo you pick</span></div>${l.map(row).join('') || `<div class="card-pad muted small">${cmdSub === 'yours' ? 'None yet: add your own under <a href="#" data-goto-mine>My kit</a>.' : 'None.'}</div>`}</div>`).join('') || `<div class="card">${emptyState('search', 'No command matches', '')}</div>`}`;
+                  ${shown.map(([, label, l]) => `<div class="card mb"><div class="card-head"><h2>${esc(label)}</h2><span class="muted small">${plural(l.length, 'command')} · each runs inside the repo you pick</span></div>${l.map(row).join('') || `<div class="card-pad muted small">${cmdSub === 'yours' ? 'None yet: add your own under <a href="#" data-goto-mine>My kit</a>.' : 'None.'}</div>`}</div>`).join('') || `<div class="card">${emptyState('search', 'No command matches', '')}</div>`}`;
                 })()
               : `<div class="card card-pad" style="max-width:820px"><div class="stack">
                 <label class="field">Repo${repoPicker('ask-repo')}</label>
@@ -2499,7 +2499,7 @@ function newCustom(kind, done, name = '') {
   const isRule = kind === 'rule';
   const ph = {
     agent:
-      'You are a reviewer for our API test suite. For every new spec, check thatâ€¦ Always report file:line. Never edit files.',
+      'You are a reviewer for our API test suite. For every new spec, check that… Always report file:line. Never edit files.',
     command:
       'Look at the changed files in this branch and list every new spec without a test-case ID. Use git diff --name-only.',
     rule: '- Every new spec has a test-case ID in its title.\n- Never use hard waits (waitForTimeout); wait for a locator.\n- Clean up created data in afterEach.'
@@ -2537,10 +2537,10 @@ function newCustom(kind, done, name = '') {
 }
 
 const editsOn = () => !!S.data?.settings?.allowEdits;
-const EDITS_OFF = `<div class="notice no-x small">${'__LOCK__'}<div><b>Read-only run.</b> File edits from the dashboard are off, so Claude reads, searches and runs the kit scripts only. Change it in <a href="#/settings" data-st="s-safety">Settings â†’ Safety</a>.</div></div>`;
+const EDITS_OFF = `<div class="notice no-x small">${'__LOCK__'}<div><b>Read-only run.</b> File edits from the dashboard are off, so Claude reads, searches and runs the kit scripts only. Change it in <a href="#/settings" data-st="s-safety">Settings → Safety</a>.</div></div>`;
 function editsField(defaultOn, why) {
   if (!editsOn()) return EDITS_OFF.replace('__LOCK__', icon('lock'));
-  return `<label class="notice ${defaultOn ? 'warn' : ''}" style="cursor:pointer"><input type="checkbox" id="m-edits" ${defaultOn ? 'checked' : ''}> <span>Let Claude edit files in the repo${why ? ` â€” ${esc(why)}` : ''}. Off: it can read, search and run node / git / gh only. It never commits, pushes or posts to GitHub.</span></label>`;
+  return `<label class="notice ${defaultOn ? 'warn' : ''}" style="cursor:pointer"><input type="checkbox" id="m-edits" ${defaultOn ? 'checked' : ''}> <span>Let Claude edit files in the repo${why ? ` — ${esc(why)}` : ''}. Off: it can read, search and run node / git / gh only. It never commits, pushes or posts to GitHub.</span></label>`;
 }
 
 function runAgentModal(a) {
@@ -2579,7 +2579,7 @@ function runCommandModal(c, preset = {}) {
   const placeholder = /review|re-review|address|verify-functional/.test(c.name)
     ? 'https://github.com/<org>/<repo>/pull/<n>'
     : c.name === 'qa'
-      ? 'KC-123 ui   Â·   triage   Â·   fix'
+      ? 'KC-123 ui   ·   triage   ·   fix'
       : 'optional';
   if (preset.repo) pickedRepo = preset.repo;
   const kind = kindOf('ai-command', { command: c.name });
@@ -2591,7 +2591,7 @@ function runCommandModal(c, preset = {}) {
     `<div class="stack">
       <p class="muted" style="margin:0">${esc(c.description)}</p>
       <label class="field">Repo${repoPicker('m-repo')}</label>
-      ${preset.prContext?.head ? `<div class="notice brand">${icon('pr')}<div>PR #${esc(preset.prContext.number)}: branch <code>${esc(preset.prContext.head)}</code> â†’ <code>${esc(preset.prContext.base || '')}</code>. Claude is told to review that branch, whatever is checked out locally.</div></div>` : ''}
+      ${preset.prContext?.head ? `<div class="notice brand">${icon('pr')}<div>PR #${esc(preset.prContext.number)}: branch <code>${esc(preset.prContext.head)}</code> → <code>${esc(preset.prContext.base || '')}</code>. Claude is told to review that branch, whatever is checked out locally.</div></div>` : ''}
       <label class="field">Arguments<input type="text" id="m-args" placeholder="${esc(placeholder)}" value="${esc(preset.args || '')}"><span class="help">Whatever you would type after <code>/${esc(c.name)}</code>.${direct ? ' Runs as a script: no AI, no tokens (token saver).' : c.name === 'qa' && S.data.settings.scriptsFirst ? ' <code>triage</code>, <code>history</code>, <code>locators</code>, <code>coverage</code>, <code>preflight</code> run as scripts (no AI).' : ''}</span></label>
       ${c.reviewOnly || direct || c.name === 'update-rules' || ['pr-code-review', 're-review', 'review-report', 'verify-code', 'verify-functional', 'review-help'].includes(c.name) ? '' : editsField(editsDefault, '')}
       ${c.name === 'update-rules' ? `<div class="notice no-x small">${icon('lock')}<div>Claude may change the <b>kit's rule files only</b> (the guardrails keep it out of your repos), and only after you answer <code>yes</code> to its proposal.</div></div>` : ''}
@@ -2882,7 +2882,7 @@ function openPageBrowser({ files = false, title = 'Pick a folder', start = '', o
         sorted
           .map(
             (e) =>
-              `<button class="br-item ${e.secret ? 'secret' : ''}" data-p="${esc(e.path)}" data-dir="${e.dir ? 1 : 0}" ${e.secret ? 'disabled title="Holds tokens or keys: cannot be attached"' : ''}>${icon(e.dir ? 'folder' : 'file', 'style="width:16px"')}<span class="ellipsis">${esc(e.name)}</span><span class="faint small" style="margin-left:auto;white-space:nowrap">${!e.dir ? `${fmtK(e.size)}B Â· ` : ''}${when(e.mtime)}</span></button>`
+              `<button class="br-item ${e.secret ? 'secret' : ''}" data-p="${esc(e.path)}" data-dir="${e.dir ? 1 : 0}" ${e.secret ? 'disabled title="Holds tokens or keys: cannot be attached"' : ''}>${icon(e.dir ? 'folder' : 'file', 'style="width:16px"')}<span class="ellipsis">${esc(e.name)}</span><span class="faint small" style="margin-left:auto;white-space:nowrap">${!e.dir ? `${fmtK(e.size)}B · ` : ''}${when(e.mtime)}</span></button>`
           )
           .join('') || '<div class="muted small" style="padding:10px">Empty folder.</div>'
       }</div>`;
@@ -2920,24 +2920,24 @@ function openPageBrowser({ files = false, title = 'Pick a folder', start = '', o
 // ---------------------------------------------------------------------------------------------------------------
 
 const TRANSPORT_TEXT = {
-  rest: ['REST only', 'The kitâ€™s scripts call the API and pass Claude a short summary. Fewest tokens.'],
+  rest: ['REST only', 'The kit’s scripts call the API and pass Claude a short summary. Fewest tokens.'],
   both: ['REST, then MCP', 'REST first; Claude may also use the MCP server when it is connected.'],
   mcp: [
     'MCP only',
-    'Claude calls the MCP serverâ€™s tools. Replies are large, and its tool list is loaded into every chat.'
+    'Claude calls the MCP server’s tools. Replies are large, and its tool list is loaded into every chat.'
   ]
 };
 const WHERE = (s) =>
   s.tool === 'cursor'
     ? 'Cursor'
     : s.scope === 'user'
-      ? 'Claude Code Â· all projects'
+      ? 'Claude Code · all projects'
       : s.scope === 'local'
-        ? `Claude Code Â· ${s.project.split(/[\\/]/).pop()}`
+        ? `Claude Code · ${s.project.split(/[\\/]/).pop()}`
         : `Repo ${s.repo} (.mcp.json)`;
 
 ROUTES.connections = async (view) => {
-  setTitle('Connections', 'Tokens for the kitâ€™s REST scripts, the GitHub CLI, and MCP servers');
+  setTitle('Connections', 'Tokens for the kit’s REST scripts, the GitHub CLI, and MCP servers');
   view.innerHTML = '<div class="card card-pad"><div class="skeleton"></div><div class="skeleton mt"></div></div>';
   let data = await api('integrations');
   const draw = () => {
@@ -2957,7 +2957,7 @@ ROUTES.connections = async (view) => {
           <div>Kit commands use</div><div><div class="seg" data-transport="${k}">${['rest', 'both', 'mcp']
             .map(
               (t) =>
-                `<button class="${st.transport === t ? 'on' : ''}" data-t="${t}">${TRANSPORT_TEXT[t][0]}${t === 'rest' ? ' â˜…' : ''}</button>`
+                `<button class="${st.transport === t ? 'on' : ''}" data-t="${t}">${TRANSPORT_TEXT[t][0]}${t === 'rest' ? ' ★' : ''}</button>`
             )
             .join(
               ''
@@ -3000,7 +3000,7 @@ ROUTES.connections = async (view) => {
                 .map(
                   (
                     m
-                  ) => `<tr><td><b>${esc(m.name)}</b>${m.github ? ' <span class="chip brand">GitHub</span>' : ''}</td><td class="small">${esc(WHERE(m))}</td><td class="mono small">${esc(m.kind)} Â· ${esc(m.target || 'â€“')}</td>
+                  ) => `<tr><td><b>${esc(m.name)}</b>${m.github ? ' <span class="chip brand">GitHub</span>' : ''}</td><td class="small">${esc(WHERE(m))}</td><td class="mono small">${esc(m.kind)} · ${esc(m.target || '–')}</td>
                   <td>${m.hasSecret ? '<span class="chip outline" title="Its settings hold a token">token inside</span>' : ''}</td>
                   <td class="num">${m.readOnly ? '<span class="muted small" title="Shared in git; change it in the repo">in repo</span>' : `<button class="switch ${m.on ? 'on' : ''}" data-mcp="${esc(m.id)}" title="${m.on ? 'Turn off' : 'Turn on'}" aria-pressed="${m.on}"><i></i></button>`}</td></tr>`
                 )
@@ -3030,7 +3030,7 @@ ROUTES.connections = async (view) => {
         (b.onclick = async () => {
           const out = $(`#res-${b.dataset.test}`);
           out.style.padding = '0 20px 14px';
-          out.textContent = 'Testingâ€¦';
+          out.textContent = 'Testing…';
           try {
             const r = await api('integrations/test', { body: { service: b.dataset.test } });
             out.innerHTML = `<span style="color:var(--ok)">${esc(r.message)}</span>${r.warning ? ` <span style="color:var(--warn)">${esc(r.warning)}</span>` : ''}`;
@@ -3106,7 +3106,7 @@ ROUTES.connections = async (view) => {
               off
                 ? `${esc(WHERE(m))} will stop loading this server. Its settings are kept here so you can turn it back on.`
                 : `Puts ${esc(m.name)} back in ${esc(WHERE(m))} with the settings it had.`
-            }</p>${m.tool === 'claude' ? '<p class="muted small">This uses Claude Codeâ€™s own <code>claude mcp</code> command.</p>' : ''}`,
+            }</p>${m.tool === 'claude' ? '<p class="muted small">This uses Claude Code’s own <code>claude mcp</code> command.</p>' : ''}`,
             {
               okLabel: off ? 'Turn off' : 'Turn on',
               narrow: true,
@@ -3140,7 +3140,7 @@ ROUTES.connections = async (view) => {
             'token',
             `Token ${st.token ? '' : '<span class="req">required</span>'}`,
             '',
-            `placeholder="${st.token ? `saved ${esc(st.token)} Â· leave empty to keep` : 'github_pat_â€¦ or ghp_â€¦'}"`
+            `placeholder="${st.token ? `saved ${esc(st.token)} · leave empty to keep` : 'github_pat_… or ghp_…'}"`
           )
         : k === 'jira'
           ? field(
@@ -3159,7 +3159,7 @@ ROUTES.connections = async (view) => {
               'token',
               'Token',
               '',
-              `placeholder="${st.token ? `saved ${esc(st.token)} Â· leave empty to keep` : 'API token'}"`
+              `placeholder="${st.token ? `saved ${esc(st.token)} · leave empty to keep` : 'API token'}"`
             )
           : field(
               'host',
@@ -3172,14 +3172,14 @@ ROUTES.connections = async (view) => {
               'token',
               'Token (optional on Cloud)',
               '',
-              `placeholder="${st.token ? `saved ${esc(st.token)} Â· leave empty to keep` : 'empty = use the Jira token'}"`
+              `placeholder="${st.token ? `saved ${esc(st.token)} · leave empty to keep` : 'empty = use the Jira token'}"`
             );
     const steps =
       k === 'github'
         ? `<ol class="steps">
             <li><a href="${esc(def.tokenUrl)}" target="_blank" rel="noopener">Create a fine-grained token on GitHub</a> (opens github.com).</li>
             <li><b>Resource owner</b>: your organisation (the one that owns the repos). <b>Repository access</b>: only the repos you review.</li>
-            <li><b>Permissions</b> â†’ Repository: <b>Contents</b> read-only, <b>Pull requests</b> read-only (read and write only if you post review comments), <b>Metadata</b> read-only (added by itself).</li>
+            <li><b>Permissions</b> → Repository: <b>Contents</b> read-only, <b>Pull requests</b> read-only (read and write only if you post review comments), <b>Metadata</b> read-only (added by itself).</li>
             <li>Generate, copy the token (it starts with <code>github_pat_</code>), paste it below, press <b>Test only</b>, then <b>Test and save</b>.</li>
           </ol>
           <div class="notice no-x">${icon('info')}<div>Already logged in with <code>gh auth login</code>? You do not need a token: the kit uses your gh login automatically (see the top of Connections).</div></div>`
@@ -3196,7 +3196,7 @@ ROUTES.connections = async (view) => {
         onOk: async () => {
           const body = { service: k, host: $('#c-host')?.value, token: $('#c-token')?.value };
           if ($('#c-email')) body.email = $('#c-email').value;
-          $('#c-result').textContent = 'Testingâ€¦';
+          $('#c-result').textContent = 'Testing…';
           let r;
           try {
             r = await api('integrations/save', { body });
@@ -3218,7 +3218,7 @@ ROUTES.connections = async (view) => {
     testBtn.onclick = async () => {
       const body = { service: k, host: $('#c-host')?.value, token: $('#c-token')?.value };
       if ($('#c-email')) body.email = $('#c-email').value;
-      $('#c-result').textContent = 'Testingâ€¦';
+      $('#c-result').textContent = 'Testing…';
       $('#m-err', m.el).textContent = '';
       try {
         const r = await api('integrations/test', { body });
@@ -3265,7 +3265,7 @@ ROUTES.settings = async (view) => {
         <div class="card card-pad" id="s-general"><h2>General</h2><div class="stack mt">
           <label class="check-row"><input type="checkbox" id="s-auto" ${st.autoRefresh !== false ? 'checked' : ''}><span><b>Auto refresh</b><div class="muted small">Reload pull requests, reviews and the rest while the page is open. New results in the reports folder still show at once.</div></span></label>
           <label class="field" style="max-width:320px">Refresh every<select id="s-every">${[1, 2, 5, 10, 15, 30, 60].map((n) => `<option value="${n}" ${(st.refreshMinutes || 5) === n ? 'selected' : ''}>${n} minute${n === 1 ? '' : 's'}</option>`).join('')}</select><span class="help">GitHub allows 5,000 requests an hour; 5 minutes is plenty.</span></label>
-          <div class="kept-box"><b>Kept on this computer</b><div class="muted small">Pages remember their filters and picks (Home repo, Feedback points repo / PR / priority, Docs type, tabs) so they look the same when you come back. Answers you save stay under Activity â†’ Saved.</div>
+          <div class="kept-box"><b>Kept on this computer</b><div class="muted small">Pages remember their filters and picks (Home repo, Feedback points repo / PR / priority, Docs type, tabs) so they look the same when you come back. Answers you save stay under Activity → Saved.</div>
             <div class="row mt" style="gap:8px"><button type="button" class="btn sm" id="s-reset-kept">${icon('refresh')} Reset filters and picks</button><a class="btn sm" href="#/activity" id="s-saved">${icon('save')} Saved answers</a></div></div>
         </div></div>
 
@@ -3279,7 +3279,7 @@ ROUTES.settings = async (view) => {
 
         <div class="card card-pad" id="s-folders"><h2>Folders & defaults</h2><div class="stack mt">
           ${pathField('s-root', 'Repos folder', st.root, 'The folder that holds your repos. Every git repo directly inside it is listed.', 'dir')}
-          ${pathField('s-reports', 'Review reports folder', st.reportsDir, 'Where reviews write their PDFs and findings. Reviews started here use this folder too. Empty = the kitâ€™s own setting.', 'dir')}
+          ${pathField('s-reports', 'Review reports folder', st.reportsDir, 'Where reviews write their PDFs and findings. Reviews started here use this folder too. Empty = the kit’s own setting.', 'dir')}
           <label class="field">Default repo<select id="s-repo"><option value="">First UI / API repo</option>${d.repos.map((r) => `<option ${st.defaultRepo === r.name ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</select><span class="help">Picked first in every form.</span></label>
         </div></div>
 
@@ -3292,7 +3292,7 @@ ROUTES.settings = async (view) => {
                     (
                       p
                     ) => `<tr><td><b>${esc(p.name)}</b>${p.builtIn ? ' <span class="chip outline">built-in</span>' : ''}${projects.activeSlug === p.slug ? ' <span class="chip ok">active</span>' : ''}</td>
-                  <td class="small mono">${esc([...(p.repoMatch?.prefixes || []).map((x) => `${x}*`), ...(p.repoMatch?.names || [])].join(', ') || 'â€“')}</td><td class="small mono">${esc(p.rules?.core || '')}</td>
+                  <td class="small mono">${esc([...(p.repoMatch?.prefixes || []).map((x) => `${x}*`), ...(p.repoMatch?.names || [])].join(', ') || '–')}</td><td class="small mono">${esc(p.rules?.core || '')}</td>
                   <td class="num">${p.builtIn ? '' : `<button class="btn sm" data-pedit="${esc(p.slug)}">Edit</button>`} ${projects.activeSlug === p.slug ? '' : `<button class="btn sm primary" data-puse="${esc(p.slug)}">Use</button>`}</td></tr>`
                   )
                   .join('')}</tbody></table>`
@@ -3304,7 +3304,7 @@ ROUTES.settings = async (view) => {
           <div class="grid g2">${d.models.tasks
             .map(
               (t) =>
-                `<label class="field">${esc({ review: 'Reviews (/pr-code-review, /re-review â€¦)', tests: 'Tests (/qa, triage, generate)', agents: 'Agents', ask: 'Chat and Ask Claude' }[t])}<select data-model="${t}">${d.models.choices
+                `<label class="field">${esc({ review: 'Reviews (/pr-code-review, /re-review …)', tests: 'Tests (/qa, triage, generate)', agents: 'Agents', ask: 'Chat and Ask Claude' }[t])}<select data-model="${t}">${d.models.choices
                   .map(
                     (c) =>
                       `<option value="${esc(c.id)}" ${st.models[t] === c.id ? 'selected' : ''}>${esc(c.label)}</option>`
@@ -3318,7 +3318,7 @@ ROUTES.settings = async (view) => {
 
         <div class="card card-pad" id="s-saver"><h2>Token saver</h2><div class="stack mt">
           <label class="row" style="gap:8px"><input type="checkbox" id="s-scripts" ${st.scriptsFirst ? 'checked' : ''}> <span><b>Run script-only commands without AI</b> (recommended). ${esc(d.scriptCommands.map((c) => `/${c}`).join(', '))} run their script directly: seconds, no tokens. Turn off only to have Claude explain their output.</span></label>
-          <label class="field" style="max-width:420px">Stop a run after this many Claude turns<input type="number" id="s-turns" min="0" max="500" value="${st.maxTurns || 0}"><span class="help">0 = no limit. A guard against a run that goes in circles. Reviews usually need 30â€“80 turns, so keep it above 100 if you set one.</span></label>
+          <label class="field" style="max-width:420px">Stop a run after this many Claude turns<input type="number" id="s-turns" min="0" max="500" value="${st.maxTurns || 0}"><span class="help">0 = no limit. A guard against a run that goes in circles. Reviews usually need 30–80 turns, so keep it above 100 if you set one.</span></label>
           <label class="row" style="gap:8px"><input type="checkbox" id="s-gap" ${st.gapPass ? 'checked' : ''}> <span><b>Gap pass on every review</b>: after the checklist and the open review, one more look for what the rules missed. Better coverage, more tokens. Off = choose it per review in Options.</span></label>
           <p class="muted small" style="margin:0">Reviews always use the kit scripts for the diff, scan and PDF, and Claude only for judgement. Set GitHub to <b>REST only</b> in <a href="#/connections">Connections</a> to keep MCP tool lists out of every chat.</p>
         </div></div>
@@ -3333,14 +3333,14 @@ ROUTES.settings = async (view) => {
           <div class="notice ok no-x">${icon('lock')}<div><b>Always on:</b> nothing started here commits, pushes, merges, rebases, opens a PR or posts to GitHub (comments, reviews, approvals). <code>/ship</code> runs only in your own terminal. The kit guardrails (M8) block it even if Claude tries.</div></div>
           <label class="check-row"><input type="checkbox" id="s-edits" ${st.allowEdits ? 'checked' : ''}><span><b>Allow file edits when I ask for them</b><div class="muted small">Off (default): every AI run is read-only. It reads, searches and runs the kit scripts; only reports go to the reports folder. On: forms show <i>Let Claude edit files</i>, off by default and asked again each time (needed for agents in <i>mode apply</i>, test fixes and /address-review fixes).</div></span></label>
           <label class="check-row"><input type="checkbox" id="s-welcome" ${st.welcome !== false ? 'checked' : ''}><span><b>Show the welcome and project picker when the dashboard opens</b><div class="muted small">Once per browser session.</div></span></label>
-          <p class="muted small" style="margin:0">Exceptions: <code>/update-rules</code> may change the kit's own rule files after your yes. The guardrails list is on <a href="#/health">Health â†’ Guardrails</a>.</p>
+          <p class="muted small" style="margin:0">Exceptions: <code>/update-rules</code> may change the kit's own rule files after your yes. The guardrails list is on <a href="#/health">Health → Guardrails</a>.</p>
         </div></div>
 
         <div class="card card-pad" id="s-conn"><h2>Connections</h2><p class="muted">Tokens (GitHub, Jira, Confluence), REST or MCP per tool, the GitHub CLI and MCP servers are on their own page.</p><a class="btn" href="#/connections">${icon('plug')} Open Connections</a></div>
 
         <div class="card card-pad" id="s-advanced"><h2>Advanced</h2><div class="stack mt">
           ${pathField('s-claude', 'Claude Code path', st.claudePath, 'Only needed when Claude Code is not on your PATH (found automatically otherwise).', 'file')}
-          <label class="field">Tools AI tasks may use<textarea id="s-tools" rows="3">${esc(st.allowedTools)}</textarea><span class="help">The default: read, search, the kitâ€™s node scripts and read-only git / gh. No file edits, commit or push unless you allow edits for a run. The kitâ€™s guardrails still apply. <a href="#" id="s-reset">Reset to default</a></span></label>
+          <label class="field">Tools AI tasks may use<textarea id="s-tools" rows="3">${esc(st.allowedTools)}</textarea><span class="help">The default: read, search, the kit’s node scripts and read-only git / gh. No file edits, commit or push unless you allow edits for a run. The kit’s guardrails still apply. <a href="#" id="s-reset">Reset to default</a></span></label>
         </div></div>
 
         <div class="save-bar"><span class="muted small" id="s-msg"></span><span class="spacer"></span><button class="btn primary" id="s-save">Save settings</button></div>
@@ -3474,7 +3474,7 @@ function openProjectForm(p) {
       ${f('pf-name', 'Name', v.name, '', 'Acme')}
       <div class="grid g2">${f('pf-prefix', 'Repo name prefixes', (v.repoMatch?.prefixes || []).join(', '), 'Repos starting with these belong to the project.', 'acme-')}${f('pf-kw', 'Keywords', (v.repoMatch?.keywords || []).join(', '), 'Found in package.json or AGENTS.md.', 'acme')}</div>
       <div class="grid g2">${f('pf-core', 'Core rules file', v.rules?.core, '', 'acme-core.md')}${f('pf-ui', 'UI rules file', v.rules?.ui, '', 'acme-ui.md')}</div>
-      <div class="grid g2">${f('pf-api', 'API rules file', v.rules?.api, '', 'acme-api.md')}${f('pf-overlay', 'Review overlay (optional)', v.reviewOverlay || '', 'A file in code-review/â€¦/overlays/, without .md.', '')}</div>
+      <div class="grid g2">${f('pf-api', 'API rules file', v.rules?.api, '', 'acme-api.md')}${f('pf-overlay', 'Review overlay (optional)', v.reviewOverlay || '', 'A file in code-review/…/overlays/, without .md.', '')}</div>
       <div class="grid g2">${f('pf-prod', 'Production hosts', (v.productionHosts || []).join(', '), 'Added to the guardrails (never replacing the built-in ones).', 'acme.com')}${f('pf-stage', 'Stage / test hosts', (v.nonProductionHosts || []).join(', '), '', 'staging.acme.com')}</div>
       <div class="grid g2">${f('pf-root', 'Repos folder for this project', v.folders?.root, 'Optional: the dashboard switches to it.', '')}${f('pf-reports', 'Reports folder for this project', v.folders?.reportsDir, 'Optional.', '')}</div>
     </div>`,
@@ -3572,7 +3572,7 @@ function showWelcome(then) {
         .map(
           (p) => `<button class="wl-opt ${p.slug === pick ? 'on' : ''}" data-slug="${esc(p.slug)}">
             <span class="wl-radio"></span><span class="grow" style="text-align:left"><b>${esc(p.name)}</b>${p.builtIn ? ' <span class="chip outline">built-in</span>' : ''}${pr.activeSlug === p.slug ? ' <span class="chip ok">current</span>' : ''}
-            <div class="muted small">${plural(count(p), 'repo')} in ${esc((S.data.settings.root || '').split(/[\\/]/).pop() || 'your folder')}${p.rules?.core ? ` Â· rules ${esc(p.rules.core)}` : ''}</div></span></button>`
+            <div class="muted small">${plural(count(p), 'repo')} in ${esc((S.data.settings.root || '').split(/[\\/]/).pop() || 'your folder')}${p.rules?.core ? ` · rules ${esc(p.rules.core)}` : ''}</div></span></button>`
         )
         .join('')}
         <button class="wl-opt add" id="wl-add">${icon('plus')}<span class="grow" style="text-align:left"><b>Add a project</b><div class="muted small">Another team or product: its repos, rule files and hosts</div></span></button>
@@ -3638,19 +3638,19 @@ ROUTES.guide = async (view) => {
     ],
     [
       'Pick the folders and the project',
-      'Settings â†’ Folders: the folder with your repos and the review reports folder. Settings â†’ Project: the rule files and repos of your team.',
+      'Settings → Folders: the folder with your repos and the review reports folder. Settings → Project: the rule files and repos of your team.',
       [],
       '<a href="#" id="g-welcome">Show the welcome and project picker</a>'
     ],
     [
       'Connect GitHub',
-      'Connections â†’ GitHub: paste a token (tested before it is saved) or log in the GitHub CLI. Choose <b>REST only</b> to save tokens.',
+      'Connections → GitHub: paste a token (tested before it is saved) or log in the GitHub CLI. Choose <b>REST only</b> to save tokens.',
       ['gh auth login'],
       '<a href="#/connections">Open Connections</a>'
     ],
     [
       'Review a pull request',
-      'Pull requests â†’ <b>AI actions</b> on a PR â†’ Code review. Pick what the PR is (UI tests, API tests, frontend, backend) or let the kit detect it, and Full or Quick.',
+      'Pull requests → <b>AI actions</b> on a PR → Code review. Pick what the PR is (UI tests, API tests, frontend, backend) or let the kit detect it, and Full or Quick.',
       [],
       'Follow it live in the panel; the PDF and summary appear under <b>Files</b>.'
     ],
@@ -3662,19 +3662,19 @@ ROUTES.guide = async (view) => {
     ],
     [
       'Your own agents, commands and rules',
-      'Agents & commands â†’ <b>My kit</b>: import a <code>.md</code> file or write one. Rules can apply to every run or only to API, UI, frontend or backend work, and can become kit rules for everyone.',
+      'Agents & commands → <b>My kit</b>: import a <code>.md</code> file or write one. Rules can apply to every run or only to API, UI, frontend or backend work, and can become kit rules for everyone.',
       [],
       ''
     ],
     [
       'Safety',
-      'Nothing started here commits, pushes or posts to GitHub. AI runs are read-only unless you allow file edits in Settings â†’ Safety and tick it for a run.',
+      'Nothing started here commits, pushes or posts to GitHub. AI runs are read-only unless you allow file edits in Settings → Safety and tick it for a run.',
       [],
       '<a href="#/health">See the guardrails</a>'
     ]
   ];
   view.innerHTML = `<div class="guide">
-    <div class="card card-pad guide-hero"><div class="wl-mascot sm">${SPIDY_SVG}</div><div><h2 style="margin:0">Getting started in eight steps</h2><div class="muted small">Kit v${esc(d.kitVersion || '')} Â· project ${esc(d.project.name)} Â· ${plural(d.repos.length, 'repo')} found</div></div><span class="spacer"></span><button class="btn" id="g-tour">${icon('spark')} Take the tour</button></div>
+    <div class="card card-pad guide-hero"><div class="wl-mascot sm">${SPIDY_SVG}</div><div><h2 style="margin:0">Getting started in eight steps</h2><div class="muted small">Kit v${esc(d.kitVersion || '')} · project ${esc(d.project.name)} · ${plural(d.repos.length, 'repo')} found</div></div><span class="spacer"></span><button class="btn" id="g-tour">${icon('spark')} Take the tour</button></div>
     ${steps
       .map(
         ([t, body, cmds, foot], i) =>
@@ -3709,7 +3709,7 @@ function firstRunSetup() {
   const d = S.data;
   const st = d.settings;
   const m = modal(
-    'Welcome â€” two folders and you are set',
+    'Welcome — two folders and you are set',
     `<div class="stack">
       <p class="muted" style="margin:0">The dashboard found these on this computer. Change them if they are not right; you can always change them later in Settings.</p>
       <label class="field">Repos folder<div class="row" style="flex-wrap:nowrap"><input type="text" id="w-root" value="${esc(st.root)}" style="flex:1"><button type="button" class="btn sm" id="w-root-b">${icon('folder')} Browse</button></div><span class="help">${plural(d.repos.length, 'git repo')} found here${
@@ -3719,7 +3719,7 @@ function firstRunSetup() {
                 .slice(0, 5)
                 .map((r) => r.name)
                 .join(', ')
-            )}${d.repos.length > 5 ? 'â€¦' : ''}`
+            )}${d.repos.length > 5 ? '…' : ''}`
           : ''
       }.</span></label>
       <label class="field">Review reports folder<div class="row" style="flex-wrap:nowrap"><input type="text" id="w-rep" value="${esc(st.reportsDir || '')}" style="flex:1"><button type="button" class="btn sm" id="w-rep-b">${icon('folder')} Browse</button></div><span class="help">${d.reportsFound ? `${plural(d.reviews.length, 'reviewed PR')} found here.` : 'Not found yet. Reviews create it; pick where they should go.'}</span></label>
@@ -3936,7 +3936,7 @@ function openDrawer(id, host = null) {
   el.className = host ? 'run-embed' : 'drawer';
   el.innerHTML = `
     <div class="drawer-head">
-      <div style="flex:1;min-width:0"><h2 id="dr-title" class="ellipsis">â€¦</h2>
+      <div style="flex:1;min-width:0"><h2 id="dr-title" class="ellipsis">…</h2>
         <div class="row small" style="margin-top:4px"><span id="dr-status"></span><span class="faint" id="dr-time"></span><span class="muted ellipsis" id="dr-target"></span></div></div>
       ${host ? '' : `<button class="icon-btn" id="dr-max" title="Maximize">${icon('max')}</button>`}
       <button class="icon-btn" id="dr-min" title="Minimize (keeps running)">${icon('minus')}</button>
@@ -3950,7 +3950,7 @@ function openDrawer(id, host = null) {
       <div class="menu-wrap" id="dr-files-wrap" hidden><button class="btn sm" id="dr-files-btn" title="Reports this run wrote">${icon('file')} <span id="dr-files-n"></span></button><div class="menu wide" id="dr-files" hidden></div></div>
       <div class="menu-wrap"><button class="btn sm" id="dr-dl">${icon('download')} Download</button><div class="menu" id="dr-menu" hidden>
         <a id="dl-result" href="#">Result (.md)</a><a id="dl-log" href="#">Full output (.txt)</a><button id="dl-copy">Copy output</button><button id="dl-cmd">Copy the command</button></div></div>
-      <button class="btn sm" id="dr-save" hidden title="Keep this answer: it stays under Activity â†’ Saved (and on its feedback point) until you remove it">${icon('save')} Save</button>
+      <button class="btn sm" id="dr-save" hidden title="Keep this answer: it stays under Activity → Saved (and on its feedback point) until you remove it">${icon('save')} Save</button>
       <button class="btn sm primary" id="dr-resume" hidden title="Continue the stopped run where it left off (same Claude session)">${icon('play')} Resume</button>
       <button class="btn sm" id="dr-retry" hidden title="Start the same task again from the beginning">${icon('refresh')} Retry</button>
       <button class="btn sm danger" id="dr-stop" hidden title="Stop now; Resume continues later">${icon('stop')} Stop</button>
@@ -3959,7 +3959,7 @@ function openDrawer(id, host = null) {
     <div class="drawer-foot" id="dr-foot" hidden>
       <div class="row" id="dr-opts" style="margin-bottom:8px"></div>
       <div class="chat-box">
-        <textarea id="dr-input" rows="2" placeholder="Reply to Claude: answer its question, say yes, or ask for moreâ€¦"></textarea>
+        <textarea id="dr-input" rows="2" placeholder="Reply to Claude: answer its question, say yes, or ask for more…"></textarea>
         <button class="btn primary" id="dr-send">${icon('send')} Send</button>
       </div>
       <div class="row small muted" style="gap:12px;margin-top:6px">${editsOn() ? '<label class="row" style="gap:6px"><input type="checkbox" id="dr-edits"> Let Claude edit files in this reply</label>' : `<span class="row" style="gap:5px">${icon('lock', 'style="width:13px"')} read-only</span>`}
@@ -3987,8 +3987,8 @@ function openDrawer(id, host = null) {
   const termLine = (e) => {
     if (e.kind === 'result' && state.log.some((x) => x.kind === 'text' && x.text.trim() === e.text.trim())) return '';
     const t = esc(e.text) + (/\n$/.test(e.text) ? '' : '\n');
-    if (e.kind === 'user') return `<span class="t-user">â¯ ${t}</span>`;
-    if (e.kind === 'tool') return `<span class="t-tool">  â€º ${t}</span>`;
+    if (e.kind === 'user') return `<span class="t-user">❯ ${t}</span>`;
+    if (e.kind === 'tool') return `<span class="t-tool">  › ${t}</span>`;
     return `<span class="t-${esc(e.kind)}">${t}</span>`;
   };
   const same = (a, b) =>
@@ -4027,10 +4027,10 @@ function openDrawer(id, host = null) {
     if (!j) return;
     $('#dr-title', el).textContent = j.label;
     $('#dr-status', el).innerHTML = statusHtml(j.status);
-    $('#dr-time', el).textContent = duration(j) + (j.turns > 1 ? ` Â· ${j.turns} turns` : '');
+    $('#dr-time', el).textContent = duration(j) + (j.turns > 1 ? ` · ${j.turns} turns` : '');
     const tgt = /\/pull\/(\d+)/.exec(j.target || '');
     $('#dr-target', el).textContent =
-      `${j.repo ? `Â· ${j.repo}` : ''}${tgt ? ` Â· PR #${tgt[1]}` : j.target && j.target !== j.repo ? ` Â· ${j.target}` : ''}${j.model ? ` Â· ${j.model}` : ''}${j.ai ? '' : ' Â· no AI'}`;
+      `${j.repo ? `· ${j.repo}` : ''}${tgt ? ` · PR #${tgt[1]}` : j.target && j.target !== j.repo ? ` · ${j.target}` : ''}${j.model ? ` · ${j.model}` : ''}${j.ai ? '' : ' · no AI'}`;
     $('#dr-target', el).title = j.target || '';
     $('#dr-stop', el).hidden = j.status !== 'running';
     // An AI run keeps its Claude session: Pause stops it now and Resume carries on from there. A script can only stop.
@@ -4054,15 +4054,15 @@ function openDrawer(id, host = null) {
       $('#dr-input', el).disabled = busy || !j.canReply;
       $('#dr-send', el).disabled = busy || !j.canReply;
       $('#dr-input', el).placeholder = busy
-        ? 'Claude is workingâ€¦ you can reply when it stops (or press Pause).'
+        ? 'Claude is working… you can reply when it stops (or press Pause).'
         : j.canReply
-          ? 'Reply to Claude: answer its question, say yes, or ask for moreâ€¦'
+          ? 'Reply to Claude: answer its question, say yes, or ask for more…'
           : 'This run cannot be continued.';
-      // Only the answers Claude itself offered (`yes pdf`, `yes all` â€¦); nothing made up.
+      // Only the answers Claude itself offered (`yes pdf`, `yes all` …); nothing made up.
       const opts = busy || !j.canReply ? [] : j.options || [];
       $('#dr-opts', el).hidden = !opts.length;
       $('#dr-opts', el).innerHTML = opts.length
-        ? `<span class="muted small">Claude asks â€” reply with:</span>${opts.map((o) => `<button class="chip outline" data-opt="${esc(o)}">${esc(o)}</button>`).join('')}`
+        ? `<span class="muted small">Claude asks — reply with:</span>${opts.map((o) => `<button class="chip outline" data-opt="${esc(o)}">${esc(o)}</button>`).join('')}`
         : '';
       $$('[data-opt]', el).forEach((b) => (b.onclick = () => send(b.dataset.opt)));
     }
@@ -4073,7 +4073,7 @@ function openDrawer(id, host = null) {
     $('#dr-files', el).innerHTML = files
       .map(
         (f) =>
-          `<div class="file-row">${icon('file', 'style="width:16px;flex:none;color:var(--faint)"')}<span class="grow" style="min-width:0"><span class="ellipsis" style="display:block"><b>${esc(FILE_LABEL[f.kind] || 'File')}</b> <span class="faint small">${esc(f.name)}</span></span><span class="faint small file-meta">${f.at ? `${esc(dateStr(f.at))}${f.size ? ` Â· ${fmtK(f.size)}B` : ''}` : ''}</span><span class="mono small file-path ellipsis" title="${esc(f.path || f.parts.join('/'))}">${esc(f.path || f.parts.join('/'))}</span></span><button class="icon-btn" data-copy-path="${esc(f.path || f.parts.join('/'))}" title="Copy the location">${icon('copy')}</button><a class="btn sm" href="${fileHref(f)}" target="_blank">Open</a><a class="btn sm" href="${fileHref(f, true)}" title="Download">${icon('download')}</a></div>`
+          `<div class="file-row">${icon('file', 'style="width:16px;flex:none;color:var(--faint)"')}<span class="grow" style="min-width:0"><span class="ellipsis" style="display:block"><b>${esc(FILE_LABEL[f.kind] || 'File')}</b> <span class="faint small">${esc(f.name)}</span></span><span class="faint small file-meta">${f.at ? `${esc(dateStr(f.at))}${f.size ? ` · ${fmtK(f.size)}B` : ''}` : ''}</span><span class="mono small file-path ellipsis" title="${esc(f.path || f.parts.join('/'))}">${esc(f.path || f.parts.join('/'))}</span></span><button class="icon-btn" data-copy-path="${esc(f.path || f.parts.join('/'))}" title="Copy the location">${icon('copy')}</button><a class="btn sm" href="${fileHref(f)}" target="_blank">Open</a><a class="btn sm" href="${fileHref(f, true)}" title="Download">${icon('download')}</a></div>`
       )
       .join('');
     $$('[data-copy-path]', el).forEach((b) => (b.onclick = (e) => (e.stopPropagation(), copy(b.dataset.copyPath))));
@@ -4218,8 +4218,8 @@ function openDrawer(id, host = null) {
       b.innerHTML = `${icon('check')} Saved`;
       toast(
         r.item?.key?.startsWith('point:')
-          ? 'Saved: it shows on the feedback point and under Activity â†’ Saved'
-          : 'Saved under Activity â†’ Saved'
+          ? 'Saved: it shows on the feedback point and under Activity → Saved'
+          : 'Saved under Activity → Saved'
       );
       if (location.hash.startsWith('#/points')) route();
     } catch (err) {
@@ -4310,7 +4310,7 @@ function drawDock() {
     .map(
       (j) => `<div class="dock-item" data-open="${esc(j.id)}" title="Open">
       <span class="status ${j.status}">${j.status === 'running' ? '<i class="spin"></i>' : j.status === 'done' ? icon('check', 'style="width:14px"') : icon('warn', 'style="width:14px"')}</span>
-      <span class="ellipsis"><b>${esc(j.label)}</b><span class="faint small"> Â· ${esc(j.target || '')}</span></span>
+      <span class="ellipsis"><b>${esc(j.label)}</b><span class="faint small"> · ${esc(j.target || '')}</span></span>
       ${j.canReply ? '<span class="chip brand">reply</span>' : ''}
       <span class="faint small">${duration(j)}</span>
       ${j.status !== 'running' ? `<button class="icon-btn" data-drop="${esc(j.id)}" title="Remove from here">${icon('x', 'style="width:14px"')}</button>` : ''}
@@ -4332,7 +4332,7 @@ function noteJobEnd(job) {
   const ok = job.status === 'done';
   const files = (job.files || []).filter((f) => f.kind === 'pdf');
   toast(
-    `${job.label}: ${ok ? 'finished' : job.status === 'issues' ? 'finished with issues' : job.status}${job.canReply && job.options?.length ? ' Â· Claude is waiting for your reply' : ''}`,
+    `${job.label}: ${ok ? 'finished' : job.status === 'issues' ? 'finished with issues' : job.status}${job.canReply && job.options?.length ? ' · Claude is waiting for your reply' : ''}`,
     {
       label: files.length ? 'Open PDF' : 'Show',
       run: () => (files.length ? window.open(fileHref(files[files.length - 1]), '_blank') : openDrawer(job.id))
@@ -4376,7 +4376,7 @@ async function pollJobs() {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// Spidy: the movable chat helper (Home Â· Conversation Â· Terminal Â· Result)
+// Spidy: the movable chat helper (Home · Conversation · Terminal · Result)
 // ---------------------------------------------------------------------------------------------------------------
 
 let spidyRun = null;
@@ -4406,7 +4406,7 @@ function initSpidy() {
   const btn = document.createElement('button');
   btn.id = 'spidy-btn';
   btn.className = 'spidy-btn';
-  btn.title = 'Spidy â€” ask, run a /command, follow a task (drag to move)';
+  btn.title = 'Spidy — ask, run a /command, follow a task (drag to move)';
   btn.innerHTML = SPIDY_SVG;
   const pop = document.createElement('div');
   pop.id = 'spidy';
@@ -4571,8 +4571,8 @@ function spidyHome({ terminal = false } = {}) {
       }
     </div>
     <div class="sp-input ${terminal ? 'term' : ''}">
-      <div class="row" style="gap:6px;margin-bottom:6px"><span class="small muted">Repo</span>${repoPicker('sp-repo')}${editsOn() ? '<label class="small muted row" style="gap:4px;margin-left:auto" title="Let Claude edit files in the repo (never commits or pushes)"><input type="checkbox" id="sp-edits"> edits</label>' : `<span class="small muted row" style="gap:4px;margin-left:auto" title="File edits are off (Settings â†’ Safety)">${icon('lock', 'style="width:13px"')} read-only</span>`}</div>
-      <textarea id="sp-text" rows="2" placeholder="${terminal ? '/doctor   Â·   /qa triage   Â·   /pr-code-review <PR link>' : 'Ask, or type /command â€¦  (Enter to send, Shift+Enter for a new line)'}"></textarea>
+      <div class="row" style="gap:6px;margin-bottom:6px"><span class="small muted">Repo</span>${repoPicker('sp-repo')}${editsOn() ? '<label class="small muted row" style="gap:4px;margin-left:auto" title="Let Claude edit files in the repo (never commits or pushes)"><input type="checkbox" id="sp-edits"> edits</label>' : `<span class="small muted row" style="gap:4px;margin-left:auto" title="File edits are off (Settings → Safety)">${icon('lock', 'style="width:13px"')} read-only</span>`}</div>
+      <textarea id="sp-text" rows="2" placeholder="${terminal ? '/doctor   ·   /qa triage   ·   /pr-code-review <PR link>' : 'Ask, or type /command …  (Enter to send, Shift+Enter for a new line)'}"></textarea>
       <div class="row" style="margin-top:6px"><select id="sp-model" class="small" title="Model">${modelOptions('', 'ask')}</select><span class="spacer"></span><button class="btn primary sm" id="sp-go">${icon('send')} ${terminal ? 'Run' : 'Send'}</button></div>
     </div>`;
   const go = async () => {
@@ -4771,7 +4771,7 @@ const STATUS_COLOR = {
   Done: 'var(--ok)'
 };
 const statusChip = (s) =>
-  `<span class="chip st" style="--c:${STATUS_COLOR[s] || 'var(--faint)'}">${esc(s || 'â€“')}</span>`;
+  `<span class="chip st" style="--c:${STATUS_COLOR[s] || 'var(--faint)'}">${esc(s || '–')}</span>`;
 
 /** A donut of counts (SVG), with its legend. */
 function donut(parts, size = 120) {
@@ -4796,7 +4796,7 @@ function donut(parts, size = 120) {
 /** Stacked pass / fail / blocked bar for one module. */
 const passBar = (m) => {
   const t = Math.max(m.total || 0, (m.passed || 0) + (m.failed || 0) + (m.blocked || 0)) || 1;
-  return `<div class="pbar" title="${m.passed} passed Â· ${m.failed} failed Â· ${m.blocked || 0} blocked Â· ${Math.max(0, (m.total || 0) - m.passed - m.failed - (m.blocked || 0))} not run"><i style="width:${(m.passed / t) * 100}%;background:var(--ok)"></i><i style="width:${(m.failed / t) * 100}%;background:var(--bad)"></i><i style="width:${((m.blocked || 0) / t) * 100}%;background:var(--warn)"></i></div>`;
+  return `<div class="pbar" title="${m.passed} passed · ${m.failed} failed · ${m.blocked || 0} blocked · ${Math.max(0, (m.total || 0) - m.passed - m.failed - (m.blocked || 0))} not run"><i style="width:${(m.passed / t) * 100}%;background:var(--ok)"></i><i style="width:${(m.failed / t) * 100}%;background:var(--bad)"></i><i style="width:${((m.blocked || 0) / t) * 100}%;background:var(--warn)"></i></div>`;
 };
 
 // ----- Home ------------------------------------------------------------------------------------------------------
@@ -4828,7 +4828,7 @@ function queueRow(it) {
   return `<div class="list-item q-row ${it.done ? 'done' : ''}" data-q="${esc(it.id)}">
     <input type="checkbox" class="q-done" ${it.done ? 'checked' : ''} title="${it.repeat !== 'none' ? 'Done for now: it comes back at the next time' : 'Done'}">
     <div class="grow"><div><b>${esc(it.title)}</b> <span class="chip outline">${icon(ic, 'style="width:12px;vertical-align:-2px"')} ${label}</span>${it.priority === 'high' ? '<span class="chip bad">high</span>' : ''}${it.repeat && it.repeat !== 'none' ? `<span class="chip">${esc(it.repeat)}</span>` : ''}</div>
-      <div class="muted small">${it.due ? dueText(it.due) : ''}${it.workflow ? ` Â· runs <b>${esc(it.workflow.label || it.workflow.action)}</b>${it.workflow.repo ? ` in ${esc(it.workflow.repo)}` : ''}` : ''}${cl.length ? ` Â· ${cl.filter((c) => c.done).length}/${cl.length} done` : ''}${it.lastRun ? ` Â· last run ${ago(it.lastRun.at)}${it.lastRun.error ? ` <span style="color:var(--bad)">(${esc(it.lastRun.error)})</span>` : ''}` : ''}${it.link ? ` Â· <a href="${esc(it.link)}" ${/^https?:/.test(it.link) ? 'target="_blank" rel="noopener"' : ''}>open</a>` : ''}</div></div>
+      <div class="muted small">${it.due ? dueText(it.due) : ''}${it.workflow ? ` · runs <b>${esc(it.workflow.label || it.workflow.action)}</b>${it.workflow.repo ? ` in ${esc(it.workflow.repo)}` : ''}` : ''}${cl.length ? ` · ${cl.filter((c) => c.done).length}/${cl.length} done` : ''}${it.lastRun ? ` · last run ${ago(it.lastRun.at)}${it.lastRun.error ? ` <span style="color:var(--bad)">(${esc(it.lastRun.error)})</span>` : ''}` : ''}${it.link ? ` · <a href="${esc(it.link)}" ${/^https?:/.test(it.link) ? 'target="_blank" rel="noopener"' : ''}>open</a>` : ''}</div></div>
     ${it.workflow ? `<button class="btn sm" data-qrun title="Run it now">${icon('play')}</button>` : ''}<button class="btn sm ghost" data-qedit title="Edit">${icon('edit')}</button></div>`;
 }
 function bindQueueRows(root, again) {
@@ -4885,7 +4885,7 @@ function editQueueItem(it, done, kind = 'task', project = '') {
       </div>
       <div id="q-cl" ${x.kind === 'checklist' ? '' : 'hidden'} class="field"><span>Checklist (one item per line; tick them from the queue)</span><textarea id="q-items" rows="5" placeholder="Pull the latest kc-main&#10;Run the smoke suite&#10;Attach the report">${esc((x.checklist || []).map((c) => `${c.done ? '[x] ' : ''}${c.text}`).join('\n'))}</textarea></div>
       <label class="field">Notes<textarea id="q-notes" rows="2">${esc(x.notes || '')}</textarea></label>
-      <label class="field">Link (optional)<input id="q-link" value="${esc(x.link || '')}" placeholder="https://github.com/â€¦/pull/22 or #/progress"></label>
+      <label class="field">Link (optional)<input id="q-link" value="${esc(x.link || '')}" placeholder="https://github.com/…/pull/22 or #/progress"></label>
       ${it ? '<button class="btn sm danger" id="q-del" style="align-self:flex-start">Remove</button>' : ''}
     </div>`,
     {
@@ -4967,10 +4967,10 @@ ROUTES.queue = async (view) => {
   const auto = (title, rows) =>
     `<div class="card mb"><div class="card-head"><h2>${title}</h2><span class="muted small">${rows.length}</span></div>${rows.length ? rows.join('') : '<div class="card-pad muted small">Nothing.</div>'}</div>`;
   const prRow = (p) =>
-    `<div class="list-item" style="cursor:default"><div class="grow"><b>#${p.number}</b> ${esc(p.title)}<div class="muted small">${esc(p.repo)} Â· ${esc(p.author)} Â· updated ${ago(p.updated)}${p.review ? ` Â· kit score ${p.review.score ?? 'â€“'}` : ''}</div></div><button class="btn sm" data-qadd="${esc(`Review PR #${p.number} (${p.repo})`)}" data-qlink="${esc(p.url)}">${icon('plus')} Queue</button><button class="btn sm primary" data-prrev="${esc(p.repo)}|${esc(p.url)}">${icon('spark')} Review</button></div>`;
+    `<div class="list-item" style="cursor:default"><div class="grow"><b>#${p.number}</b> ${esc(p.title)}<div class="muted small">${esc(p.repo)} · ${esc(p.author)} · updated ${ago(p.updated)}${p.review ? ` · kit score ${p.review.score ?? '–'}` : ''}</div></div><button class="btn sm" data-qadd="${esc(`Review PR #${p.number} (${p.repo})`)}" data-qlink="${esc(p.url)}">${icon('plus')} Queue</button><button class="btn sm primary" data-prrev="${esc(p.repo)}|${esc(p.url)}">${icon('spark')} Review</button></div>`;
   view.innerHTML = `
     <div class="row mb"><button class="btn primary" id="q-add">${icon('plus')} Add</button><button class="btn" id="q-add-wf">${icon('clock')} Schedule a workflow</button><button class="btn" id="q-add-cl">${icon('queue')} New checklist</button><span class="spacer"></span>
-      <span class="muted small">Reminders pop up while the dashboard is open${'Notification' in window && Notification.permission !== 'granted' ? ' Â· <a href="#" id="q-notif">also as desktop notifications</a>' : ''}</span></div>
+      <span class="muted small">Reminders pop up while the dashboard is open${'Notification' in window && Notification.permission !== 'granted' ? ' · <a href="#" id="q-notif">also as desktop notifications</a>' : ''}</span></div>
     <div class="grid g2" style="align-items:start">
       <div>${section('Overdue', overdue, 'Nothing overdue.')}${section('Today', today, 'Nothing due today.')}${section('Later and no date', later, 'Add a task, checklist, reminder or workflow.')}
         ${
@@ -5069,7 +5069,7 @@ function pointsHtml(points, { showPr = true } = {}) {
         <div class="row small" style="gap:6px"><span class="chip ${PRIO_CHIP[p.priority]}">${p.priority}</span><span class="chip outline">${esc(SRC_LABEL[p.source] || p.source)}</span><b>${esc(p.author)}</b>
           ${showPr ? `<a href="${esc(p.prUrl || p.url)}" target="_blank" rel="noopener" class="faint">${esc(p.repo)} #${p.pr}</a>` : ''}
           ${p.path ? `<span class="mono faint">${esc(p.path)}${p.line ? `:${p.line}` : ''}</span>` : `<span class="faint">${esc(p.kind)}</span>`}
-          ${p.outdated ? '<span class="chip">outdated</span>' : ''}${p.replies ? `<span class="faint">${plural(p.replies, 'reply', 'replies')}${p.lastReplyBy ? ` Â· last ${esc(p.lastReplyBy)}` : ''}</span>` : ''}<span class="spacer"></span><span class="faint">${ago(p.at)}</span></div>
+          ${p.outdated ? '<span class="chip">outdated</span>' : ''}${p.replies ? `<span class="faint">${plural(p.replies, 'reply', 'replies')}${p.lastReplyBy ? ` · last ${esc(p.lastReplyBy)}` : ''}</span>` : ''}<span class="spacer"></span><span class="faint">${ago(p.at)}</span></div>
         <div class="point-body">${esc(
           String(p.body)
             .replace(/\*\*/g, '')
@@ -5138,7 +5138,7 @@ function openRuleIdea({ title = '', problem = '', source = '', url = '' }) {
     'Save as a rule idea',
     `<div class="stack"><label class="field">Rule in one line<input id="ri-t" value="${esc(title)}"></label>
       <label class="field">What goes wrong, with an example<textarea id="ri-p" rows="5">${esc(problem)}</textarea></label>
-      <span class="help">It waits on Rule ideas. <b>Approve â†’ kit rule</b> there turns it into a rule for every future review (after your yes).</span></div>`,
+      <span class="help">It waits on Rule ideas. <b>Approve → kit rule</b> there turns it into a rule for every future review (after your yes).</span></div>`,
     {
       okLabel: 'Save idea',
       onOk: async () => (
@@ -5166,7 +5166,7 @@ function openPrPoints(pr) {
       const redraw = () => {
         const r = pointsHtml(points, { showPr: false });
         $('#pp', m.el).innerHTML =
-          `${pointFilters()}<div class="muted small mt">${plural(r.count, 'point')} Â· High ${d.counts.High} Â· Medium ${d.counts.Medium} Â· Low ${d.counts.Low}</div><div class="mt">${r.html}</div>`;
+          `${pointFilters()}<div class="muted small mt">${plural(r.count, 'point')} · High ${d.counts.High} · Medium ${d.counts.Medium} · Low ${d.counts.Low}</div><div class="mt">${r.html}</div>`;
         bindPoints(m.el, points, redraw);
       };
       redraw();
@@ -5226,7 +5226,7 @@ const progGroupLabel = (k) =>
     : k === 'file:'
       ? 'Imported earlier (file name not recorded)'
       : k.startsWith('tests:')
-        ? `Test folders Â· ${k.slice(6)}`
+        ? `Test folders · ${k.slice(6)}`
         : k.slice(5);
 const progClosed = new Set();
 ROUTES.progress = async (view) => {
@@ -5259,12 +5259,12 @@ ROUTES.progress = async (view) => {
   const unused = d.sheets.filter((x) => !d.modules.some((m) => progGroupKey(m) === `file:${x.file}`));
   view.innerHTML = `
     <div class="row mb"><button class="btn primary" id="pg-add">${icon('plus')} Add module</button><button class="btn" id="pg-import">${icon('upload')} Import Excel / CSV</button><button class="btn" id="pg-tests">${icon('test')} From test folders</button>
-      <span class="spacer"></span><span class="faint small">${d.syncedAt ? `Synced ${ago(d.syncedAt)} Â· ${esc(d.syncedFrom || '')}` : 'Not synced yet'}${d.updatedAt ? ` Â· updated ${ago(d.updatedAt)}` : ''}</span>
+      <span class="spacer"></span><span class="faint small">${d.syncedAt ? `Synced ${ago(d.syncedAt)} · ${esc(d.syncedFrom || '')}` : 'Not synced yet'}${d.updatedAt ? ` · updated ${ago(d.updatedAt)}` : ''}</span>
       <button class="btn" id="pg-pdf" ${d.modules.length ? '' : 'disabled'}>${icon('download')} PDF report</button>${d.modules.length || d.sheets.length ? `<button class="btn ghost" id="pg-reset" title="Remove every module, sheet and the history">${icon('trash')} Start again</button>` : ''}</div>
     ${
       d.modules.length
         ? `
-    <div class="grid g6 mb">${stat('Modules', s.modules, `${s.done} done or merged`)}${stat('Test cases', s.total, `${Math.max(0, s.total - s.passed - s.failed - s.blocked)} not run`)}${stat('Passed', s.passed, `${pct(s.passed, s.total)}% of all`)}${stat('Failed', s.failed, s.failed ? 'to fix or triage' : 'none')}${stat('Pass rate', s.passRate === null ? 'â€“' : `${s.passRate}%`, 'passed / (passed + failed)')}${stat('Overdue', s.overdue, 'due date passed, not done')}</div>
+    <div class="grid g6 mb">${stat('Modules', s.modules, `${s.done} done or merged`)}${stat('Test cases', s.total, `${Math.max(0, s.total - s.passed - s.failed - s.blocked)} not run`)}${stat('Passed', s.passed, `${pct(s.passed, s.total)}% of all`)}${stat('Failed', s.failed, s.failed ? 'to fix or triage' : 'none')}${stat('Pass rate', s.passRate === null ? '–' : `${s.passRate}%`, 'passed / (passed + failed)')}${stat('Overdue', s.overdue, 'due date passed, not done')}</div>
     <div class="grid g2 mb" style="grid-template-columns:minmax(280px,1fr) 2fr">
       <div class="card card-pad"><h2 style="margin:0 0 10px">Status</h2>${donut(d.statuses.map((st) => ({ label: st, value: s.byStatus[st] || 0, color: STATUS_COLOR[st] })))}</div>
       <div class="card card-pad"><h2 style="margin:0 0 10px">Pass / fail per module</h2><div class="mod-bars">${d.modules
@@ -5278,20 +5278,20 @@ ROUTES.progress = async (view) => {
         )}</div><div class="legend row small" style="margin-top:8px;gap:12px"><div><i style="background:var(--ok)"></i>passed</div><div><i style="background:var(--bad)"></i>failed</div><div><i style="background:var(--warn)"></i>blocked</div><div><i style="background:var(--panel-2)"></i>not run</div></div></div>
     </div>
     <div class="card"><div class="card-head"><div class="seg">${['all', ...d.statuses].map((x) => `<button class="${progStatus === x ? 'on' : ''}" data-ps="${esc(x)}">${x === 'all' ? 'All' : esc(x)} <span class="faint">${x === 'all' ? d.modules.length : s.byStatus[x] || 0}</span></button>`).join('')}</div><span class="spacer"></span><div class="search">${icon('search')}<input id="pg-q" placeholder="Search module, owner, repo" value="${esc(progQuery)}"></div></div>
-      <table class="mods"><thead><tr><th>Module</th><th>Status</th><th style="width:150px">Pass / fail</th><th class="num">Total</th><th class="num">Passed</th><th class="num">Failed</th><th>Owner</th><th>Start â†’ due</th><th></th></tr></thead><tbody>${
+      <table class="mods"><thead><tr><th>Module</th><th>Status</th><th style="width:150px">Pass / fail</th><th class="num">Total</th><th class="num">Passed</th><th class="num">Failed</th><th>Owner</th><th>Start → due</th><th></th></tr></thead><tbody>${
         groups
           .map(([k, ms]) => {
             const shut = progClosed.has(k);
             const sh = k.startsWith('file:') ? d.sheets.find((x) => `file:${x.file}` === k) : null;
-            return `<tr class="grp-row" data-grp="${esc(k)}"><td colspan="9"><div class="row" style="gap:8px"><span class="grp-caret">${shut ? 'â–¸' : 'â–¾'}</span>${icon(k.startsWith('file:') ? 'docs' : k.startsWith('tests:') ? 'test' : 'edit', 'style="width:15px"')}<b>${esc(progGroupLabel(k))}</b><span class="faint small">${plural(ms.length, 'module')} Â· ${ms.reduce((a, m) => a + m.passed, 0)}/${ms.reduce((a, m) => a + m.total, 0)} passed${sh ? ` Â· imported ${ago(sh.at)}` : ''}</span><span class="spacer"></span>${sh ? `<button class="btn sm" data-sheet="${esc(sh.id)}">${icon('edit')} Manage</button>` : ''}<button class="btn sm ghost" data-grp-del="${esc(k)}" title="Remove these ${ms.length} modules">${icon('trash')}</button></div></td></tr>${
+            return `<tr class="grp-row" data-grp="${esc(k)}"><td colspan="9"><div class="row" style="gap:8px"><span class="grp-caret">${shut ? '▸' : '▾'}</span>${icon(k.startsWith('file:') ? 'docs' : k.startsWith('tests:') ? 'test' : 'edit', 'style="width:15px"')}<b>${esc(progGroupLabel(k))}</b><span class="faint small">${plural(ms.length, 'module')} · ${ms.reduce((a, m) => a + m.passed, 0)}/${ms.reduce((a, m) => a + m.total, 0)} passed${sh ? ` · imported ${ago(sh.at)}` : ''}</span><span class="spacer"></span>${sh ? `<button class="btn sm" data-sheet="${esc(sh.id)}">${icon('edit')} Manage</button>` : ''}<button class="btn sm ghost" data-grp-del="${esc(k)}" title="Remove these ${ms.length} modules">${icon('trash')}</button></div></td></tr>${
               shut
                 ? ''
                 : ms
                     .map(
                       (
                         m
-                      ) => `<tr class="click" data-mod="${esc(m.id)}"><td><b>${esc(m.name)}</b>${m.repo ? `<div class="faint small">${esc(m.repo)}${m.specFiles ? ` Â· ${plural(m.specFiles, 'spec file')}` : ''}</div>` : ''}</td><td>${statusChip(m.status)}</td><td>${passBar(m)}</td><td class="num">${m.total}</td><td class="num">${m.passed}</td><td class="num">${m.failed ? `<b style="color:var(--bad)">${m.failed}</b>` : 0}</td><td>${esc(m.owner || '')}</td>
-          <td class="small">${esc(m.start || '')}${m.start || m.due ? ' â†’ ' : ''}${m.due ? `<span style="${m.due < today && !['Done', 'Merged'].includes(m.status) ? 'color:var(--bad);font-weight:600' : ''}">${esc(m.due)}</span>` : ''}</td>
+                      ) => `<tr class="click" data-mod="${esc(m.id)}"><td><b>${esc(m.name)}</b>${m.repo ? `<div class="faint small">${esc(m.repo)}${m.specFiles ? ` · ${plural(m.specFiles, 'spec file')}` : ''}</div>` : ''}</td><td>${statusChip(m.status)}</td><td>${passBar(m)}</td><td class="num">${m.total}</td><td class="num">${m.passed}</td><td class="num">${m.failed ? `<b style="color:var(--bad)">${m.failed}</b>` : 0}</td><td>${esc(m.owner || '')}</td>
+          <td class="small">${esc(m.start || '')}${m.start || m.due ? ' → ' : ''}${m.due ? `<span style="${m.due < today && !['Done', 'Merged'].includes(m.status) ? 'color:var(--bad);font-weight:600' : ''}">${esc(m.due)}</span>` : ''}</td>
           <td class="num small faint">${(m.comments || []).length ? `${icon('chat', 'style="width:13px;vertical-align:-2px"')} ${m.comments.length}` : ''} ${(m.attachments || []).length ? `${icon('paperclip', 'style="width:13px;vertical-align:-2px"')} ${m.attachments.length}` : ''}</td></tr>`
                     )
                     .join('')
@@ -5299,7 +5299,7 @@ ROUTES.progress = async (view) => {
           })
           .join('') || '<tr><td colspan="9" class="muted">No module matches.</td></tr>'
       }</tbody></table></div>
-    ${unused.length ? `<div class="card mt"><div class="card-head"><h2>Imported, no modules yet</h2><span class="muted small">open Manage â†’ Change the import to pick the columns</span></div>${unused.map((sh) => `<div class="list-item" style="cursor:default"><div class="grow"><b>${esc(sh.file)}</b><div class="faint small">${esc(sh.sheets.map((x) => `${x.name} (${x.rows.length} rows)`).join(' Â· '))} Â· ${ago(sh.at)}</div></div><button class="btn sm" data-sheet="${esc(sh.id)}">${icon('edit')} Manage</button></div>`).join('')}</div>` : ''}
+    ${unused.length ? `<div class="card mt"><div class="card-head"><h2>Imported, no modules yet</h2><span class="muted small">open Manage → Change the import to pick the columns</span></div>${unused.map((sh) => `<div class="list-item" style="cursor:default"><div class="grow"><b>${esc(sh.file)}</b><div class="faint small">${esc(sh.sheets.map((x) => `${x.name} (${x.rows.length} rows)`).join(' · '))} · ${ago(sh.at)}</div></div><button class="btn sm" data-sheet="${esc(sh.id)}">${icon('edit')} Manage</button></div>`).join('')}</div>` : ''}
     ${
       d.log.length
         ? `<details class="card card-pad mt"><summary class="muted small">History (${d.log.length})</summary>${d.log
@@ -5308,7 +5308,7 @@ ROUTES.progress = async (view) => {
             .join('')}</details>`
         : ''
     }`
-        : `${unused.length ? `<div class="card mb"><div class="card-head"><h2>Imported, no modules yet</h2><span class="muted small">open Manage â†’ Change the import to pick the columns</span></div>${unused.map((sh) => `<div class="list-item" style="cursor:default"><div class="grow"><b>${esc(sh.file)}</b><div class="faint small">${esc(sh.sheets.map((x) => `${x.name} (${x.rows.length} rows)`).join(' Â· '))} Â· ${ago(sh.at)}</div></div><button class="btn sm" data-sheet="${esc(sh.id)}">${icon('edit')} Manage</button></div>`).join('')}</div>` : ''}<div class="card">${emptyState('chart', 'Track your modules here', "Import the project plan or test plan sheet (Excel / CSV): module, test cases, passed, failed, status, owner, dates. Or add modules by hand, or read them from a repo's tests/ folders and its last test run.", '<button class="btn primary" id="pg-import2">Import a sheet</button> <button class="btn" id="pg-tests2">From test folders</button>')}</div>`
+        : `${unused.length ? `<div class="card mb"><div class="card-head"><h2>Imported, no modules yet</h2><span class="muted small">open Manage → Change the import to pick the columns</span></div>${unused.map((sh) => `<div class="list-item" style="cursor:default"><div class="grow"><b>${esc(sh.file)}</b><div class="faint small">${esc(sh.sheets.map((x) => `${x.name} (${x.rows.length} rows)`).join(' · '))} · ${ago(sh.at)}</div></div><button class="btn sm" data-sheet="${esc(sh.id)}">${icon('edit')} Manage</button></div>`).join('')}</div>` : ''}<div class="card">${emptyState('chart', 'Track your modules here', "Import the project plan or test plan sheet (Excel / CSV): module, test cases, passed, failed, status, owner, dates. Or add modules by hand, or read them from a repo's tests/ folders and its last test run.", '<button class="btn primary" id="pg-import2">Import a sheet</button> <button class="btn" id="pg-tests2">From test folders</button>')}</div>`
     }`;
   const again = () => ROUTES.progress(view);
   $('#pg-add', view).onclick = () => editModule(d, null, again);
@@ -5340,7 +5340,7 @@ ROUTES.progress = async (view) => {
         const href = (n, dl) => `/api/doc?source=progress&p=${encodeURIComponent(n)}${dl ? '&download=1' : ''}`;
         modal(
           'Progress report',
-          `<div class="stack"><p style="margin:0">${r.pdf ? 'The PDF is ready.' : 'No browser for PDF printing was found next to your repos, so the report is a web page: open it and print it as PDF (Ctrl+P â†’ Save as PDF).'}</p><div class="row">${r.pdf ? `<a class="btn primary" href="${href(r.pdf, true)}">${icon('download')} Download PDF</a><a class="btn" href="${href(r.pdf)}" target="_blank">Open PDF</a>` : ''}<a class="btn ${r.pdf ? '' : 'primary'}" href="${href(r.html)}" target="_blank">Open the web report</a></div><span class="help">Saved under Docs & reports too.</span></div>`,
+          `<div class="stack"><p style="margin:0">${r.pdf ? 'The PDF is ready.' : 'No browser for PDF printing was found next to your repos, so the report is a web page: open it and print it as PDF (Ctrl+P → Save as PDF).'}</p><div class="row">${r.pdf ? `<a class="btn primary" href="${href(r.pdf, true)}">${icon('download')} Download PDF</a><a class="btn" href="${href(r.pdf)}" target="_blank">Open PDF</a>` : ''}<a class="btn ${r.pdf ? '' : 'primary'}" href="${href(r.html)}" target="_blank">Open the web report</a></div><span class="help">Saved under Docs & reports too.</span></div>`,
           { foot: false, narrow: true }
         );
       } catch (e) {
@@ -5434,7 +5434,7 @@ function editModule(d, m, done) {
       <div class="grid g2"><label class="field">Module<input id="md-name" value="${esc(x.name || '')}" placeholder="For example: Location & Localization"></label><label class="field">Status<select id="md-st">${d.statuses.map((st) => `<option ${x.status === st ? 'selected' : ''}>${st}</option>`).join('')}</select></label></div>
       <div class="grid g4"><label class="field">Test cases<input type="number" min="0" id="md-total" value="${x.total || 0}"></label><label class="field">Passed<input type="number" min="0" id="md-pass" value="${x.passed || 0}"></label><label class="field">Failed<input type="number" min="0" id="md-fail" value="${x.failed || 0}"></label><label class="field">Blocked<input type="number" min="0" id="md-block" value="${x.blocked || 0}"></label></div>
       <div class="grid g3"><label class="field">Owner<input id="md-owner" value="${esc(x.owner || '')}"></label><label class="field">Start<input type="date" id="md-start" value="${esc(x.start || '')}"></label><label class="field">Due<input type="date" id="md-due" value="${esc(x.due || '')}"></label></div>
-      <label class="field">Repo (optional)<select id="md-repo"><option value="">â€“</option>${S.data.repos.map((r) => `<option ${x.repo === r.name ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</select></label>
+      <label class="field">Repo (optional)<select id="md-repo"><option value="">–</option>${S.data.repos.map((r) => `<option ${x.repo === r.name ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</select></label>
       <label class="field">Pull requests (links, one per line)<textarea id="md-prs" rows="2">${esc((x.prs || []).join('\n'))}</textarea></label>
       <label class="field">Notes<textarea id="md-notes" rows="2">${esc(x.notes || '')}</textarea></label>
       ${m ? '<button class="btn sm danger" id="md-del" style="align-self:flex-start">Remove module</button>' : ''}
@@ -5481,17 +5481,17 @@ function openModule(d, m, done) {
   const md = modal(
     m.name,
     `<div class="stack">
-      <div class="row" style="gap:10px">${statusChip(m.status)}<span class="muted small">${m.passed}/${m.total} passed Â· ${m.failed} failed Â· ${m.blocked || 0} blocked${m.owner ? ` Â· ${esc(m.owner)}` : ''}${m.due ? ` Â· due ${esc(m.due)}` : ''}</span><span class="spacer"></span><button class="btn sm" id="mo-edit">${icon('edit')} Edit</button></div>
+      <div class="row" style="gap:10px">${statusChip(m.status)}<span class="muted small">${m.passed}/${m.total} passed · ${m.failed} failed · ${m.blocked || 0} blocked${m.owner ? ` · ${esc(m.owner)}` : ''}${m.due ? ` · due ${esc(m.due)}` : ''}</span><span class="spacer"></span><button class="btn sm" id="mo-edit">${icon('edit')} Edit</button></div>
       ${passBar(m)}
       <div class="row" style="gap:6px">${d.statuses.map((st) => `<button class="chip ${m.status === st ? 'on-chip' : 'outline'}" data-set="${esc(st)}">${esc(st)}</button>`).join('')}</div>
-      ${(m.prs || []).length ? `<div class="small">${m.prs.map((u) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(u.replace('https://github.com/', ''))}</a>`).join(' Â· ')}</div>` : ''}
+      ${(m.prs || []).length ? `<div class="small">${m.prs.map((u) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(u.replace('https://github.com/', ''))}</a>`).join(' · ')}</div>` : ''}
       ${m.notes ? `<div class="muted small">${esc(m.notes)}</div>` : ''}
       <div class="section-label">Attachments</div>
-      <div id="mo-files">${(m.attachments || []).map((a) => `<div class="file-row">${icon('file', 'style="width:16px;color:var(--faint)"')}<span class="grow ellipsis">${esc(a.name)} <span class="faint small">${fmtK(a.size)}B Â· ${ago(a.at)}</span></span><a class="btn sm" href="${fileHref2(a)}" target="_blank">Open</a><a class="btn sm" href="${fileHref2(a, true)}">${icon('download')}</a><button class="btn sm ghost" data-unattach="${esc(a.name)}">${icon('x')}</button></div>`).join('') || '<div class="faint small">No files yet: add the test report, screenshots or the sheet.</div>'}</div>
+      <div id="mo-files">${(m.attachments || []).map((a) => `<div class="file-row">${icon('file', 'style="width:16px;color:var(--faint)"')}<span class="grow ellipsis">${esc(a.name)} <span class="faint small">${fmtK(a.size)}B · ${ago(a.at)}</span></span><a class="btn sm" href="${fileHref2(a)}" target="_blank">Open</a><a class="btn sm" href="${fileHref2(a, true)}">${icon('download')}</a><button class="btn sm ghost" data-unattach="${esc(a.name)}">${icon('x')}</button></div>`).join('') || '<div class="faint small">No files yet: add the test report, screenshots or the sheet.</div>'}</div>
       <button class="btn sm" id="mo-attach" style="align-self:flex-start">${icon('paperclip')} Attach a file</button>
       <div class="section-label">Comments</div>
       <div class="row"><input id="mo-c" placeholder="Add a comment: what changed, what blocks it, who is on it" style="flex:1"><button class="btn primary sm" id="mo-send">${icon('send')}</button></div>
-      <div>${(m.comments || []).map((c) => `<div class="comment"><div class="faint small">${esc(c.by)} Â· ${esc(dateStr(c.at))}</div>${esc(c.text)}</div>`).join('') || '<div class="faint small">No comments yet.</div>'}</div>
+      <div>${(m.comments || []).map((c) => `<div class="comment"><div class="faint small">${esc(c.by)} · ${esc(dateStr(c.at))}</div>${esc(c.text)}</div>`).join('') || '<div class="faint small">No comments yet.</div>'}</div>
     </div>`,
     { foot: false }
   );
@@ -5594,13 +5594,13 @@ async function importProgress(done, kept = null) {
     const headers = cur.preview[g.headerRow] || [];
     $('#im-body', m.el).innerHTML = `
       ${sh.sheets.length > 1 ? `<label class="field">Sheet<select id="im-sheet">${sh.sheets.map((x) => `<option ${x.name === cur.name ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>` : ''}
-      <div class="grid g2"><label class="field">Header row<select id="im-head">${cur.preview.map((row, i) => `<option value="${i}" ${i === g.headerRow ? 'selected' : ''}>Row ${i + 1}: ${esc(row.filter(Boolean).slice(0, 4).join(' Â· ').slice(0, 60))}</option>`).join('')}</select></label>
+      <div class="grid g2"><label class="field">Header row<select id="im-head">${cur.preview.map((row, i) => `<option value="${i}" ${i === g.headerRow ? 'selected' : ''}>Row ${i + 1}: ${esc(row.filter(Boolean).slice(0, 4).join(' · ').slice(0, 60))}</option>`).join('')}</select></label>
       <label class="field">Modules you already have<select id="im-mode"><option value="merge">Update them, add new ones (keeps comments and files)</option><option value="replace">Replace the whole list with this sheet</option></select></label></div>
       <div class="section-label">Which column is which <span class="faint small">(guessed from the header; change any)</span></div>
       <div class="grid g3">${Object.entries(FIELD_LABEL)
         .map(
           ([k, l]) =>
-            `<label class="field small">${l}<select data-map="${k}"><option value="">â€“</option>${headers.map((h, i) => `<option value="${i}" ${g.map[k] === i ? 'selected' : ''}>${esc(h || `Column ${i + 1}`)}</option>`).join('')}</select></label>`
+            `<label class="field small">${l}<select data-map="${k}"><option value="">–</option>${headers.map((h, i) => `<option value="${i}" ${g.map[k] === i ? 'selected' : ''}>${esc(h || `Column ${i + 1}`)}</option>`).join('')}</select></label>`
         )
         .join('')}</div>
       <div class="section-label">Preview <span class="faint small">${plural(cur.rows, 'row')}</span></div>
@@ -5618,7 +5618,7 @@ function viewSheet(sh) {
   const draw = () => {
     const s2 = sh.sheets[i];
     $('#vs', m.el).innerHTML =
-      `${sh.sheets.length > 1 ? `<div class="seg mb">${sh.sheets.map((x, k) => `<button class="${k === i ? 'on' : ''}" data-vs="${k}">${esc(x.name)}</button>`).join('')}</div>` : ''}<div class="faint small mb">${plural(s2.rows.length, 'row')} Â· imported ${ago(sh.at)}</div><div class="sheet-view tall"><table>${s2.rows
+      `${sh.sheets.length > 1 ? `<div class="seg mb">${sh.sheets.map((x, k) => `<button class="${k === i ? 'on' : ''}" data-vs="${k}">${esc(x.name)}</button>`).join('')}</div>` : ''}<div class="faint small mb">${plural(s2.rows.length, 'row')} · imported ${ago(sh.at)}</div><div class="sheet-view tall"><table>${s2.rows
         .slice(0, 500)
         .map((row) => `<tr>${row.map((c2) => `<td>${esc(c2)}</td>`).join('')}</tr>`)
         .join('')}</table></div>`;
@@ -5636,7 +5636,7 @@ let docFilter = { kind: 'all', repo: '', q: '' };
 // Projects, your own guardrails and evals, accent colour
 // ---------------------------------------------------------------------------------------------------------------
 
-/** Click anything with data-go="page" (and data-set="filtersâ€¦") to open that page with the filter set. */
+/** Click anything with data-go="page" (and data-set="filters…") to open that page with the filter set. */
 document.addEventListener('click', (e) => {
   const el = e.target.closest('[data-go]');
   if (!el || el.closest('.overlay')) return;
@@ -5705,7 +5705,7 @@ function bindAccent(root) {
 
 let homeRepo = (() => {
   try {
-    return localStorage.getItem('aikit.homeRepo'); // null: never picked, so Home starts on Settings â†’ Default repo
+    return localStorage.getItem('aikit.homeRepo'); // null: never picked, so Home starts on Settings → Default repo
   } catch {
     return null;
   }
@@ -5737,7 +5737,7 @@ ROUTES.home = async (view) => {
   const notices = [];
   if (!d.reportsFound)
     notices.push(
-      `<div class="notice warn">${icon('warn')}<div><b>No review reports folder found.</b> Set it in <a href="#/settings" data-st="s-folders">Settings â†’ Folders</a>.</div></div>`
+      `<div class="notice warn">${icon('warn')}<div><b>No review reports folder found.</b> Set it in <a href="#/settings" data-st="s-folders">Settings → Folders</a>.</div></div>`
     );
   if (!d.repos.length)
     notices.push(
@@ -5759,12 +5759,12 @@ ROUTES.home = async (view) => {
     </div></div>
     ${notices.length ? `<div class="stack mb">${notices.join('')}</div>` : ''}
     <div class="grid g6" id="h-stats">
-      ${tile('prs:open', 'Open PRs', 'â€¦', 'loading from GitHub', 'h-open')}${tile('prs:closed', 'Merged', 'â€¦', 'in the last 30 days', 'h-merged')}${tile('prs:open', 'Waiting for review', 'â€¦', 'open, no approval yet', 'h-wait')}
-      ${tile('reviews', 'Reviewed by the kit', reviewed.length, `${plural(allReviews.length, 'PR')} with reports`)}${tile('trends:scores', 'Average score', avg ?? 'â€“', 'latest run of each PR Â· target 85')}${tile('reviews:no', 'Open Critical + High', openCH, openCH ? 'in the latest runs' : 'nothing serious open')}
+      ${tile('prs:open', 'Open PRs', '…', 'loading from GitHub', 'h-open')}${tile('prs:closed', 'Merged', '…', 'in the last 30 days', 'h-merged')}${tile('prs:open', 'Waiting for review', '…', 'open, no approval yet', 'h-wait')}
+      ${tile('reviews', 'Reviewed by the kit', reviewed.length, `${plural(allReviews.length, 'PR')} with reports`)}${tile('trends:scores', 'Average score', avg ?? '–', 'latest run of each PR · target 85')}${tile('reviews:no', 'Open Critical + High', openCH, openCH ? 'in the latest runs' : 'nothing serious open')}
     </div>
     <div class="grid g2 mt">
       <div class="card"><div class="card-head"><h2>Needs attention</h2><div class="right"><a href="#" data-go="reviews" class="small">All reviews</a></div></div>${attention.length ? attention.map(reviewListItem).join('') : emptyState('check', 'All clear', 'No PR has an open Critical or High finding in its latest review.')}</div>
-      <div class="card"><div class="card-head"><h2>Recently reviewed</h2><div class="right"><a href="#" data-go="reviews" class="small">All reviews</a></div></div>${allReviews.length ? allReviews.slice(0, 5).map(reviewListItem).join('') : emptyState('inbox', 'No reviews yet', 'Review a PR from <b>Pull requests â†’ Actions</b>.')}</div>
+      <div class="card"><div class="card-head"><h2>Recently reviewed</h2><div class="right"><a href="#" data-go="reviews" class="small">All reviews</a></div></div>${allReviews.length ? allReviews.slice(0, 5).map(reviewListItem).join('') : emptyState('inbox', 'No reviews yet', 'Review a PR from <b>Pull requests → Actions</b>.')}</div>
     </div>
     <div class="card mt"><div class="card-head"><h2>Quick start</h2></div><div class="card-pad"><div class="tasks">
       ${quickTask('ai-review', 'Review a PR with AI', 'Kit checklist + AI open review; report and PDF')}
@@ -5774,8 +5774,8 @@ ROUTES.home = async (view) => {
       <a class="task" href="#/progress"><b>Module progress</b><small>Test cases, pass / fail, status, files</small></a>
     </div></div></div>
     <div class="grid g2 mt">
-      <div class="card"><div class="card-head"><h2>${homeRepo ? `Pull requests Â· ${esc(homeRepo)}` : 'Pull requests by repo'}</h2><div class="right"><a href="#" data-go="prs:all" class="small">All pull requests</a></div></div><div id="h-repos"><div class="card-pad"><div class="skeleton"></div></div></div></div>
-      <div class="card"><div class="card-head"><h2>Who opens PRs${homeRepo ? ` Â· ${esc(homeRepo)}` : ''}</h2><div class="right"><a href="#" data-go="trends:people" data-repo="${esc(homeRepo)}" class="small">People</a></div></div><div id="h-people"><div class="card-pad"><div class="skeleton"></div></div></div></div>
+      <div class="card"><div class="card-head"><h2>${homeRepo ? `Pull requests · ${esc(homeRepo)}` : 'Pull requests by repo'}</h2><div class="right"><a href="#" data-go="prs:all" class="small">All pull requests</a></div></div><div id="h-repos"><div class="card-pad"><div class="skeleton"></div></div></div></div>
+      <div class="card"><div class="card-head"><h2>Who opens PRs${homeRepo ? ` · ${esc(homeRepo)}` : ''}</h2><div class="right"><a href="#" data-go="trends:people" data-repo="${esc(homeRepo)}" class="small">People</a></div></div><div id="h-people"><div class="card-pad"><div class="skeleton"></div></div></div></div>
     </div>
     <div class="grid g2 mt">
       <div class="card"><div class="card-head"><h2>Module progress</h2><div class="right"><a href="#/progress" class="small">Open progress</a></div></div><div id="h-prog"><div class="card-pad"><div class="skeleton"></div></div></div></div>
@@ -5812,7 +5812,7 @@ ROUTES.home = async (view) => {
       if (x.error) {
         $('#h-repos').innerHTML =
           `<div class="card-pad muted small">${esc(x.error)} <a href="#/connections">Connections</a></div>`;
-        for (const id of ['h-open', 'h-merged', 'h-wait']) setTile(id, 'â€“', 'GitHub not connected');
+        for (const id of ['h-open', 'h-merged', 'h-wait']) setTile(id, '–', 'GitHub not connected');
         return;
       }
       const items = x.items.filter((p) => !p.bot && inRepo(p.repo));
@@ -5822,7 +5822,7 @@ ROUTES.home = async (view) => {
       setTile(
         'h-open',
         open.length,
-        `${open.filter((p) => p.draft).length} draft Â· ${homeRepo || plural(x.repos.length, 'repo')}`
+        `${open.filter((p) => p.draft).length} draft · ${homeRepo || plural(x.repos.length, 'repo')}`
       );
       setTile('h-merged', merged.length, 'last 30 days (newest 50 PRs a repo)');
       setTile(
@@ -5840,7 +5840,7 @@ ROUTES.home = async (view) => {
               const a = sc.length ? Math.round(sc.reduce((s2, n) => s2 + n, 0) / sc.length) : null;
               const o = mineR.filter((p) => p.state === 'open').length;
               const m = mineR.filter((p) => p.merged && Date.parse(p.merged) >= month).length;
-              return `<a href="#" class="list-item" data-go="prs:open" data-repo="${esc(r)}">${scoreBadge(a)}<div class="grow"><b>${esc(r)}</b><div class="muted small">${o} open Â· ${m} merged in 30 days Â· ${rv.length} reviewed by the kit</div></div>${a === null ? '<span class="chip">no score</span>' : a < 85 ? '<span class="chip warn">below 85</span>' : '<span class="chip ok">on target</span>'}${icon('chev', 'style="width:14px;color:var(--faint)"')}</a>`;
+              return `<a href="#" class="list-item" data-go="prs:open" data-repo="${esc(r)}">${scoreBadge(a)}<div class="grow"><b>${esc(r)}</b><div class="muted small">${o} open · ${m} merged in 30 days · ${rv.length} reviewed by the kit</div></div>${a === null ? '<span class="chip">no score</span>' : a < 85 ? '<span class="chip warn">below 85</span>' : '<span class="chip ok">on target</span>'}${icon('chev', 'style="width:14px;color:var(--faint)"')}</a>`;
             })
             .join('')
         : '<div class="card-pad muted small">No pull requests found.</div>';
@@ -5858,11 +5858,11 @@ ROUTES.home = async (view) => {
         ? `${top
             .map(
               (a) =>
-                `<a href="#" class="list-item" data-go="trends:people" data-repo="${esc(homeRepo)}"><span class="avatar">${esc(a.who.slice(0, 1).toUpperCase())}</span><div class="grow"><div class="row" style="gap:8px"><b>${esc(a.who)}</b><span class="faint small">${a.week ? `${a.week} this week` : ''}</span></div><div class="pbar" style="margin-top:4px"><i style="width:${(a.opened / max) * 100}%;background:var(--brand)"></i></div></div><span class="small muted" style="white-space:nowrap">${a.opened} opened Â· ${a.merged} merged</span></a>`
+                `<a href="#" class="list-item" data-go="trends:people" data-repo="${esc(homeRepo)}"><span class="avatar">${esc(a.who.slice(0, 1).toUpperCase())}</span><div class="grow"><div class="row" style="gap:8px"><b>${esc(a.who)}</b><span class="faint small">${a.week ? `${a.week} this week` : ''}</span></div><div class="pbar" style="margin-top:4px"><i style="width:${(a.opened / max) * 100}%;background:var(--brand)"></i></div></div><span class="small muted" style="white-space:nowrap">${a.opened} opened · ${a.merged} merged</span></a>`
             )
             .join(
               ''
-            )}<div class="card-pad faint small" style="padding-top:8px">Last 30 days Â· ${plural(pp.reviewers.length, 'reviewer')} active</div>`
+            )}<div class="card-pad faint small" style="padding-top:8px">Last 30 days · ${plural(pp.reviewers.length, 'reviewer')} active</div>`
         : '<div class="card-pad muted small">No PRs in the last 30 days.</div>';
     })
     .catch(
@@ -5882,7 +5882,7 @@ ROUTES.home = async (view) => {
             })),
             110
           )}
-            <div class="stack" style="flex:1;gap:6px;min-width:200px"><div class="row small"><b>${s.passed}</b>&nbsp;passed Â· <b style="color:var(--bad)">${s.failed}</b>&nbsp;failed Â· ${s.total} test cases</div>${passBar(s)}<div class="muted small">Pass rate ${s.passRate ?? 'â€“'}${s.passRate === null ? '' : '%'} Â· ${s.done}/${s.modules} done or merged${s.overdue ? ` Â· <b style="color:var(--bad)">${s.overdue} overdue</b>` : ''}</div>
+            <div class="stack" style="flex:1;gap:6px;min-width:200px"><div class="row small"><b>${s.passed}</b>&nbsp;passed · <b style="color:var(--bad)">${s.failed}</b>&nbsp;failed · ${s.total} test cases</div>${passBar(s)}<div class="muted small">Pass rate ${s.passRate ?? '–'}${s.passRate === null ? '' : '%'} · ${s.done}/${s.modules} done or merged${s.overdue ? ` · <b style="color:var(--bad)">${s.overdue} overdue</b>` : ''}</div>
             <div class="faint small">${p.syncedAt ? `Synced ${ago(p.syncedAt)} from ${esc(p.syncedFrom || '')}` : p.updatedAt ? `Updated ${ago(p.updatedAt)}` : ''}</div></div></div></div>`
         : `<div class="card-pad">${emptyState('chart', 'No modules yet', "Import your test plan sheet, add modules by hand, or read them from a repo's test folders.", '<a class="btn primary sm" href="#/progress">Set up progress</a>')}</div>`;
     })
@@ -5910,7 +5910,7 @@ let activityState = 'all';
 let activityDays = 30;
 const fmtMs = (ms) =>
   !ms
-    ? 'â€“'
+    ? '–'
     : ms < 60_000
       ? `${Math.round(ms / 1000)} s`
       : ms < 3_600_000
@@ -5954,9 +5954,9 @@ ROUTES.activity = async (view) => {
           ? `<table><thead><tr><th>Task</th><th>Repo</th><th>PR</th><th>Status</th><th class="num">Started</th><th class="num">Took</th><th class="num">Tokens</th><th></th></tr></thead><tbody>${list
               .map((j) => {
                 const st = jobState(j);
-                return `<tr class="click" data-job="${esc(j.id)}"><td><b>${esc(j.label)}</b> ${j.ai ? '<span class="chip brand">AI</span>' : '<span class="chip">script</span>'}</td><td class="small">${esc(j.repo || 'â€“')}</td><td class="small">${pr(j) ? `#${pr(j)}` : 'â€“'}</td>
-                  <td><span class="state-chip ${st}">${st === 'running' ? '<span class="spin-dot"></span>' : ''}${LABEL[st]}</span></td><td class="num muted small" title="${esc(dateStr(j.startedAt))}">${ago(j.startedAt)}</td><td class="num muted small">${duration(j)}${j.turns > 1 ? ` Â· ${j.turns} turns` : ''}</td>
-                  <td class="num small">${j.usage ? `${fmtK(j.usage.input + j.usage.output + j.usage.cacheRead + j.usage.cacheWrite)}${j.usage.cost ? ` Â· $${j.usage.cost.toFixed(2)}` : ''}` : 'â€“'}</td>
+                return `<tr class="click" data-job="${esc(j.id)}"><td><b>${esc(j.label)}</b> ${j.ai ? '<span class="chip brand">AI</span>' : '<span class="chip">script</span>'}</td><td class="small">${esc(j.repo || '–')}</td><td class="small">${pr(j) ? `#${pr(j)}` : '–'}</td>
+                  <td><span class="state-chip ${st}">${st === 'running' ? '<span class="spin-dot"></span>' : ''}${LABEL[st]}</span></td><td class="num muted small" title="${esc(dateStr(j.startedAt))}">${ago(j.startedAt)}</td><td class="num muted small">${duration(j)}${j.turns > 1 ? ` · ${j.turns} turns` : ''}</td>
+                  <td class="num small">${j.usage ? `${fmtK(j.usage.input + j.usage.output + j.usage.cacheRead + j.usage.cacheWrite)}${j.usage.cost ? ` · $${j.usage.cost.toFixed(2)}` : ''}` : '–'}</td>
                   <td class="num">${st === 'running' ? '' : `<button class="icon-btn" data-jclose="${esc(j.id)}" title="Take it off the list (reports stay)">${icon('x')}</button>`}</td></tr>`;
               })
               .join('')}</tbody></table>`
@@ -6006,7 +6006,7 @@ ROUTES.activity = async (view) => {
               .map(
                 (
                   x
-                ) => `<div class="point" data-sv="${esc(x.id)}"><button class="point-row" data-svopen>${icon('chev', 'class="tree-chev"')}${x.key?.startsWith('point:') ? `<span class="chip ${VERDICT_CHIP[verdictOf(x.text)] || 'brand'}">${esc(verdictOf(x.text) || 'check')}</span>` : '<span class="chip outline">result</span>'}<span class="point-first ellipsis"><b>${esc(x.title)}</b> ${x.target ? `<span class="faint">Â· ${esc(x.target)}</span>` : ''}</span><span class="faint small point-meta">${ago(x.at)}</span></button>
+                ) => `<div class="point" data-sv="${esc(x.id)}"><button class="point-row" data-svopen>${icon('chev', 'class="tree-chev"')}${x.key?.startsWith('point:') ? `<span class="chip ${VERDICT_CHIP[verdictOf(x.text)] || 'brand'}">${esc(verdictOf(x.text) || 'check')}</span>` : '<span class="chip outline">result</span>'}<span class="point-first ellipsis"><b>${esc(x.title)}</b> ${x.target ? `<span class="faint">· ${esc(x.target)}</span>` : ''}</span><span class="faint small point-meta">${ago(x.at)}</span></button>
                 <div class="point-detail" hidden><div class="md">${md(x.text)}</div><div class="row mt" style="gap:6px"><button class="btn sm" data-svcopy>${icon('copy')} Copy</button><button class="btn sm ghost" data-svdel>${icon('trash')} Remove</button></div></div></div>`
               )
               .join('')
@@ -6048,7 +6048,7 @@ ROUTES.activity = async (view) => {
       ? `<table class="rep"><thead><tr><th>${label}</th><th class="num">Runs</th><th class="num">AI</th><th class="num">Failed</th><th class="num">Avg time</th><th class="num">Tokens</th><th class="num">New tokens</th><th class="num">Cost</th></tr></thead><tbody>${rows
           .map(
             (x) =>
-              `<tr><td><b>${esc(x.key)}</b></td><td class="num">${x.runs}</td><td class="num">${x.ai}</td><td class="num">${x.failed ? `<b style="color:var(--bad)">${x.failed}</b>` : 0}</td><td class="num">${fmtMs(x.avgMs)}</td><td class="num">${fmtK(x.tokens)}</td><td class="num">${fmtK(x.fresh)}</td><td class="num">${x.cost ? `$${x.cost.toFixed(2)}` : 'â€“'}</td></tr>`
+              `<tr><td><b>${esc(x.key)}</b></td><td class="num">${x.runs}</td><td class="num">${x.ai}</td><td class="num">${x.failed ? `<b style="color:var(--bad)">${x.failed}</b>` : 0}</td><td class="num">${fmtMs(x.avgMs)}</td><td class="num">${fmtK(x.tokens)}</td><td class="num">${fmtK(x.fresh)}</td><td class="num">${x.cost ? `$${x.cost.toFixed(2)}` : '–'}</td></tr>`
           )
           .join('')}</tbody></table>`
       : '<div class="card-pad muted small">Nothing yet.</div>';
@@ -6056,7 +6056,7 @@ ROUTES.activity = async (view) => {
     <div class="row mb"><div class="seg">${[7, 30, 90].map((n) => `<button class="${activityDays === n ? 'on' : ''}" data-ad="${n}">Last ${n} days</button>`).join('')}</div><span class="spacer"></span><button class="btn sm" id="a-csv" ${r.recent.length ? '' : 'disabled'}>${icon('download')} Download CSV</button></div>
     ${
       t.runs
-        ? `<div class="grid g6">${stat('Runs', t.runs, `${t.ai} with AI Â· ${t.runs - t.ai} scripts`)}${stat('Failed', t.failed, t.runs ? `${Math.round((t.failed / t.runs) * 100)}% of runs` : '')}${stat('Time', fmtMs(t.ms), `avg ${fmtMs(t.runs ? t.ms / t.runs : 0)} a run`)}${stat('Tokens', fmtK(t.tokens), 'input + cache + output')}${stat('New tokens', fmtK(t.fresh), 'new input + output: what costs most')}${stat('Cost', t.cost ? `$${t.cost.toFixed(2)}` : 'â€“', 'as Claude Code reports it')}</div>
+        ? `<div class="grid g6">${stat('Runs', t.runs, `${t.ai} with AI · ${t.runs - t.ai} scripts`)}${stat('Failed', t.failed, t.runs ? `${Math.round((t.failed / t.runs) * 100)}% of runs` : '')}${stat('Time', fmtMs(t.ms), `avg ${fmtMs(t.runs ? t.ms / t.runs : 0)} a run`)}${stat('Tokens', fmtK(t.tokens), 'input + cache + output')}${stat('New tokens', fmtK(t.fresh), 'new input + output: what costs most')}${stat('Cost', t.cost ? `$${t.cost.toFixed(2)}` : '–', 'as Claude Code reports it')}</div>
       <div class="card mt"><div class="card-head"><h2>Runs per day</h2><div class="right legend row" style="gap:12px"><div><i style="background:var(--brand)"></i>AI</div><div><i style="background:var(--faint)"></i>script</div></div></div><div class="card-pad"><div class="day-bars">${r.byDay
         .map(
           (x) =>
@@ -6065,14 +6065,14 @@ ROUTES.activity = async (view) => {
         .join('')}</div></div></div>
       <details class="card mt" open><summary class="card-head"><h2>By task</h2><span class="muted small">${plural(r.byTask.length, 'task')}</span></summary>${table(r.byTask, 'Task')}</details>
       <div class="mt">
-        <details class="card"><summary class="card-head"><h2>Slowest runs</h2></summary>${r.slowest.length ? `<table><tbody>${r.slowest.map((x) => `<tr><td><b>${esc(x.label)}</b><div class="faint small">${esc(x.repo || '')} Â· ${ago(x.at)}</div></td><td class="num" style="width:110px">${fmtMs(x.ms)}</td><td class="num small">${x.ai ? fmtK(x.tokens) : 'script'}</td><td>${x.ok ? '' : '<span class="chip bad">failed</span>'}</td></tr>`).join('')}</tbody></table>` : '<div class="card-pad muted small">Nothing yet.</div>'}</details>
+        <details class="card"><summary class="card-head"><h2>Slowest runs</h2></summary>${r.slowest.length ? `<table><tbody>${r.slowest.map((x) => `<tr><td><b>${esc(x.label)}</b><div class="faint small">${esc(x.repo || '')} · ${ago(x.at)}</div></td><td class="num" style="width:110px">${fmtMs(x.ms)}</td><td class="num small">${x.ai ? fmtK(x.tokens) : 'script'}</td><td>${x.ok ? '' : '<span class="chip bad">failed</span>'}</td></tr>`).join('')}</tbody></table>` : '<div class="card-pad muted small">Nothing yet.</div>'}</details>
       </div>
       <details class="card mt"><summary class="card-head"><h2>By model</h2><span class="muted small">${plural(r.byModel.length, 'model')}</span></summary>${table(r.byModel, 'Model')}</details>
       <details class="card mt"><summary class="card-head"><h2>By repo</h2><span class="muted small">${plural(r.byRepo.length, 'repo')}</span></summary>${table(r.byRepo, 'Repo')}</details>
       <details class="card mt"><summary class="card-head"><h2>Every run</h2><span class="muted small">newest ${r.recent.length}</span></summary><table><thead><tr><th>When</th><th>Task</th><th>Repo</th><th>Model</th><th class="num">Time</th><th class="num">Tokens</th><th class="num">Cost</th><th></th></tr></thead><tbody>${r.recent
         .map(
           (x) =>
-            `<tr><td class="small muted" title="${esc(dateStr(x.at))}">${ago(x.at)}</td><td><b>${esc(x.label)}</b>${x.ai ? '' : ' <span class="chip">script</span>'}</td><td class="small">${esc(x.repo || '')}</td><td class="small">${esc(x.model || '')}</td><td class="num">${fmtMs(x.ms)}</td><td class="num">${x.ai ? fmtK(x.tokens) : 'â€“'}</td><td class="num">${x.cost ? `$${x.cost.toFixed(2)}` : 'â€“'}</td><td>${x.ok ? '' : '<span class="chip bad">failed</span>'}</td></tr>`
+            `<tr><td class="small muted" title="${esc(dateStr(x.at))}">${ago(x.at)}</td><td><b>${esc(x.label)}</b>${x.ai ? '' : ' <span class="chip">script</span>'}</td><td class="small">${esc(x.repo || '')}</td><td class="small">${esc(x.model || '')}</td><td class="num">${fmtMs(x.ms)}</td><td class="num">${x.ai ? fmtK(x.tokens) : '–'}</td><td class="num">${x.cost ? `$${x.cost.toFixed(2)}` : '–'}</td><td>${x.ok ? '' : '<span class="chip bad">failed</span>'}</td></tr>`
         )
         .join('')}</tbody></table></details>
       <p class="faint small">How tokens are counted: from Claude Code's own report at the end of each turn, sub-agents included. "Tokens" adds cache reads, which cost about a tenth of new input; "New tokens" is what drives the cost.</p>`
@@ -6126,11 +6126,11 @@ ROUTES.docs = async (view) => {
         (f.kind === 'all' || x.kind === f.kind) &&
         (!f.q || `${x.parts.join('/')} ${x.repo}`.toLowerCase().includes(f.q.toLowerCase()))
     );
-    // Build the tree: source â†’ folders â†’ files.
+    // Build the tree: source → folders → files.
     const root = { name: '', path: '', dirs: new Map(), files: [], count: 0, newest: '' };
     const SRC = { reports: 'Reports folder', progress: 'Progress reports' };
     for (const x of list) {
-      const top = SRC[x.source] || `${x.source.replace(/^repo:/, '')} Â· docs/reports`;
+      const top = SRC[x.source] || `${x.source.replace(/^repo:/, '')} · docs/reports`;
       const parts = [top, ...x.parts.slice(0, -1)];
       let node = root;
       node.count++;
@@ -6240,14 +6240,14 @@ pointsHtml = function (points, { showPr = true, byPr = false, skipPrio = false }
             const vd = sv ? verdictOf(sv.text) : '';
             return `<div class="point ${open ? 'open' : ''}" data-pi="${points.indexOf(p)}">
         <button class="point-row" data-ptoggle>${icon('chev', 'class="tree-chev"')}<span class="chip ${PRIO_CHIP[p.priority]}">${p.priority}</span><span class="point-first ellipsis">${esc(first)}</span>${sv ? `<span class="chip ${VERDICT_CHIP[vd] || 'brand'}" title="Saved check ${esc(ago(sv.at))}">${icon('save', 'style="width:12px;vertical-align:-2px"')} ${esc(vd || 'saved')}</span>` : ''}
-          <span class="faint small point-meta">${esc(SRC_LABEL[p.source] || p.source)} Â· ${esc(p.author)}${showPr ? ` Â· ${esc(p.repo)} #${p.pr}` : ''}${p.replies ? ` Â· ${plural(p.replies, 'reply', 'replies')}` : ''}${p.outdated ? ' Â· outdated' : ''} Â· ${ago(p.at)}</span></button>
+          <span class="faint small point-meta">${esc(SRC_LABEL[p.source] || p.source)} · ${esc(p.author)}${showPr ? ` · ${esc(p.repo)} #${p.pr}` : ''}${p.replies ? ` · ${plural(p.replies, 'reply', 'replies')}` : ''}${p.outdated ? ' · outdated' : ''} · ${ago(p.at)}</span></button>
         ${
           open
             ? `<div class="point-detail">
           ${p.path ? `<div class="mono small faint">${esc(p.path)}${p.line ? `:${p.line}` : ''}</div>` : ''}
           <div class="point-body">${esc(clean(p.body))}</div>
           ${p.hunk ? `<details class="mt"><summary class="small muted">Code it is about</summary><pre class="hunk">${esc(p.hunk)}</pre></details>` : ''}
-          ${(p.thread || []).length ? `<div class="mt">${p.thread.map((t) => `<div class="comment"><div class="faint small">${esc(t.author)} Â· ${ago(t.at)}</div>${esc(clean(t.body))}</div>`).join('')}</div>` : ''}
+          ${(p.thread || []).length ? `<div class="mt">${p.thread.map((t) => `<div class="comment"><div class="faint small">${esc(t.author)} · ${ago(t.at)}</div>${esc(clean(t.body))}</div>`).join('')}</div>` : ''}
           ${sv ? `<div class="saved-box mt"><div class="row small" style="gap:6px">${icon('save', 'style="width:14px;color:var(--brand)"')}<b>Saved check</b><span class="faint">${ago(sv.at)}</span><span class="spacer"></span><button class="btn sm ghost" data-punsave="${esc(sv.id)}">${icon('trash')} Remove</button></div><div class="md">${md(sv.text)}</div></div>` : ''}
           <div class="row mt" style="gap:6px"><button class="btn sm primary" data-pcheck title="One short read-only Claude run on this comment and its diff lines (Sonnet)">${icon('spark')} Is it valid?</button><button class="btn sm" data-pidea>${icon('idea')} Save as rule idea</button><a class="btn sm ghost" href="${esc(p.url)}" target="_blank" rel="noopener">${icon('ext')} GitHub</a><span class="faint small" data-pres></span></div>
         </div>`
@@ -6370,10 +6370,10 @@ ROUTES.rules = async (view) => {
             .map((r) => {
               const key = `${src?.id || 'local'}:${r.id}`;
               const open = ruleOpen.has(key);
-              return `<div class="rule ${open ? 'open' : ''}"><button class="rule-row" data-rtoggle="${esc(key)}">${icon('chev', 'class="tree-chev"')}${/Â·/.test(r.id) ? `<span class="faint small rule-id">#${esc(r.id.split('Â·')[1])}</span>` : `<b class="mono small rule-id">${esc(r.id)}</b>`}${gateChip(r.gate)}<span class="grow ellipsis">${esc(r.check)}</span></button>
+              return `<div class="rule ${open ? 'open' : ''}"><button class="rule-row" data-rtoggle="${esc(key)}">${icon('chev', 'class="tree-chev"')}${/·/.test(r.id) ? `<span class="faint small rule-id">#${esc(r.id.split('·')[1])}</span>` : `<b class="mono small rule-id">${esc(r.id)}</b>`}${gateChip(r.gate)}<span class="grow ellipsis">${esc(r.check)}</span></button>
                 ${
                   open
-                    ? `<div class="rule-detail"><div class="kv"><div>Check</div><div>${esc(r.check)}</div><div>Flag when</div><div>${esc(r.flag || 'â€“')}</div>${r.section ? `<div>Section</div><div>${esc(r.section)}</div>` : ''}${src ? `<div>File</div><div class="mono small">${esc(src.name)}.md</div>` : ''}</div>
+                    ? `<div class="rule-detail"><div class="kv"><div>Check</div><div>${esc(r.check)}</div><div>Flag when</div><div>${esc(r.flag || '–')}</div>${r.section ? `<div>Section</div><div>${esc(r.section)}</div>` : ''}${src ? `<div>File</div><div class="mono small">${esc(src.name)}.md</div>` : ''}</div>
                   <div class="row mt" style="gap:6px">${editable ? `<button class="btn sm" data-redit="${esc(r.id)}">${icon('edit')} Edit</button><button class="btn sm danger" data-rdel="${esc(r.id)}">${icon('trash')} Remove</button>` : `<button class="btn sm" data-rcopy="${esc(r.id)}" data-rsrc="${esc(src.id)}">${icon('copy')} Change it for me</button>${src ? `<button class="btn sm ghost" data-rfile="${esc(src.id)}">${icon('docs')} View the file</button>` : ''}`}</div></div>`
                     : ''
                 }</div>`;
@@ -6383,7 +6383,7 @@ ROUTES.rules = async (view) => {
     let body = '';
     if (rulesTab === 'ideas') body = '<div id="r-ideas"></div>';
     else if (rulesTab === 'local') {
-      body = `<div class="row mb"><button class="btn primary" id="r-add">${icon('plus')} New rule</button><button class="btn" id="r-export" ${localRules.length ? '' : 'disabled'}>${icon('download')} Export for a PR</button><span class="spacer"></span><span class="faint small">Used in every review on this machine Â· <code>${esc(c.localDir)}</code></span></div>
+      body = `<div class="row mb"><button class="btn primary" id="r-add">${icon('plus')} New rule</button><button class="btn" id="r-export" ${localRules.length ? '' : 'disabled'}>${icon('download')} Export for a PR</button><span class="spacer"></span><span class="faint small">Used in every review on this machine · <code>${esc(c.localDir)}</code></span></div>
         ${
           Object.entries(c.lenses)
             .map(([lens, label]) => {
@@ -6450,7 +6450,7 @@ ROUTES.rules = async (view) => {
     if ($('#r-export', view)) {
       $('#r-export', view).onclick = () =>
         openBrowser({
-          title: 'Export my local rules toâ€¦',
+          title: 'Export my local rules to…',
           onPick: async (dest) => {
             try {
               const r = await api('rules/local/export', { body: { dest } });
@@ -6493,7 +6493,7 @@ ROUTES.rules = async (view) => {
       b.onclick = () =>
         editLocalRule(c, null, again, {
           ...r,
-          replaces: /Â·/.test(r.id) ? '' : r.id,
+          replaces: /·/.test(r.id) ? '' : r.id,
           lens:
             { 'ui-testing': 'ui-testing', 'api-testing': 'api-testing', frontend: 'frontend', backend: 'backend' }[
               src.name
@@ -6525,7 +6525,7 @@ async function viewRuleFile(src) {
 async function manageSheet(sh, done) {
   const m = modal(
     sh.file,
-    `<div class="stack"><div class="faint small">${esc(sh.sheets.map((x) => `${x.name} (${x.rows.length} rows)`).join(' Â· '))} Â· imported ${ago(sh.at)}</div>
+    `<div class="stack"><div class="faint small">${esc(sh.sheets.map((x) => `${x.name} (${x.rows.length} rows)`).join(' · '))} · imported ${ago(sh.at)}</div>
     <div class="row" style="gap:8px"><button class="btn" id="sh-view">${icon('docs')} View</button><button class="btn primary" id="sh-edit">${icon('edit')} Change the import</button><button class="btn danger" id="sh-del">${icon('trash')} Remove the sheet</button></div>
     <p class="muted small" style="margin:0"><b>Change the import</b> opens the column mapping again (another header row, other columns, merge or replace). <b>Remove</b> forgets the sheet and removes the modules imported from it.</p></div>`,
     { foot: false, narrow: true }
@@ -6559,7 +6559,7 @@ ROUTES.projects = async (view) => {
   const list = pr.profiles || [];
   const cur = list.find((p) => p.slug === (projectPick || pr.activeSlug)) || list[0];
   if (!cur)
-    return (view.innerHTML = `<div class="card">${emptyState('folder', 'No projects', 'Add one in Settings â†’ Project.')}</div>`);
+    return (view.innerHTML = `<div class="card">${emptyState('folder', 'No projects', 'Add one in Settings → Project.')}</div>`);
   const repos = S.data.repos.filter(
     (r) =>
       (cur.repoMatch?.prefixes || []).some((x) => r.name.startsWith(x)) ||
@@ -6572,7 +6572,7 @@ ROUTES.projects = async (view) => {
     <div class="card"><div class="card-head"><h2>Projects</h2><button class="btn sm" id="pj-add">${icon('plus')}</button></div>${list
       .map(
         (p) =>
-          `<button class="list-item proj-item ${p.slug === cur.slug ? 'on' : ''}" data-pj="${esc(p.slug)}"><div class="grow" style="text-align:left"><b>${esc(p.name)}</b><div class="faint small">${p.slug === pr.activeSlug ? 'active' : 'not active'}${p.builtIn ? ' Â· built-in' : ''}</div></div>${p.slug === pr.activeSlug ? '<span class="chip ok">active</span>' : ''}</button>`
+          `<button class="list-item proj-item ${p.slug === cur.slug ? 'on' : ''}" data-pj="${esc(p.slug)}"><div class="grow" style="text-align:left"><b>${esc(p.name)}</b><div class="faint small">${p.slug === pr.activeSlug ? 'active' : 'not active'}${p.builtIn ? ' · built-in' : ''}</div></div>${p.slug === pr.activeSlug ? '<span class="chip ok">active</span>' : ''}</button>`
       )
       .join('')}</div>
     <div class="stack" style="gap:16px">
@@ -6580,7 +6580,7 @@ ROUTES.projects = async (view) => {
         <div class="kv mt"><div>Rules</div><div class="mono small">${esc(
           Object.values(cur.rules || {})
             .filter(Boolean)
-            .join(', ') || 'â€“'
+            .join(', ') || '–'
         )}</div><div>Repos match</div><div class="small">${esc([...(cur.repoMatch?.prefixes || []).map((x) => `${x}*`), ...(cur.repoMatch?.names || [])].join(', ') || 'by the repo text')}</div>${cur.productionHosts?.length ? `<div>Production hosts</div><div class="mono small">${esc(cur.productionHosts.join(', '))}</div>` : ''}</div></div>
       <div class="grid g2" style="align-items:start">
         <div class="card"><div class="card-head"><h2>Repos</h2><span class="muted small">${repos.length} in your folder</span></div>${
@@ -6590,7 +6590,7 @@ ROUTES.projects = async (view) => {
               const rv = reviews.filter((x) => x.repo === r.name);
               const sc = rv.map((x) => x.latest.score).filter((n) => Number.isFinite(n));
               const a = sc.length ? Math.round(sc.reduce((s2, n) => s2 + n, 0) / sc.length) : null;
-              return `<a href="#" class="list-item" data-go="prs:open" data-repo="${esc(r.name)}">${scoreBadge(a)}<div class="grow"><b>${esc(r.name)}</b><div class="faint small">${esc(r.kind || '')} Â· ${open} open PRs Â· ${rv.length} reviewed</div></div>${icon('chev', 'style="width:14px;color:var(--faint)"')}</a>`;
+              return `<a href="#" class="list-item" data-go="prs:open" data-repo="${esc(r.name)}">${scoreBadge(a)}<div class="grow"><b>${esc(r.name)}</b><div class="faint small">${esc(r.kind || '')} · ${open} open PRs · ${rv.length} reviewed</div></div>${icon('chev', 'style="width:14px;color:var(--faint)"')}</a>`;
             })
             .join('') || '<div class="card-pad muted small">No repo of this project is in your folder.</div>'
         }</div>
@@ -6657,7 +6657,7 @@ ROUTES.health = async (view) => {
         .join('\n');
       openAsk(
         S.data.settings.defaultRepo || S.data.repos.find((r) => r.project)?.name || '',
-        `Suggest guardrails for this team. The kit guardrails (M1â€“M8, R1â€“R2, T1â€“T3) already exist. Our own rules: ${JSON.stringify(g.customRules.map((r) => ({ id: r.id, title: r.title, on: r.on, match: r.match })))}. Production hosts: ${g.productionHosts.join(', ') || 'none'}. Protected branches: ${g.protectedBranches.join(', ')}.\nRecent blocks and questions:\n${audit || '(none)'}\n\nLook at this repo's scripts, CI and package.json (read-only) and propose at most 5 new rules as a table: title, on (command or file), a regular expression, deny or ask, and why. Only rules that a real mistake would hit; no duplicates of the kit's. Do not change any file.`
+        `Suggest guardrails for this team. The kit guardrails (M1–M8, R1–R2, T1–T3) already exist. Our own rules: ${JSON.stringify(g.customRules.map((r) => ({ id: r.id, title: r.title, on: r.on, match: r.match })))}. Production hosts: ${g.productionHosts.join(', ') || 'none'}. Protected branches: ${g.protectedBranches.join(', ')}.\nRecent blocks and questions:\n${audit || '(none)'}\n\nLook at this repo's scripts, CI and package.json (read-only) and propose at most 5 new rules as a table: title, on (command or file), a regular expression, deny or ask, and why. Only rules that a real mistake would hit; no duplicates of the kit's. Do not change any file.`
       );
     };
   }
@@ -6666,7 +6666,7 @@ ROUTES.health = async (view) => {
     const mineCases = e.cases.filter((c) => c.local);
     const box = document.createElement('div');
     box.innerHTML = `<div class="card mt"><div class="card-head"><h2>Your eval cases</h2><span class="muted small">in <code>${esc(e.localDir)}</code></span><div class="right"><button class="btn sm primary" id="ev-add">${icon('plus')} Add a case</button></div></div>
-      ${mineCases.length ? mineCases.map((c) => `<div class="list-item" style="cursor:default"><div class="grow"><b>${esc(c.id)}</b> <span class="chip outline">${esc(c.status || 'seed')}</span><div class="faint small">${esc(c.prUrl || '')} Â· ${plural(c.expect, 'known defect')}${c.expectMerge ? ` Â· expects ${esc(c.expectMerge)}` : ''}</div></div><button class="btn sm primary" data-evrun="${esc(c.id)}">${icon('play')} Score a run</button><button class="icon-btn" data-evedit="${esc(c.id)}">${icon('edit')}</button><button class="icon-btn" data-evdel="${esc(c.id)}">${icon('trash')}</button></div>`).join('') : '<div class="card-pad muted small">No cases yet. A case lists the defects a PR really has; scoring a review run against it shows whether a kit change made reviews better or worse. No AI, no tokens.</div>'}</div>`;
+      ${mineCases.length ? mineCases.map((c) => `<div class="list-item" style="cursor:default"><div class="grow"><b>${esc(c.id)}</b> <span class="chip outline">${esc(c.status || 'seed')}</span><div class="faint small">${esc(c.prUrl || '')} · ${plural(c.expect, 'known defect')}${c.expectMerge ? ` · expects ${esc(c.expectMerge)}` : ''}</div></div><button class="btn sm primary" data-evrun="${esc(c.id)}">${icon('play')} Score a run</button><button class="icon-btn" data-evedit="${esc(c.id)}">${icon('edit')}</button><button class="icon-btn" data-evdel="${esc(c.id)}">${icon('trash')}</button></div>`).join('') : '<div class="card-pad muted small">No cases yet. A case lists the defects a PR really has; scoring a review run against it shows whether a kit change made reviews better or worse. No AI, no tokens.</div>'}</div>`;
     view.append(box);
     $('#ev-add', box).onclick = () => editEvalCase(null, () => ROUTES.health(view));
     $$('[data-evedit]', box).forEach(
@@ -6814,7 +6814,7 @@ ROUTES.points = async (view) => {
               `<button class="${(pointFilter.state || 'open') === v ? 'on' : ''}" data-pst="${v}">${l}</button>`
           )
           .join('')}</div>
-        <label class="row small" style="gap:6px"><span class="muted">Pull request</span><select id="pt-pr" style="min-width:260px;max-width:440px"><option>Loadingâ€¦</option></select></label>
+        <label class="row small" style="gap:6px"><span class="muted">Pull request</span><select id="pt-pr" style="min-width:260px;max-width:440px"><option>Loading…</option></select></label>
         <span class="spacer"></span><span class="faint small" id="pt-at"></span><button class="btn sm" id="pt-fresh" title="Read the comments from GitHub again">${icon('refresh')} Reload</button></div></div>
       <div id="pt-body"><div class="card card-pad"><div class="skeleton"></div><div class="skeleton mt"></div></div></div>`;
     $('#pt-repo', view).onchange = (e) => ((pointFilter.repo = e.target.value), (pointFilter.pr = ''), draw());
@@ -6837,10 +6837,10 @@ ROUTES.points = async (view) => {
     const per = (pr) =>
       d.points.filter((p) => p.kind !== 'summary' && `${p.repo}#${p.pr}` === `${pr.repo}#${pr.number}`).length;
     $('#pt-pr', view).innerHTML =
-      `<option value="">All ${{ open: 'open', merged: 'merged', closed: 'closed', all: '' }[pointFilter.state || 'open']} PRs (${d.prs.length})</option>${d.prs.map((x) => `<option value="${esc(`${x.repo}#${x.number}`)}" ${pointFilter.pr === `${x.repo}#${x.number}` ? 'selected' : ''}>${pointFilter.repo ? '' : `${esc(x.repo)} `}#${x.number} Â· ${esc(String(x.title).slice(0, 60))}${(pointFilter.state || 'open') === 'all' && x.state !== 'open' ? ` [${esc(x.state)}]` : ''} (${per(x)})</option>`).join('')}`;
+      `<option value="">All ${{ open: 'open', merged: 'merged', closed: 'closed', all: '' }[pointFilter.state || 'open']} PRs (${d.prs.length})</option>${d.prs.map((x) => `<option value="${esc(`${x.repo}#${x.number}`)}" ${pointFilter.pr === `${x.repo}#${x.number}` ? 'selected' : ''}>${pointFilter.repo ? '' : `${esc(x.repo)} `}#${x.number} · ${esc(String(x.title).slice(0, 60))}${(pointFilter.state || 'open') === 'all' && x.state !== 'open' ? ` [${esc(x.state)}]` : ''} (${per(x)})</option>`).join('')}`;
     $('#pt-pr', view).onchange = (e) => ((pointFilter.pr = e.target.value), redraw());
     $('#pt-at', view).textContent =
-      `Read ${ago(d.at)} Â· newest ${d.prs.length} ${pointFilter.state && pointFilter.state !== 'all' ? pointFilter.state : ''} PR${d.prs.length === 1 ? '' : 's'}`;
+      `Read ${ago(d.at)} · newest ${d.prs.length} ${pointFilter.state && pointFilter.state !== 'all' ? pointFilter.state : ''} PR${d.prs.length === 1 ? '' : 's'}`;
     const redraw = (keepFocus) => {
       // Counts follow every filter except the priority itself, so the tabs say what each one holds.
       const base = pointsHtml(d.points, { byPr: true, skipPrio: true });
@@ -6860,8 +6860,8 @@ ROUTES.points = async (view) => {
             `<button class="prio-tab ${k.toLowerCase()} ${pointFilter.prio === k ? 'on' : ''}" data-prio="${k}" title="${esc(hint)}"><span>${l}</span><b>${c[k]}</b></button>`
         )
         .join('')}</div>
-        <div class="card"><div class="card-head" style="flex-wrap:wrap;gap:10px"><h2>${pr ? `<a href="${esc(pr.url || `https://github.com/${pr.repo}/pull/${pr.number}`)}" target="_blank" rel="noopener">#${pr.number}</a> ${esc(pr.title)}` : plural(r.count, 'point')}</h2>${pr ? `<span class="muted small">${esc(pr.repo)} Â· ${plural(r.count, 'point')}</span>` : ''}<span class="spacer"></span>${pointFilters({ prio: false })}</div>${r.html}</div>
-        <p class="faint small">Priority comes from the reviewer's own words (critical, bug, must, nit â€¦): check it before you act. A check you save (${icon('save', 'style="width:12px;vertical-align:-2px"')} in the run panel) stays on its point until you remove it.</p>
+        <div class="card"><div class="card-head" style="flex-wrap:wrap;gap:10px"><h2>${pr ? `<a href="${esc(pr.url || `https://github.com/${pr.repo}/pull/${pr.number}`)}" target="_blank" rel="noopener">#${pr.number}</a> ${esc(pr.title)}` : plural(r.count, 'point')}</h2>${pr ? `<span class="muted small">${esc(pr.repo)} · ${plural(r.count, 'point')}</span>` : ''}<span class="spacer"></span>${pointFilters({ prio: false })}</div>${r.html}</div>
+        <p class="faint small">Priority comes from the reviewer's own words (critical, bug, must, nit …): check it before you act. A check you save (${icon('save', 'style="width:12px;vertical-align:-2px"')} in the run panel) stays on its point until you remove it.</p>
         ${d.problems?.length ? `<div class="notice warn mt">${icon('warn')}<div>${d.problems.map(esc).join('<br>')}</div></div>` : ''}`;
       $$('[data-prio]', body).forEach((b) => (b.onclick = () => ((pointFilter.prio = b.dataset.prio), redraw())));
       bindPoints(body, d.points, redraw);
@@ -6974,7 +6974,7 @@ const flowKind = (x) => {
 };
 const fmtDur = (ms) =>
   ms == null
-    ? 'â€“'
+    ? '–'
     : ms < 1000
       ? `${Math.max(0, Math.round(ms))} ms`
       : ms < 60_000
@@ -7024,7 +7024,7 @@ async function drawFlow(box, id) {
   if (!d.steps.length || !sum) {
     box.innerHTML = emptyState(
       'spark',
-      d.status === 'running' ? 'Starting Claudeâ€¦' : 'No steps recorded',
+      d.status === 'running' ? 'Starting Claude…' : 'No steps recorded',
       d.status === 'running'
         ? `Claude Code is starting${d.model ? ` (${esc(d.model)})` : ''}. Steps show here as they happen.`
         : 'This run was started before the flow was recorded.'
@@ -7043,7 +7043,7 @@ async function drawFlow(box, id) {
       g.kind === 'text'
         ? esc(g.items[g.items.length - 1].what)
         : g.kind === 'agent'
-          ? `<b>${esc(g.items[0].agent || 'sub-agent')}</b> Â· ${esc(g.items[0].what)}`
+          ? `<b>${esc(g.items[0].agent || 'sub-agent')}</b> · ${esc(g.items[0].what)}`
           : n === 1
             ? `<span class="mono">${esc(g.items[0].what || g.items[0].name)}</span>`
             : `${n} steps`;
@@ -7051,17 +7051,17 @@ async function drawFlow(box, id) {
     return `<div class="fl-node ${g.kind} ${status} ${g.kind === 'text' ? 'say' : ''}" style="--depth:${depth}">
       <button class="fl-card" data-fl="${esc(key)}" ${n > 1 || g.kind === 'agent' ? '' : 'data-single'}>
         <span class="fl-ic">${icon(g.ic)}</span>
-        <span class="fl-body"><span class="fl-title">${esc(g.label)}${n > 1 && g.kind !== 'text' ? ` <span class="fl-n">Ã—${n}</span>` : ''}${g.blocked ? ` <span class="chip warn">${g.blocked} blocked</span>` : ''}${g.errors ? ` <span class="chip bad">${g.errors} error${g.errors > 1 ? 's' : ''}</span>` : ''}</span><span class="fl-what ellipsis">${what}</span></span>
+        <span class="fl-body"><span class="fl-title">${esc(g.label)}${n > 1 && g.kind !== 'text' ? ` <span class="fl-n">×${n}</span>` : ''}${g.blocked ? ` <span class="chip warn">${g.blocked} blocked</span>` : ''}${g.errors ? ` <span class="chip bad">${g.errors} error${g.errors > 1 ? 's' : ''}</span>` : ''}</span><span class="fl-what ellipsis">${what}</span></span>
         <span class="fl-time">${running ? '<span class="spin-dot"></span>' : ''}${fmtDur(g.ms)}</span>
       </button>
       ${open && n > 1 && g.kind !== 'agent' ? `<div class="fl-items">${g.items.map((x) => `<div class="fl-item ${x.blocked ? 'blocked' : x.error ? 'err' : ''}"><span class="mono ellipsis" title="${esc(x.what)}">${esc(x.what || x.name)}</span><span class="faint small">${fmtDur((x.end || now) - x.start)}</span></div>${x.note ? `<div class="fl-note">${esc(x.note)}</div>` : ''}`).join('')}</div>` : ''}
-      ${g.kind === 'agent' ? `<div class="fl-branch">${(g.children || []).map((c) => node(c, depth + 1)).join('') || '<div class="faint small" style="padding:6px 10px">workingâ€¦</div>'}</div>` : ''}
+      ${g.kind === 'agent' ? `<div class="fl-branch">${(g.children || []).map((c) => node(c, depth + 1)).join('') || '<div class="faint small" style="padding:6px 10px">working…</div>'}</div>` : ''}
     </div>`;
   };
   const statusNode =
     d.status === 'running'
-      ? '<div class="fl-end run"><span class="spin-dot"></span> Runningâ€¦</div>'
-      : `<div class="fl-end ${d.status === 'done' ? 'ok' : d.status === 'stopped' ? 'paused' : 'err'}">${icon(d.status === 'done' ? 'check' : d.status === 'stopped' ? 'pause' : 'warn')} ${d.status === 'done' ? 'Finished' : d.status === 'stopped' ? 'Paused' : 'Stopped with an error'} Â· ${fmtDur(sum.totalMs)}</div>`;
+      ? '<div class="fl-end run"><span class="spin-dot"></span> Running…</div>'
+      : `<div class="fl-end ${d.status === 'done' ? 'ok' : d.status === 'stopped' ? 'paused' : 'err'}">${icon(d.status === 'done' ? 'check' : d.status === 'stopped' ? 'pause' : 'warn')} ${d.status === 'done' ? 'Finished' : d.status === 'stopped' ? 'Paused' : 'Stopped with an error'} · ${fmtDur(sum.totalMs)}</div>`;
   const tips = [];
   if (sum.blocked)
     tips.push(
@@ -7072,7 +7072,7 @@ async function drawFlow(box, id) {
               .map((x) => `<code>${esc(x.tool)}${x.what ? ` ${esc(x.what.slice(0, 60))}` : ''}</code>`)
               .join(', ')}.`
           : 'Open the steps marked <i>blocked</i> to see which.'
-      } If one is safe, add it in <a href="#/settings" data-st="s-safety">Settings â†’ Safety</a>.`
+      } If one is safe, add it in <a href="#/settings" data-st="s-safety">Settings → Safety</a>.`
     );
   if (sum.startupMs > 15_000)
     tips.push(
@@ -7085,12 +7085,12 @@ async function drawFlow(box, id) {
   box.innerHTML = `<div class="flow">
     <div class="fl-sum">
       <div><span>Total</span><b>${fmtDur(sum.totalMs)}</b></div><div><span>Start-up</span><b>${fmtDur(sum.startupMs)}</b></div><div><span>Claude thinking</span><b>${fmtDur(sum.thinkMs)}</b></div><div><span>Tools</span><b>${fmtDur(sum.toolMs)}</b></div><div><span>Steps</span><b>${sum.tools}</b></div><div><span>Files read</span><b>${sum.reads}${sum.mdReads ? ` <small>(${sum.mdReads} .md)</small>` : ''}</b></div><div><span>Sub-agents</span><b>${sum.agents}</b></div><div class="${sum.blocked ? 'warn' : ''}"><span>Blocked</span><b>${sum.blocked}</b></div>
-      <div class="tok" title="${esc(`new input ${fmtK(sum.tokens.input)} Â· output ${fmtK(sum.tokens.output)} Â· cache read ${fmtK(sum.tokens.cacheRead)} Â· cache write ${fmtK(sum.tokens.cacheWrite)} Â· ${sum.tokens.replies} replies`)}"><span>Tokens${d.status === 'running' ? ' <i class="live-dot"></i> live' : ''}</span><b>${fmtK(sum.tokens.total)}</b></div><div class="tok"><span>New tokens <small>(what costs most)</small></span><b>${fmtK(sum.tokens.fresh)}</b></div>
+      <div class="tok" title="${esc(`new input ${fmtK(sum.tokens.input)} · output ${fmtK(sum.tokens.output)} · cache read ${fmtK(sum.tokens.cacheRead)} · cache write ${fmtK(sum.tokens.cacheWrite)} · ${sum.tokens.replies} replies`)}"><span>Tokens${d.status === 'running' ? ' <i class="live-dot"></i> live' : ''}</span><b>${fmtK(sum.tokens.total)}</b></div><div class="tok"><span>New tokens <small>(what costs most)</small></span><b>${fmtK(sum.tokens.fresh)}</b></div>
     </div>
     <div class="fl-bar" title="Where the time went"><i class="b-start" style="width:${part(sum.startupMs || 0)}"></i><i class="b-think" style="width:${part(sum.thinkMs)}"></i><i class="b-tools" style="width:${part(sum.toolMs)}"></i></div>
     <div class="legend row small" style="gap:12px;margin:6px 0 12px"><div><i class="b-start"></i>start-up</div><div><i class="b-think"></i>Claude thinking</div><div><i class="b-tools"></i>tools and scripts</div>${d.model ? `<span class="faint">model ${esc(d.model)}</span>` : ''}</div>
     ${tips.length ? `<div class="notice warn small mb">${icon('info')}<div>${tips.join('<br>')}</div></div>` : ''}
-    <div class="fl-graph"><div class="fl-start">${icon('play')} Started Â· ${esc(d.label)}</div>${groups.map((g) => node(g)).join('')}${statusNode}</div>
+    <div class="fl-graph"><div class="fl-start">${icon('play')} Started · ${esc(d.label)}</div>${groups.map((g) => node(g)).join('')}${statusNode}</div>
     ${sum.longest.length ? `<details class="mt"><summary class="small muted">Slowest steps</summary>${sum.longest.map((x) => `<div class="fl-item"><span class="mono ellipsis">${esc(x.name)}: ${esc(x.what)}</span><span class="faint small">${fmtDur(x.ms)}</span></div>`).join('')}</details>` : ''}
   </div>`;
   $$('[data-fl]', box).forEach(
@@ -7103,7 +7103,7 @@ async function drawFlow(box, id) {
   );
 }
 
-/** Health â†’ Commands in sync: are the commands and agents Claude Code runs the same as the kit's? */
+/** Health → Commands in sync: are the commands and agents Claude Code runs the same as the kit's? */
 async function healthSync(view, tabs, bindTabs) {
   const r = await api('command-sync');
   const chip = (st) =>
@@ -7127,7 +7127,7 @@ async function healthSync(view, tabs, bindTabs) {
       ]
         .map(
           (x) =>
-            `<tr><td><b class="mono">${x.kind === 'command' ? '/' : ''}${esc(x.name)}</b></td><td class="small">${esc(x.kind)}</td><td>${chip(x.status)}</td><td class="num small muted">${x.sourceAt ? ago(new Date(x.sourceAt).toISOString()) : 'â€“'}</td><td class="num small muted">${x.installedAt ? ago(new Date(x.installedAt).toISOString()) : 'â€“'}</td></tr>`
+            `<tr><td><b class="mono">${x.kind === 'command' ? '/' : ''}${esc(x.name)}</b></td><td class="small">${esc(x.kind)}</td><td>${chip(x.status)}</td><td class="num small muted">${x.sourceAt ? ago(new Date(x.sourceAt).toISOString()) : '–'}</td><td class="num small muted">${x.installedAt ? ago(new Date(x.installedAt).toISOString()) : '–'}</td></tr>`
         )
         .join('')}</tbody></table></div>
     <p class="faint small">Why a run can be slower here than in the terminal: open a run and look at its <b>Flow</b> view. It shows the start-up time, each step and how long it took, sub-agents, and any step that was blocked.</p>`;
@@ -7172,7 +7172,7 @@ function prJobChip(p) {
   if (!j) return '';
   const st = jobState(j);
   const label =
-    st === 'running' ? `${esc(j.label)} Â· ${duration(j)}` : st === 'waiting' ? 'Claude asks you something' : 'Paused';
+    st === 'running' ? `${esc(j.label)} · ${duration(j)}` : st === 'waiting' ? 'Claude asks you something' : 'Paused';
   return `<button class="chip run-chip ${st}" data-openjob="${esc(j.id)}" title="Open the run">${st === 'running' ? '<span class="spin-dot"></span>' : icon(st === 'waiting' ? 'chat' : 'pause', 'style="width:12px"')} ${label}</button>`;
 }
 /** One word for where a run is: running, waiting (Claude asked a question), paused, done, failed. */
@@ -7201,7 +7201,7 @@ function updatePrChips() {
 // Boot
 // ---------------------------------------------------------------------------------------------------------------
 
-// Themes: light and dark, and a few more (Settings â†’ Appearance). The top-right button switches light / dark.
+// Themes: light and dark, and a few more (Settings → Appearance). The top-right button switches light / dark.
 const THEMES = [
   ['light', 'Light', 'Clean and bright', ['#f6f7f9', '#ffffff', '#3b5bdb', '#111827']],
   ['dark', 'Dark', 'Easy on the eyes', ['#0f1219', '#171b24', '#8ea2ff', '#f1f3f7']],
@@ -7265,7 +7265,7 @@ $('#refresh').onclick = async () => {
   toast('Up to date');
 };
 
-// Auto refresh (Settings â†’ General): reload the data, GitHub lists included, every N minutes while the page is open.
+// Auto refresh (Settings → General): reload the data, GitHub lists included, every N minutes while the page is open.
 let lastSync = Date.now();
 let autoTimer = null;
 async function fullRefresh(force = false) {
@@ -7285,8 +7285,8 @@ function drawSync() {
   el.textContent = `Synced ${new Date(lastSync).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
   el.title =
     st.autoRefresh !== false
-      ? `Refreshes every ${st.refreshMinutes || 5} min (Settings â†’ General)`
-      : 'Auto refresh is off (Settings â†’ General)';
+      ? `Refreshes every ${st.refreshMinutes || 5} min (Settings → General)`
+      : 'Auto refresh is off (Settings → General)';
 }
 function startAutoRefresh() {
   clearInterval(autoTimer);
@@ -7322,7 +7322,7 @@ document.addEventListener('pointerdown', (e) => {
   if (spidyOpen && !e.target.closest('#spidy, #spidy-btn, .overlay, .toasts, .bell-panel')) toggleSpidy(false);
   if ($('#bell-panel') && !e.target.closest('#bell-panel, #bell')) $('#bell-panel').remove();
 });
-// Links that open one Settings tab (Settings â†’ Safety â€¦).
+// Links that open one Settings tab (Settings → Safety …).
 document.addEventListener('click', (e) => {
   const a = e.target.closest('[data-st]');
   if (a) settingsTab = a.dataset.st;
@@ -7352,4 +7352,3 @@ route().then(() => {
   setInterval(() => !document.hidden && checkReminders(), 60_000);
   initSpidy();
 });
-

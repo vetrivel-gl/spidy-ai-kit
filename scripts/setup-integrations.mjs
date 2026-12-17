@@ -1,9 +1,9 @@
-﻿#!/usr/bin/env node
+#!/usr/bin/env node
 /**
- * setup-integrations.mjs â€” PAT setup for Jira / Confluence / GitHub
+ * setup-integrations.mjs — PAT setup for Jira / Confluence / GitHub
  * with per-service REST vs MCP transport (~/.ai-kit/integrations.config.json).
  *
- * Usage (any repo â€” IDE-neutral):
+ * Usage (any repo — IDE-neutral):
  *   node <ai-kit>/scripts/setup-integrations.mjs --all --interactive --verify
  *
  * Modes (default without flags = --api + --mcp using saved transport):
@@ -45,7 +45,7 @@ const SH_FILE = path.join(AI_KIT_DIR, 'load-integrations.sh');
 const CURSOR_MCP = path.join(os.homedir(), '.cursor', 'mcp.json');
 
 const HELP = `
-setup-integrations.mjs â€” PAT-based API / MCP / CLI for Jira, Confluence, GitHub
+setup-integrations.mjs — PAT-based API / MCP / CLI for Jira, Confluence, GitHub
 
   --interactive          Prompt transport (rest/mcp/both) + PATs (recommended)
   --api                  Write ~/.ai-kit/integrations.env (+ load scripts)
@@ -57,7 +57,7 @@ setup-integrations.mjs â€” PAT-based API / MCP / CLI for Jira, Confluence, 
   --dry-run              Print actions; do not write files
   --no-gitignore         Skip merging secret patterns into repo .gitignore
 
-Transport (rest | mcp | both â€” both = REST first in slash commands):
+Transport (rest | mcp | both — both = REST first in slash commands):
   --jira-transport       default: both (Cloud) / rest (Server)
   --confluence-transport
   --github-transport
@@ -73,7 +73,7 @@ GitHub (/commit pr):
   --github-token PAT     stored as GITHUB_TOKEN
   --github-host URL      default https://api.github.com
 
-Kit commands read JIRA_TRANSPORT / integrations.config.json â€” see README-integrations.md.
+Kit commands read JIRA_TRANSPORT / integrations.config.json — see README-integrations.md.
 Never commit integrations.env or token-bearing mcp.json.
 `;
 
@@ -143,7 +143,7 @@ function parseArgs(argv) {
 function mask(value) {
   if (!value) return '(empty)';
   if (value.length <= 8) return '********';
-  return `${value.slice(0, 4)}â€¦${value.slice(-4)}`;
+  return `${value.slice(0, 4)}…${value.slice(-4)}`;
 }
 
 function pick(opts, fileEnv, envKey, optKey) {
@@ -175,7 +175,7 @@ async function promptTransportInteractive(transport) {
       'Transport: rest = terminal scripts (lower LLM tokens); mcp = Cursor MCP; both = REST first, MCP if REST fails.'
     );
     console.log(
-      'Note: Atlassian Rovo MCP only works for Cloud (*.atlassian.net). Server/DC Jira/Confluence â†’ REST only (a self-hosted Jira URL).'
+      'Note: Atlassian Rovo MCP only works for Cloud (*.atlassian.net). Server/DC Jira/Confluence → REST only (a self-hosted Jira URL).'
     );
     transport.jira = await askTransport(rl, 'Jira', transport.jira);
     transport.confluence = await askTransport(rl, 'Confluence', transport.confluence);
@@ -193,12 +193,12 @@ async function promptMissing(cfg) {
     if (current) {
       if (email && !looksLikeEmail(current)) {
         hint = looksLikeSecretCredential(current)
-          ? ' [saved value looks like a token â€” type you@company.com]'
-          : ' [invalid stored value â€” type your @email.com]';
+          ? ' [saved value looks like a token — type you@company.com]'
+          : ' [invalid stored value — type your @email.com]';
       } else if (secret || looksLikeSecretCredential(current)) {
-        hint = ` [saved: ${mask(current)} â€” Enter to keep]`;
+        hint = ` [saved: ${mask(current)} — Enter to keep]`;
       } else {
-        hint = ` [saved: ${current} â€” Enter to keep]`;
+        hint = ` [saved: ${current} — Enter to keep]`;
       }
     }
     const answer = (await rl.question(`${label}${hint}: `)).trim();
@@ -208,7 +208,7 @@ async function promptMissing(cfg) {
     }
     if (email && !looksLikeEmail(answer)) {
       console.error(
-        '  That does not look like an email. Use you@company.com â€” not the API token or Basic auth string.'
+        '  That does not look like an email. Use you@company.com — not the API token or Basic auth string.'
       );
       return ask(label, null, { secret, email });
     }
@@ -216,20 +216,20 @@ async function promptMissing(cfg) {
   };
   try {
     console.log('');
-    console.log('Brackets [â€¦] = value already on disk or in env â€” press Enter to keep. Not an IDE token suggestion.');
+    console.log('Brackets […] = value already on disk or in env — press Enter to keep. Not an IDE token suggestion.');
     console.log('Leave blank to keep existing / skip.');
     cfg.jiraHost = await ask('Jira host (Cloud or Server URL)', cfg.jiraHost);
-    cfg.jiraEmail = await ask('Jira / Atlassian account email (Cloud only â€” not the API token)', cfg.jiraEmail, {
+    cfg.jiraEmail = await ask('Jira / Atlassian account email (Cloud only — not the API token)', cfg.jiraEmail, {
       email: true
     });
-    cfg.jiraToken = await ask('Jira / Atlassian API token or Server PAT (secret â€” paste token here)', cfg.jiraToken, {
+    cfg.jiraToken = await ask('Jira / Atlassian API token or Server PAT (secret — paste token here)', cfg.jiraToken, {
       secret: true
     });
     cfg.confluenceHost = await ask(
-      'Confluence host (Server/DC URL â€” blank skips; Cloud can match Jira)',
+      'Confluence host (Server/DC URL — blank skips; Cloud can match Jira)',
       cfg.confluenceHost
     );
-    cfg.confluenceToken = await ask('Confluence PAT (optional â€” blank reuses Jira token)', cfg.confluenceToken, {
+    cfg.confluenceToken = await ask('Confluence PAT (optional — blank reuses Jira token)', cfg.confluenceToken, {
       secret: true
     });
     cfg.githubToken = await ask('GitHub PAT', cfg.githubToken, { secret: true });
@@ -248,7 +248,7 @@ function writeConfigFile(transport, dryRun) {
     notes:
       'Generated by setup-integrations.mjs. Slash commands: REST when transport is rest/both; MCP when mcp/both (fallback after REST if both).'
   };
-  console.log(`Config file â†’ ${CONFIG_FILE}`);
+  console.log(`Config file → ${CONFIG_FILE}`);
   if (dryRun) {
     console.log('(dry-run) skip write');
     console.log(JSON.stringify(body, null, 2));
@@ -289,7 +289,7 @@ function writeApiFiles(cfg, transport, dryRun) {
 
   const body = `${lines.join('\n')}\n`;
   const ps1 = [
-    '# Generated by setup-integrations.mjs â€” dot-source in PowerShell:',
+    '# Generated by setup-integrations.mjs — dot-source in PowerShell:',
     '#   . $HOME\\.ai-kit\\load-integrations.ps1',
     `$envFile = Join-Path $HOME '.ai-kit\\integrations.env'`,
     `if (-not (Test-Path $envFile)) { Write-Error "Missing $envFile"; return }`,
@@ -307,7 +307,7 @@ function writeApiFiles(cfg, transport, dryRun) {
   ].join('\n');
 
   const sh = [
-    '# Generated by setup-integrations.mjs â€” source in bash/zsh:',
+    '# Generated by setup-integrations.mjs — source in bash/zsh:',
     '#   source ~/.ai-kit/load-integrations.sh',
     `ENV_FILE="$HOME/.ai-kit/integrations.env"`,
     `if [ ! -f "$ENV_FILE" ]; then echo "Missing $ENV_FILE" >&2; return 1 2>/dev/null || exit 1; fi`,
@@ -319,7 +319,7 @@ function writeApiFiles(cfg, transport, dryRun) {
     ''
   ].join('\n');
 
-  console.log(`API env file â†’ ${ENV_FILE}`);
+  console.log(`API env file → ${ENV_FILE}`);
   if (dryRun) {
     console.log('(dry-run) skip write');
     return;
@@ -333,7 +333,7 @@ function writeApiFiles(cfg, transport, dryRun) {
   }
   fs.writeFileSync(PS1_FILE, ps1);
   fs.writeFileSync(SH_FILE, sh);
-  console.log(`Load scripts â†’ ${PS1_FILE}`);
+  console.log(`Load scripts → ${PS1_FILE}`);
   console.log(`               ${SH_FILE}`);
 }
 
@@ -376,7 +376,7 @@ function mergeMcp(cfg, transport, dryRun) {
   const backup = `${CURSOR_MCP}.bak.${Date.now()}`;
   if (fs.existsSync(CURSOR_MCP) && !dryRun) {
     fs.copyFileSync(CURSOR_MCP, backup);
-    console.log(`MCP backup â†’ ${backup}`);
+    console.log(`MCP backup → ${backup}`);
   }
 
   if (shouldWriteAtlassianMcp(cfg, transport)) {
@@ -386,11 +386,11 @@ function mergeMcp(cfg, transport, dryRun) {
         Authorization: `Basic ${basicAuth(cfg.jiraEmail, cfg.jiraToken)}`
       }
     };
-    console.log('MCP: atlassian â†’ https://mcp.atlassian.com/v2/mcp (transport includes mcp/both)');
+    console.log('MCP: atlassian → https://mcp.atlassian.com/v2/mcp (transport includes mcp/both)');
   } else {
     delete data.mcpServers['atlassian'];
     const reason = atlassianMcpSkipReason(cfg, transport);
-    console.log(`MCP: atlassian not configured â€” ${reason}`);
+    console.log(`MCP: atlassian not configured — ${reason}`);
   }
 
   if (shouldWriteGithubMcp(cfg, transport)) {
@@ -401,13 +401,13 @@ function mergeMcp(cfg, transport, dryRun) {
         Authorization: `Bearer ${cfg.githubToken}`
       }
     };
-    console.log('MCP: github â†’ https://api.githubcopilot.com/mcp/ (official GitHub MCP server)');
+    console.log('MCP: github → https://api.githubcopilot.com/mcp/ (official GitHub MCP server)');
   } else if (cfg.githubToken) {
     delete data.mcpServers['github'];
     console.log('MCP: github skipped (GITHUB_TRANSPORT=rest).');
   }
 
-  console.log(`MCP file â†’ ${CURSOR_MCP}`);
+  console.log(`MCP file → ${CURSOR_MCP}`);
   if (dryRun) {
     console.log('(dry-run) skip write');
     console.log(JSON.stringify({ mcpServers: Object.keys(data.mcpServers) }, null, 2));
@@ -427,7 +427,7 @@ function configureGhCli(cfg, dryRun) {
     encoding: 'utf8'
   });
   if (which.status !== 0) {
-    console.log('CLI: `gh` not found â€” install GitHub CLI, then re-run with --cli');
+    console.log('CLI: `gh` not found — install GitHub CLI, then re-run with --cli');
     return;
   }
   console.log('CLI: gh auth login --with-token');
@@ -489,7 +489,7 @@ async function verify(cfg) {
       console.log(`Confluence (space) ${r2.status} ${r2.ok ? 'OK' : 'FAIL'} ${host}/rest/api/space?limit=1`);
     }
   } else if (cfg.jiraHost && !isAtlassianCloud(cfg.jiraHost) && !cfg.confluenceHost) {
-    console.log('Confluence: skipped â€” set --confluence-host. Server Jira URL is not Confluence.');
+    console.log('Confluence: skipped — set --confluence-host. Server Jira URL is not Confluence.');
   } else {
     console.log('Confluence: skipped');
   }
@@ -513,7 +513,7 @@ function printSummary(cfg, transport, opts) {
   console.log(
     `Transport  jira=${transport.jira} confluence=${transport.confluence} github=${transport.github} (prefer REST when both)`
   );
-  console.log(`Jira:      ${cfg.jiraHost || 'â€”'} email=${cfg.jiraEmail || 'â€”'} token=${mask(cfg.jiraToken)}`);
+  console.log(`Jira:      ${cfg.jiraHost || '—'} email=${cfg.jiraEmail || '—'} token=${mask(cfg.jiraToken)}`);
   console.log(
     `Confluence: ${cfg.confluenceHost || (isAtlassianCloud(cfg.jiraHost) ? cfg.jiraHost : '(set --confluence-host)')} token=${mask(cfg.confluenceToken || cfg.jiraToken)}`
   );
@@ -528,8 +528,8 @@ function printSummary(cfg, transport, opts) {
         : '  source ~/.ai-kit/load-integrations.sh'
     );
   }
-  if (opts.mcp) console.log('  Cursor â†’ Settings â†’ MCP â†’ confirm atlassian / github');
-  console.log('  Commands use transport from integrations.env â€” see README-integrations.md');
+  if (opts.mcp) console.log('  Cursor → Settings → MCP → confirm atlassian / github');
+  console.log('  Commands use transport from integrations.env — see README-integrations.md');
 }
 
 async function main() {
@@ -563,13 +563,13 @@ async function main() {
     cfg.jiraEmail = recovered.email;
     if (!cfg.jiraToken && recovered.token) cfg.jiraToken = recovered.token;
     console.warn(
-      'Note: JIRA_EMAIL/ATLASSIAN_EMAIL held a Basic-auth blob (base64), not your @email.com â€” split into email + token.'
+      'Note: JIRA_EMAIL/ATLASSIAN_EMAIL held a Basic-auth blob (base64), not your @email.com — split into email + token.'
     );
   } else {
     const clean = sanitizeJiraEmail(cfg.jiraEmail);
     if (cfg.jiraEmail && !clean && looksLikeSecretCredential(cfg.jiraEmail)) {
       console.warn(
-        'Note: Stored Jira "email" looks like a token or base64 â€” enter you@company.com at the email prompt (token goes on the next line).'
+        'Note: Stored Jira "email" looks like a token or base64 — enter you@company.com at the email prompt (token goes on the next line).'
       );
       cfg.jiraEmail = null;
     } else {
@@ -591,7 +591,7 @@ async function main() {
     !isAtlassianCloud(cfg.jiraHost)
   ) {
     console.log(
-      'Note: Jira Server/DC â€” mcp/both downgraded to rest (Rovo MCP is Cloud-only). REST + JIRA_* env is correct for your host.'
+      'Note: Jira Server/DC — mcp/both downgraded to rest (Rovo MCP is Cloud-only). REST + JIRA_* env is correct for your host.'
     );
   }
   if (
@@ -601,7 +601,7 @@ async function main() {
     !isAtlassianCloud(cfg.confluenceHost)
   ) {
     console.log(
-      'Note: Confluence Server/DC â€” mcp/both downgraded to rest. Use fetch-confluence-page.mjs + CONFLUENCE_* env.'
+      'Note: Confluence Server/DC — mcp/both downgraded to rest. Use fetch-confluence-page.mjs + CONFLUENCE_* env.'
     );
   }
   printSummary(cfg, transport, opts);
@@ -620,7 +620,7 @@ async function main() {
   if (runGitignore) {
     const ig = ensureIntegrationGitignore(process.cwd(), { dryRun: false });
     if (ig.changed) {
-      console.log(`Updated ${ig.gitignorePath} â€” integration secret paths ignored by git.`);
+      console.log(`Updated ${ig.gitignorePath} — integration secret paths ignored by git.`);
     } else if (ig.gitRoot) {
       console.log(`Gitignore OK (${ig.message}). Profile secrets remain in ~/.ai-kit/ (outside this repo).`);
     } else {
@@ -628,7 +628,7 @@ async function main() {
     }
   } else if (opts.dryRun) {
     console.log(
-      'Done (dry-run). Secrets: ~/.ai-kit/integrations.env and ~/.cursor/mcp.json â€” never commit copies into a repo.'
+      'Done (dry-run). Secrets: ~/.ai-kit/integrations.env and ~/.cursor/mcp.json — never commit copies into a repo.'
     );
   } else {
     console.log('Done. Secrets live in ~/.ai-kit/ and ~/.cursor/mcp.json (outside git).');
@@ -639,4 +639,3 @@ main().catch((e) => {
   console.error(e);
   process.exit(1);
 });
-

@@ -25,7 +25,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { isProjectRepo, loadProject } from '../scripts/lib/project.mjs';
 import { detectKind, kitVersion } from '../scripts/lib/repo.mjs';
-import { centralReportsDir } from '../src/code-review/scripts/report-paths.mjs';
+import { centralReportsDir } from '../code-review/scripts/report-paths.mjs';
 import {
   SERVICES,
   disconnectService,
@@ -711,10 +711,10 @@ export function catalog(env = process.env) {
   const userClaude = path.join(env.AI_KIT_USER_HOME || os.homedir(), '.claude');
   const sources = [
     { dir: path.join(KIT, 'agents'), kind: 'agent', source: 'kit' },
-    { dir: path.join(KIT, 'src', 'code-review', 'claude', 'agents'), kind: 'agent', source: 'review kit' },
+    { dir: path.join(KIT, 'code-review', 'claude', 'agents'), kind: 'agent', source: 'review kit' },
     { dir: path.join(userClaude, 'agents'), kind: 'agent', source: 'yours' },
     { dir: path.join(KIT, 'commands'), kind: 'command', source: 'kit' },
-    { dir: path.join(KIT, 'src', 'code-review', 'cursor', 'commands'), kind: 'command', source: 'review kit' },
+    { dir: path.join(KIT, 'code-review', 'cursor', 'commands'), kind: 'command', source: 'review kit' },
     { dir: path.join(userClaude, 'commands'), kind: 'command', source: 'yours' },
   ];
   const agents = [];
@@ -822,13 +822,13 @@ export const ACTIONS = {
   'qa-locators': { label: 'Fragile locators', group: 'tests', need: ['repo'], cwd: 'repo', run: () => nodeRun('scripts/run-qa-locators.mjs') },
   'qa-coverage': { label: 'Test coverage', group: 'tests', need: ['repo'], cwd: 'repo', run: () => nodeRun('scripts/run-qa-coverage.mjs') },
   'qa-preflight': { label: 'Pre-run check', group: 'tests', need: ['repo'], cwd: 'repo', run: () => nodeRun('scripts/run-qa-preflight.mjs') },
-  'review-trends': { label: 'Review trends report', group: 'reviews', need: [], run: (p, s) => nodeRun('src/code-review/scripts/review-trends.mjs', ['--root', s.root]) },
+  'review-trends': { label: 'Review trends report', group: 'reviews', need: [], run: (p, s) => nodeRun('code-review/scripts/review-trends.mjs', ['--root', s.root]) },
   dismiss: {
     label: 'Mark finding as false positive',
     group: 'reviews',
     need: ['repo', 'rule', 'file', 'reason'],
     writes: 'adds the finding to the learned false positives, so the next scan skips it',
-    run: (p) => nodeRun('src/code-review/scripts/dismiss-finding.mjs', ['--rule', p.rule, '--path', p.file, '--reason', p.reason, '--days', String(p.days || 180), '--repo', p.repo.path]),
+    run: (p) => nodeRun('code-review/scripts/dismiss-finding.mjs', ['--rule', p.rule, '--path', p.file, '--reason', p.reason, '--days', String(p.days || 180), '--repo', p.repo.path]),
   },
   'ai-review': { label: 'AI review of a PR', group: 'reviews', ai: true, need: ['repo', 'prUrl'], cwd: 'repo', prompt: (p) => `/pr-code-review ${p.prUrl}` },
   'ai-rereview': { label: 'AI re-review of a PR', group: 'reviews', ai: true, need: ['repo', 'prUrl'], cwd: 'repo', prompt: (p) => `/re-review ${p.prUrl}` },
@@ -1063,7 +1063,7 @@ export function extraSystemPrompt(kind, params, settings) {
         'Append one table row per rule (| Id | Gate | Check | Flag when |) with the next free id of that file (LOC-GEN-n, LOC-UI-n, LOC-API-n, LOC-FE-n, LOC-BE-n); create the file with the same front matter and header as the others if it is missing ' +
         `(front matter: name: local-<lens>, appliesTo: ${Object.entries(LOCAL_LENSES).map(([k, v]) => `${k} → [${v.appliesTo.join(', ')}]`).join('; ')}). ` +
         'A scan-rule (regex) proposal becomes a lens row here too. Do not edit the kit, do not run the kit tests or install, do not commit. ' +
-        `Record decisions with node "${path.join(KIT, 'src', 'code-review', 'scripts', 'rule-candidates.mjs')}" decide … as usual. Tell the user the rules are active on this machine now and that Rules → Export shares them.`,
+        `Record decisions with node "${path.join(KIT, 'code-review', 'scripts', 'rule-candidates.mjs')}" decide … as usual. Tell the user the rules are active on this machine now and that Rules → Export shares them.`,
     );
   }
   // Reviews follow the command exactly as in the terminal, including handing the work to the pr-reviewer agent: an
@@ -2677,7 +2677,7 @@ export function createServer({ flags = {}, env = process.env, key = crypto.rando
           fs.writeFileSync(html, progressHtml(project, d));
           let pdf = false;
           try {
-            const { tryWritePdf } = await import(pathToFileURL(path.join(KIT, 'src', 'code-review', 'scripts', 'pdf-print.mjs')).href);
+            const { tryWritePdf } = await import(pathToFileURL(path.join(KIT, 'code-review', 'scripts', 'pdf-print.mjs')).href);
             pdf = await tryWritePdf(html, path.join(dir, `${base}.pdf`), allRepos(settings).map((x) => x.path));
           } catch {
             pdf = false;

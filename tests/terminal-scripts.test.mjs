@@ -1,4 +1,4 @@
-﻿import assert from 'node:assert/strict';
+import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -238,7 +238,7 @@ test('create-pr preview needs no remote and --apply stops without a token', () =
   assert.equal(applyNoToken.status, 1);
   assert.match(`${applyNoToken.stdout}${applyNoToken.stderr}`, /GITHUB_TOKEN/);
 
-  // Token set but origin is a local path, not a GitHub URL â†’ cannot resolve owner/repo
+  // Token set but origin is a local path, not a GitHub URL → cannot resolve owner/repo
   const applyBadRemote = runNode('run-create-pr.mjs', ['--apply'], cwd, {
     GITHUB_TOKEN: 'test-token'
   });
@@ -551,13 +551,13 @@ test('qa triage groups failures by cause, cleans errors, and keeps flaky apart',
   assert.equal(r.groups[0].where, 'pages/OrdersPage.ts:42');
   assert.equal(r.groups.at(-1).kind, 'flaky');
   assert.doesNotMatch(cleanError(data.suites[0].specs[0].tests[0].results[0].error.message), /dom|\u001b|Call log/);
-  assert.equal(kindOf('Expected: "Saved"\nReceived: "Draft"'), 'assertion â€” possible defect');
+  assert.equal(kindOf('Expected: "Saved"\nReceived: "Draft"'), 'assertion — possible defect');
   assert.equal(kindOf('net::ERR_CONNECTION_REFUSED'), 'environment');
   assert.equal(kindOf('Field Email is required'), 'config / test data');
   const text = formatTriage(r, 'results.json');
   assert.match(text, /What next\?/);
   assert.match(text, /1\. `\/qa rerun group 1 yes`/);
-  assert.match(text, /2\. `\/qa fix group 1` â€” recommended fix/);
+  assert.match(text, /2\. `\/qa fix group 1` — recommended fix/);
 
   const csv = fromCsv(
     'Module,Test Case,Status,Error Message\nProfile,TC1,Fail,"waiting for getByLabel(\'First name\')"\nProfile,TC2,Failed,"waiting for getByLabel(\'First name\')"\nOrders,TC3,Pass,\n'
@@ -608,7 +608,7 @@ test('triage adds confidence, priority and why from counted facts only', async (
   assert.equal(shared.priority, 'P1');
   assert.equal(shared.shared, true);
   assert.equal(shared.status, 'suspected');
-  assert.match(shared.why, /3 tests Â· 2 modules Â· shared code/);
+  assert.match(shared.why, /3 tests · 2 modules · shared code/);
   const one = scoreGroup({
     kind: 'timing',
     where: 'tests/orders/a.spec.ts:9',
@@ -618,7 +618,7 @@ test('triage adds confidence, priority and why from counted facts only', async (
   assert.equal(one.priority, 'P3');
   assert.equal(one.confidence, 'Low');
   assert.equal(
-    scoreGroup({ kind: 'assertion â€” possible defect', modules: ['x'], tests: [t('a', 'x')] }).priority,
+    scoreGroup({ kind: 'assertion — possible defect', modules: ['x'], tests: [t('a', 'x')] }).priority,
     'Decide (bug?)'
   );
   assert.equal(scoreGroup({ kind: 'unknown', modules: ['x'], tests: [t('a', 'x')] }).confidence, 'Low');
@@ -644,13 +644,13 @@ test('qa rerun compares runs and never calls a single pass a fix', async () => {
   );
   assert.equal(
     verdict([fail('Expected: 1 Received: 2'), fail('Expected: 1 Received: 2')], { kind: 'locator / UI change' }).status,
-    'Reproducible â€” different error'
+    'Reproducible — different error'
   );
   assert.equal(verdict([fail(loc), pass, fail(loc)], { kind: 'locator / UI change' }).status, 'Intermittent / flaky');
   assert.equal(verdict([pass, pass, pass], { kind: 'timing' }).status, 'Not reproduced');
   assert.equal(verdict([fail('net::ERR_CONNECTION_REFUSED')], {}).status, 'Environment-related');
   assert.equal(verdict([], {}).status, 'Inconclusive');
-  assert.deepEqual(argsFor({ title: 'Orders â€º saves (order)', file: 'orders/list.spec.ts' }, 3), [
+  assert.deepEqual(argsFor({ title: 'Orders › saves (order)', file: 'orders/list.spec.ts' }, 3), [
     'test',
     'orders/list\\.spec\\.ts',
     '-g',
@@ -728,7 +728,7 @@ test('qa report adds suite sections only when those scripts ran', async () => {
   const md = m.md.join('\n');
   assert.match(md, /## Failure groups \(prioritised\)/);
   assert.match(md, /confirmed \(re-run\)/);
-  assert.match(md, /## Verification \(before â†’ after re-run\)/);
+  assert.match(md, /## Verification \(before → after re-run\)/);
   assert.match(md, /## Regression impact/);
   assert.match(md, /qa-fix-group-1-preview\.md/);
 });
@@ -806,7 +806,7 @@ test('guardrails: secrets masked, production refused, scope warning, agent deny 
   fs.mkdirSync(path.join(dir, 'tests'), { recursive: true });
   fs.writeFileSync(path.join(dir, 'tests', 'a.spec.ts'), '\n');
   const pre = await preflight({ root: dir, dir, url: 'https://shop.example.com' });
-  assert.match(pre.rows.find((x) => x.check === 'Base URL').note, /looks like production â€” refused, not contacted/);
+  assert.match(pre.rows.find((x) => x.check === 'Base URL').note, /looks like production — refused, not contacted/);
 
   const { planPaths, scopeCheck } = await import('../scripts/run-check.mjs');
   const plan = planPaths('| `src/api/save.ts` | edit |\n| `src/ui/Form.tsx:12` | edit |');
@@ -877,7 +877,7 @@ test('qa history: one line per report, flaky candidates, always failing, recurri
     [['d::D', 'F-F']]
   );
   assert.equal(gaps.flakyCandidates.length, 0);
-  assert.match(formatHistory(runs), /Pass rate 80% â†’ 90%/);
+  assert.match(formatHistory(runs), /Pass rate 80% → 90%/);
   assert.match(formatHistory([]), /No history yet/);
 });
 
@@ -949,7 +949,7 @@ test('qa coverage reads IDs from titles and annotations and matches cases by ID 
   );
 });
 
-test('PR description: plan steps, files, and last check results â€” "not run" when missing', async () => {
+test('PR description: plan steps, files, and last check results — "not run" when missing', async () => {
   const { planSummary, buildPrBody } = await import('../scripts/pr-body.mjs');
   const p = planSummary('# Plan\n| Scope | IN |\n| Export button | OUT |\n1. Add the save call\n2. Show the toast\n');
   assert.deepEqual(p.steps, ['1. Add the save call', '2. Show the toast']);
@@ -984,7 +984,7 @@ test('PR description: plan steps, files, and last check results â€” "not ru
   assert.match(body, /1\. Add the save call/);
   assert.match(body, /Code: `src\/save\.ts`/);
   assert.match(body, /Tests: `src\/save\.test\.ts`/);
-  assert.ok(body.includes('| Code review scan | 92 / 100 (target 85, unconfirmed hits) Â· OK TO MERGE |'));
+  assert.ok(body.includes('| Code review scan | 92 / 100 (target 85, unconfirmed hits) · OK TO MERGE |'));
   assert.match(body, /\| Quality gate \| not run \|/);
   assert.match(body, /A person reviews and merges/);
 });
@@ -1014,8 +1014,8 @@ test('PR review comments: open ones listed, resolved / outdated counted, secrets
   assert.equal(gh[0].replies.length, 1);
   assert.equal(gh[1].state, 'outdated');
   const text = formatComments({ id: 7, title: 'Save order', url: 'https://example/pr/7' }, gh);
-  assert.match(text, /open 2 Â· resolved 0 Â· outdated 1/);
-  assert.match(text, /`src\/save\.ts:12` â€” copilot/);
+  assert.match(text, /open 2 · resolved 0 · outdated 1/);
+  assert.match(text, /`src\/save\.ts:12` — copilot/);
   assert.doesNotMatch(text, /abc12345/);
   assert.doesNotMatch(text, /old comment/);
 });
@@ -1042,13 +1042,13 @@ test('review fixes: rerun guard, exact test match, Playwright helpers, report st
   cfg('export default { use: { baseURL: getUrl() } };\n');
   assert.equal(prodCheck(suiteTargets(dir, {})).ok, false, 'unknown expressions fail closed');
 
-  const target = { title: 'Orders â€º saves', file: 'tests/orders.spec.ts', project: 'chromium', exact: true };
-  assert.equal(sameTest({ title: 'Orders â€º saves', file: 'tests/orders.spec.ts', project: 'chromium' }, target), true);
+  const target = { title: 'Orders › saves', file: 'tests/orders.spec.ts', project: 'chromium', exact: true };
+  assert.equal(sameTest({ title: 'Orders › saves', file: 'tests/orders.spec.ts', project: 'chromium' }, target), true);
   assert.equal(
-    sameTest({ title: 'Refunds â€º saves', file: 'tests/refunds.spec.ts', project: 'chromium' }, target),
+    sameTest({ title: 'Refunds › saves', file: 'tests/refunds.spec.ts', project: 'chromium' }, target),
     false
   );
-  assert.equal(sameTest({ title: 'Orders â€º saves', file: 'tests/orders.spec.ts', project: 'firefox' }, target), false);
+  assert.equal(sameTest({ title: 'Orders › saves', file: 'tests/orders.spec.ts', project: 'firefox' }, target), false);
 
   const { usesPlaywright, resolveImport } = await import('../scripts/playwright-heuristics.mjs');
   const src = {
@@ -1081,13 +1081,13 @@ test('review fixes: PR body freshness, PR reuse, comment paging and threads, Git
   fs.writeFileSync(path.join(root, rel), '{}');
   assert.match(provenance(root, rel, 'b', []).state, /not verified/);
   fs.writeFileSync(path.join(root, rel), JSON.stringify({ branch: 'other' }));
-  assert.match(provenance(root, rel, 'b', []).state, /stale â€” ran on other/);
+  assert.match(provenance(root, rel, 'b', []).state, /stale — ran on other/);
   fs.writeFileSync(path.join(root, rel), JSON.stringify({ branch: 'b' }));
   fs.writeFileSync(path.join(root, 'a.ts'), '1');
   assert.equal(provenance(root, rel, 'b', ['a.ts']).state, 'current');
   const later = new Date(Date.now() + 60_000);
   fs.utimesSync(path.join(root, 'a.ts'), later, later);
-  assert.match(provenance(root, rel, 'b', ['a.ts']).state, /stale â€” a\.ts changed/);
+  assert.match(provenance(root, rel, 'b', ['a.ts']).state, /stale — a\.ts changed/);
 
   const { findOpenGitHubPr } = await import('../scripts/run-create-pr.mjs');
   const realFetch = globalThis.fetch;
@@ -1447,4 +1447,3 @@ test('review round 2: production guard, comments in strings, locator aliases, re
   assert.ok(commandFor('maven', many, false)[1].includes('SomeLongServiceNameTest0'), 'Maven keeps class names');
   assert.notDeepEqual(shortList(many), many, 'shortList itself compacts');
 });
-

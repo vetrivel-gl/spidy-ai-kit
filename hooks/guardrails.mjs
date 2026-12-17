@@ -1,6 +1,6 @@
-﻿#!/usr/bin/env node
+#!/usr/bin/env node
 /**
- * your project AI kit â€” guardrails. A PreToolUse hook for Claude Code (and, opt-in, Cursor's before-shell / before-read
+ * your project AI kit — guardrails. A PreToolUse hook for Claude Code (and, opt-in, Cursor's before-shell / before-read
  * hooks). It reads one tool call on stdin and blocks it, asks the user, or stays silent (the normal permission flow).
  * It never answers "allow", so it can only make the agent safer, never skip a prompt. No network, no model.
  *
@@ -898,7 +898,7 @@ export function commitHits(names, added, cfg) {
       hit(
         'R2',
         'ask',
-        `The commit contains test evidence or results: ${evidence.slice(0, 3).join(', ')}${evidence.length > 3 ? ', â€¦' : ''}.`,
+        `The commit contains test evidence or results: ${evidence.slice(0, 3).join(', ')}${evidence.length > 3 ? ', …' : ''}.`,
         'Evidence, traces and result JSON stay out of git.'
       )
     );
@@ -913,7 +913,7 @@ export function commitHits(names, added, cfg) {
         'R2',
         'ask',
         `${big[0][0]} adds ${big[0][1].added} lines (limit ${max} for fixtures).`,
-        'Keep a short stub (20â€“50 lines) in fixtures/.'
+        'Keep a short stub (20–50 lines) in fixtures/.'
       )
     );
   return hits;
@@ -997,14 +997,14 @@ function checkProduction(n, ctx, hits) {
   for (const [k, v] of Object.entries(ctx.env)) {
     if (URL_KEY.test(k) && /^(BASE_?URL|.*_BASE_URL|TEST_URL|APP_URL|API_URL)$/i.test(k)) {
       const h = hostOf(v);
-      if (h && hostKind(h, ctx.cfg, ctx.env) === 'prod') prod.push(`${k} â†’ ${h}`);
+      if (h && hostKind(h, ctx.cfg, ctx.env) === 'prod') prod.push(`${k} → ${h}`);
     }
     if (ENV_KEY.test(k) && k !== 'NODE_ENV' && PROD_ENV.test(String(v))) prod.push(`${k}=${v}`);
   }
   const root = gitRoot(ctx.cwd) || ctx.cwd;
   const repoHost = root ? baseUrlHost(root) : null;
   if (repoHost && hostKind(repoHost.host, ctx.cfg, ctx.env) === 'prod')
-    prod.push(`${repoHost.source} â†’ ${repoHost.host}`);
+    prod.push(`${repoHost.source} → ${repoHost.host}`);
   if (prod.length)
     hits.push(
       hit(
@@ -1310,7 +1310,7 @@ function checkTamper(n, ctx, hits) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// Token rules (T1â€“T3): stop reads that put a lot of text into the chat for little value. Each block says what to
+// Token rules (T1–T3): stop reads that put a lot of text into the chat for little value. Each block says what to
 // do instead (a line range, Grep, the review brief). Reading part of a file is never blocked.
 // ---------------------------------------------------------------------------------------------------------------
 
@@ -1417,8 +1417,8 @@ function checkTokenCommand(n, ctx, hits) {
 /** All hits for one shell command line. */
 /**
  * Your own guardrails: "customRules" in ~/.ai-kit/guardrails.json, each
- *   { "id": "U1", "title": "â€¦", "on": "command" | "file", "match": "<regular expression>", "level": "deny" | "ask",
- *     "reason": "â€¦", "fix": "â€¦", "tools": "write" | "read" | "any" (files only) }
+ *   { "id": "U1", "title": "…", "on": "command" | "file", "match": "<regular expression>", "level": "deny" | "ask",
+ *     "reason": "…", "fix": "…", "tools": "write" | "read" | "any" (files only) }
  * A broken pattern is skipped, never fatal. They only ever add blocks or questions.
  */
 export function customHits(cfg, on, value, tool = '') {
@@ -1609,7 +1609,7 @@ export function evaluate(input, env = process.env) {
 
 export function message(result) {
   const lines = result.hits.map((h) =>
-    `[ai-kit guardrail ${h.rule}${RULE_TITLES[h.rule] ? ` Â· ${RULE_TITLES[h.rule]}` : ''}] ${h.reason} ${h.fix || ''}`.trim()
+    `[ai-kit guardrail ${h.rule}${RULE_TITLES[h.rule] ? ` · ${RULE_TITLES[h.rule]}` : ''}] ${h.reason} ${h.fix || ''}`.trim()
   );
   return lines.join('\n');
 }
@@ -1695,4 +1695,3 @@ function main() {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();
-
