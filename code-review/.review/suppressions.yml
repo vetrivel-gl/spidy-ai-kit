@@ -1,0 +1,13 @@
+# The kit's own repo: rule docs, test samples and the redaction helper show bad patterns on purpose.
+- rule: '*'
+  path: 'tests/**'
+  reason: 'Test samples for the scan rules (bad patterns on purpose)'
+- rule: '*'
+  path: 'cursor/skills/code-review/**'
+  reason: 'Rule docs and examples show the patterns they describe'
+- rule: '*'
+  path: 'docs/**'
+  reason: 'Guides show example code'
+- rule: 'secret-fallback'
+  path: 'scripts/code-review-redact.mjs'
+  reason: 'Comment describes the pattern it redacts'

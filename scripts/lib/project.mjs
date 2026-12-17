@@ -18,7 +18,7 @@ export const DEFAULT_PROJECT = Object.freeze({
     api: 'api.md',
     generic: 'generic.md'
   }),
-  /** Code-review overlay (code-review/cursor/skills/code-review/overlays/<name>.md) for repos of this project. */
+  /** Project review rules for repos of this project: ~/.ai-kit/review-overlays/<name>.md (+ <name>.rules.mjs). */
   reviewOverlay: 'default',
   /** How a repo is recognised as this project's: name prefix, exact names, or a keyword in package.json / AGENTS.md. */
   repoMatch: Object.freeze({

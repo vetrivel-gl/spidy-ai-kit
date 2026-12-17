@@ -1,0 +1,63 @@
+{
+  "title": "Functional verification — PR #N",
+  "prUrl": "https://github.com/org/repo/pull/N",
+  "reviewType": "functional",
+  "mergeRecommendation": "MERGE WITH WAIVERS",
+  "verdict": "FAIL",
+  "summary": "Score: 77/100. Playwright PR, 6 reviewable files. Fails on data cleanup (created user never deleted) and hardcoded data (company literal in spec); no Critical, so merge needs a waiver for each High left.",
+  "areaStatus": [
+    {
+      "area": "helpers",
+      "status": "pass with fixes",
+      "note": "Filter flow copied in two specs; extract CompanyListPage.filterByName()."
+    },
+    { "area": "cleanup", "status": "fail", "note": "createWebsiteUser in TC-US-012 has no cleanup.add." },
+    { "area": "hardcoded-data", "status": "fail", "note": "Company name literal; use readCompanyName('PRIMARY')." },
+    { "area": "standards", "status": "pass", "note": "" },
+    { "area": "shared-config", "status": "n/a", "note": "No shared configuration changed." }
+  ],
+  "scanNotes": "Functional scan: 14 hits (helpers 5, cleanup 2, hardcoded-data 4, standards 3). Confirmed 4, dismissed 10 (UI placeholders, login spec, page-specific method names).",
+  "residualRisk": "Cleanup map: TC-US-012 user → none (finding 1); TC-US-013 role → deactivateRoles in cleanup (ok). Hardcoded-data map: 'Acme Test' → QA_COMPANY_PRIMARY via readCompanyName('PRIMARY').",
+  "findings": [
+    {
+      "severity": "High",
+      "fixGate": "mandatory",
+      "category": "cleanup",
+      "location": "tests/user-access/user-create.spec.ts:42",
+      "rule": "created-data-no-cleanup",
+      "title": "[High][Mandatory] Runtime user is never deleted",
+      "problem": "createWebsiteUser runs with no cleanup.add / finally; the user stays on stage after every run.",
+      "whyItMatters": "Runtime users count toward the company's max users; later runs hit the limit.",
+      "recommendation": "Queue deleteWebsiteUser with cleanup.add on the next line.",
+      "confidence": "high",
+      "currentCode": "const row = await createWebsiteUser(websiteApi, newRuntimeUser('Alice', 'Smith'));",
+      "suggestedChange": "const row = await createWebsiteUser(websiteApi, newRuntimeUser('Alice', 'Smith'));\ncleanup.add(`Delete ${row.email}`, () => deleteWebsiteUser(websiteApi, row.id));"
+    },
+    {
+      "severity": "High",
+      "fixGate": "mandatory",
+      "category": "hardcoded-data",
+      "location": "tests/company-tenancy/03-create.spec.ts:18",
+      "rule": "hardcoded-company",
+      "title": "[High][Mandatory] Company name hardcoded in spec",
+      "problem": "The spec selects 'Acme Test' directly; other environments have a different tenant.",
+      "recommendation": "Read the company from .env with readCompanyName('PRIMARY').",
+      "confidence": "high",
+      "currentCode": "await companyPage.selectCompany('Acme Test');",
+      "suggestedChange": "import { readCompanyName } from '../../utils/env';\n\nawait companyPage.selectCompany(readCompanyName('PRIMARY'));"
+    },
+    {
+      "severity": "Medium",
+      "fixGate": "recommended",
+      "category": "helpers",
+      "location": "tests/company-tenancy/01-list-view.spec.ts:55",
+      "rule": "duplicate-block",
+      "title": "[Medium][Recommended] Same filter flow in two specs — extract a page-object method",
+      "problem": "The 5-line name-filter flow is added in 01-list-view.spec.ts:55 and 02-row-actions.spec.ts:31.",
+      "recommendation": "Add CompanyListPage.filterByName(name) and call it from both specs.",
+      "confidence": "high",
+      "currentCode": "await page.locator('.ant-table-filter-trigger').first().click();\nawait page.getByPlaceholder('Search name').fill(name);\nawait page.keyboard.press('Enter');",
+      "suggestedChange": "// pages/CompanyListPage.ts\nasync filterByName(name: string): Promise<void> {\n  await this.nameFilterTrigger.click();\n  await this.nameFilterInput.fill(name);\n  await this.nameFilterInput.press('Enter');\n  await this.waitForUiIdle();\n}\n\n// specs\nawait companyList.filterByName(name);"
+    }
+  ]
+}

@@ -8,7 +8,7 @@
     "sourceType": "module"
   },
   "extends": "eslint:recommended",
-  "ignorePatterns": ["node_modules/", "code-review/"],
+  "ignorePatterns": ["node_modules/"],
   "overrides": [
     {
       "files": ["src/dashboard/public/**/*.js", "dashboard/public/**/*.js"],

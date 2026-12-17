@@ -13,8 +13,6 @@ jobs:
     continue-on-error: true
     steps:
       - uses: actions/checkout@v4
-        with:
-          submodules: true # code-review/ is the code-review kit; npm test runs its tests too
       - uses: actions/setup-node@v4
         with:
           node-version: 20

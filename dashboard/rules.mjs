@@ -3,7 +3,7 @@
  * rulebooks), the review steps, and this machine's own approved rules ("local rules").
  *
  * Local rules live in ~/.ai-kit/local-rules/local-<lens>.md, one overlay per lens. The scan picks them up like any
- * overlay (code-review/scripts/stack-detect.mjs → localRulesDir), so a review uses them at once. They are outside the
+ * overlay (code-review/scripts/review-project.mjs → localRulesDir), so a review uses them at once. They are outside the
  * folders install.mjs copies, so a kit update keeps them, and they are never written into a repo. Export copies them
  * to a folder of your choice so you can bring them into the ai-kit repo with a PR.
  */
@@ -24,6 +24,13 @@ export const LOCAL_LENSES = {
   backend: { label: 'Backend / service code', appliesTo: ['backend', 'backend-laravel'], prefix: 'LOC-BE' }
 };
 export const GATES = ['Mandatory', 'Recommended', 'Optional'];
+
+/** User-level project overlays (review-overlays/<reviewOverlay>.md), outside the kit. */
+export function userOverlaysDir(env = process.env) {
+  return (
+    env.CODE_REVIEW_OVERLAYS || path.join(env.AI_KIT_HOME || path.join(os.homedir(), '.ai-kit'), 'review-overlays')
+  );
+}
 
 export function localRulesDir(env = process.env) {
   return env.CODE_REVIEW_LOCAL_RULES || path.join(env.AI_KIT_HOME || path.join(os.homedir(), '.ai-kit'), 'local-rules');
@@ -170,6 +177,7 @@ export function checklistCatalog({ kit, env = process.env, project = null }) {
   };
   for (const n of ls(path.join(skill, 'references'))) add('lens', path.join(skill, 'references', n));
   for (const n of ls(path.join(skill, 'overlays'))) add('overlay', path.join(skill, 'overlays', n));
+  for (const n of ls(userOverlaysDir(env))) add('overlay', path.join(userOverlaysDir(env), n));
   for (const n of ls(path.join(kit, 'rules'))) add('project', path.join(kit, 'rules', n));
   for (const lens of Object.keys(LOCAL_LENSES)) {
     add('local', localFile(lens, env), { lens, keepEmpty: fs.existsSync(localFile(lens, env)) });

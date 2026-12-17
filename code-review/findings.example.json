@@ -1,0 +1,68 @@
+{
+  "title": "PR #N — code review",
+  "prUrl": "https://github.com/org/repo/pull/N",
+  "mergeRecommendation": "MERGE WITH WAIVERS",
+  "verdict": "COMMENT ONLY",
+  "score": {
+    "total": 90,
+    "max": 100,
+    "target": 85,
+    "meetsTarget": true,
+    "formula": "100 − 40×C − 10×H − 3×M (max −10) − 1×L (max −5)"
+  },
+  "summary": "One-paragraph review summary. DO NOT MERGE only if Critical remains; High may be left with a documented reason.",
+  "residualRisk": "Checks not run, known stage gaps, residual risk.",
+  "scanNotes": "Mechanical scan counts + what the LLM dismissed vs confirmed.",
+  "checksNotRun": [
+    "Full Playwright suite on stage (side effects / accounts)",
+    "npm run lint / npx tsc --noEmit on this head"
+  ],
+  "coreChangeReview": [
+    {
+      "path": "playwright.config.ts",
+      "verdict": "unexpected",
+      "note": "workers 1 → 4: every suite login ends the same account's other sessions; confirm with author."
+    },
+    {
+      "path": "utils/fixtures.ts",
+      "verdict": "intended",
+      "note": "adminUser re-logs in when auth/admin.json is stale; 58 importers keep the same fixture API."
+    }
+  ],
+  "findings": [
+    {
+      "severity": "High",
+      "fixGate": "mandatory",
+      "location": "path/to/file.ts:42",
+      "rule": "rule-id",
+      "title": "Short title for the comment heading",
+      "problem": "What is wrong and when it fails.",
+      "whyItMatters": "Impact on prod/tests/stage.",
+      "recommendation": "One-line fix direction.",
+      "confidence": "high",
+      "waiver": "Optional: why this High is left (owner + reason). Omit if fixing.",
+      "currentCode": "// offending lines (redact secrets)",
+      "suggestedChange": "// paste-ready replacement",
+      "reviewComment": "",
+      "source": "checklist"
+    },
+    {
+      "severity": "High",
+      "fixGate": "mandatory",
+      "location": "package.json:31",
+      "rule": "open-review/dependency-cve",
+      "title": "New dependency version has a published advisory",
+      "problem": "The added version is listed in a security advisory for request smuggling.",
+      "whyItMatters": "Production traffic goes through the vulnerable parser.",
+      "recommendation": "Bump to the patched version named in the advisory.",
+      "confidence": "high",
+      "currentCode": "\"some-lib\": \"^2.3.0\"",
+      "suggestedChange": "\"some-lib\": \"^2.3.4\"",
+      "source": "open-review",
+      "reference": "https://github.com/advisories/GHSA-xxxx-xxxx-xxxx"
+    }
+  ],
+  "suggestedKitRules": [
+    "Overlay (appliesTo: backend): flag HTTP clients created without a timeout in src/integrations/** — Medium · Recommended."
+  ]
+}
