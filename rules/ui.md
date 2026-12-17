@@ -147,4 +147,3 @@ Search touched specs, pages, fixtures and auth helpers for these and fix every h
 - **U-14.7** Known stage mismatches are not marked as passes (see C-5.3). LOC-024 hides Info from the menu via Hide Menus; LOC-025 product-confirmed that `/info_coverage` still opens for that user.
 - **U-14.8** A module that creates stage records adds `tests/maintenance/sweep-<module>.spec.ts` on `utils/cleanup/sweep-engine.ts` (see `utils/cleanup/README.md`); cleanup is registered via the `cleanup` fixture (`utils/cleanup/fixture.ts`) or `finally`. Existing `` `QA_Note_${Date.now()}` `` names stay valid for the sweeper (`decodeMsSuffix`).
 - **U-14.9** Quality commands before push: `npm run check:locators`, `npm run lint:changed`, `npx playwright test ... --workers=1`. Clear `STLC_ONE_CASE` and `STLC_CASE_GREP` before a full suite run.
-

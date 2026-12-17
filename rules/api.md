@@ -90,4 +90,3 @@ Extends [core.md](core.md). Source: the repo's `AGENTS.md` (the repo file wins o
 - **A-9.3** New endpoints have a schema and payloads; positive and negative TCs plus a smoke TC; a route mapping and parity test where a modern route exists.
 - **A-9.4** Known defects are register entries with signatures, never tags, `test.fail` or weakened assertions.
 - **A-9.5** No secrets, no `.env`, no report output in the diff.
-

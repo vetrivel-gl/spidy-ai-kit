@@ -59,4 +59,3 @@ Stage differs from the sheet and the test must fail: run `/qa context`, then rec
 - Pass/fail, selection and the report come from scripts. Env values are never printed. Never production.
 - Every stop ends with one `Reply:` line. Triage/fix end with 2–4 numbered next choices, recommended first.
 - Rules 0.A–0.H: `<ai-kit>/docs/command-rules.md` (open only if unclear). Tokens: the hooks log them; no token table.
-

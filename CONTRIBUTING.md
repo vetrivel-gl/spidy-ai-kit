@@ -4,13 +4,13 @@ Edit the sources in this repo, never the installed copies in `~/.ai-kit`, `~/.cl
 
 ## Where things live
 
-| Change             | Edit                                                                                                                                       |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Slash command      | `commands/<name>.md` (front matter `description`, ≤ 8 KB)                                                                                  |
-| Agent              | `agents/<name>.md` (≤ 6 KB)                                                                                                                |
+| Change             | Edit                                                                                                                                                                         |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Slash command      | `commands/<name>.md` (front matter `description`, ≤ 8 KB)                                                                                                                    |
+| Agent              | `agents/<name>.md` (≤ 6 KB)                                                                                                                                                  |
 | Rule               | `rules/core.md`, `ui.md`, `api.md`, or `generic.md` and update the review overlay `code-review/cursor/skills/code-review/overlays/default.md` if a check is added or removed |
-| Deterministic step | `scripts/run-*.mjs`, with a test in `tests/`                                                                                               |
-| Code-review kit    | `code-review/`                                                                                                                             |
+| Deterministic step | `scripts/run-*.mjs`, with a test in `tests/`                                                                                                                                 |
+| Code-review kit    | `code-review/`                                                                                                                                                               |
 
 Refer to kit files as `<ai-kit>/<path>`; the installer renders it to the installed absolute path. Never write a repo-relative `.cursor/scripts/` style path.
 

@@ -414,19 +414,17 @@ export function triage(tests, root = '') {
   for (const r of bad) {
     const key = signatureOf(r);
     if (!map.has(key)) map.set(key, { kind: r.kind, error: r.error, locator: r.locator, where: r.where, tests: [] });
-    map
-      .get(key)
-      .tests.push({
-        title: r.title,
-        file: r.file,
-        line: r.line,
-        module: r.module,
-        project: r.project,
-        trace: r.trace,
-        context: r.context || null,
-        screenshot: r.screenshot || null,
-        status: r.status
-      });
+    map.get(key).tests.push({
+      title: r.title,
+      file: r.file,
+      line: r.line,
+      module: r.module,
+      project: r.project,
+      trace: r.trace,
+      context: r.context || null,
+      screenshot: r.screenshot || null,
+      status: r.status
+    });
   }
   const groups = [...map.values()].map((g) =>
     scoreGroup({ ...g, modules: [...new Set(g.tests.map((t) => t.module))] })

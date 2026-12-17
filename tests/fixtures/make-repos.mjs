@@ -142,5 +142,3 @@ export function run(script, args = [], env = {}) {
   });
   return { status: r.status, stdout: r.stdout, stderr: r.stderr };
 }
-
-

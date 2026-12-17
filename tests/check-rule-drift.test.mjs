@@ -19,8 +19,7 @@ const RULES = [
   ''
 ].join('\n');
 
-const POINTER_LINE =
-  'Global rules: ~/.ai-kit/rules/core.md and ui.md apply; this file only adds repo details.';
+const POINTER_LINE = 'Global rules: ~/.ai-kit/rules/core.md and ui.md apply; this file only adds repo details.';
 
 function setup(agents, kitRepo = makeUiRepo) {
   const repo = kitRepo({ extra: agents === null ? {} : { 'AGENTS.md': agents } });
@@ -207,4 +206,3 @@ test('CLI: usage errors and a missing repo exit 2; --json is parseable', () => {
     s.done();
   }
 });
-

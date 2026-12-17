@@ -183,5 +183,3 @@ Then re-run: /<name> <original args>
 **Rule 4 — Target repo is explicit or current.** `/command <repo-path>` → that path; else the current working folder. Never guess a sibling.
 
 **Rule 5 — The kit lives in `~/.ai-kit`.** Scripts, hooks, docs and rules are called by their installed path (`<ai-kit>/…`, rendered at install time). Never copy kit files into a repo and never hardcode another location.
-
-

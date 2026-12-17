@@ -133,4 +133,3 @@ Home profile paths (~/.ai-kit/, ~/.cursor/mcp.json) are outside git — this gua
 
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
 if (isMain) main();
-

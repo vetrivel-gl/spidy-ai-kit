@@ -31,4 +31,3 @@ The scan is a triage hint. The confirmed review is `/pr-code-review`; the author
 Each step also runs alone: `node <ai-kit>/scripts/run-quality-gate.mjs` (gate) and `/qa impact`.
 
 Next: `/verify-code` then `/ship`
-

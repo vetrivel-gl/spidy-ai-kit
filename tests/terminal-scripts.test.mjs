@@ -1447,4 +1447,3 @@ test('review round 2: production guard, comments in strings, locator aliases, re
   assert.ok(commandFor('maven', many, false)[1].includes('SomeLongServiceNameTest0'), 'Maven keeps class names');
   assert.notDeepEqual(shortList(many), many, 'shortList itself compacts');
 });
-

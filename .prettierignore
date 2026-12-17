@@ -8,3 +8,5 @@ coverage
 *.lock
 *.log
 docs/DEBRANDING.md
+# separate repo (git submodule) with its own standards
+code-review/

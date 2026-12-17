@@ -44,7 +44,18 @@ import { fileURLToPath } from 'node:url';
 import { validate } from './scripts/validate-kit.mjs';
 
 const KIT = path.dirname(fileURLToPath(import.meta.url));
-const COPY_DIRS = ['scripts', 'hooks', 'docs', 'rules', 'templates', 'commands', 'agents', 'code-review', 'dashboard', 'recorder'];
+const COPY_DIRS = [
+  'scripts',
+  'hooks',
+  'docs',
+  'rules',
+  'templates',
+  'commands',
+  'agents',
+  'code-review',
+  'dashboard',
+  'recorder'
+];
 const SKIP_NAMES = new Set(['.git', 'node_modules', '.DS_Store', 'Thumbs.db']);
 const SKIP_EXT = /\.(swp|swo|log)$/i;
 const RENDER_EXT = /\.(md|json|mjs)$/i;
@@ -420,10 +431,7 @@ function addGlobalIgnore(homes, say) {
   const missing = GIT_IGNORE_ENTRIES.filter((e) => !have.has(e));
   if (!missing.length) return say(`  ✓ global git ignore already lists ${GIT_IGNORE_ENTRIES.join(', ')}`);
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.appendFileSync(
-    file,
-    `${current && !current.endsWith('\n') ? '\n' : ''}# AI kit output\n${missing.join('\n')}\n`
-  );
+  fs.appendFileSync(file, `${current && !current.endsWith('\n') ? '\n' : ''}# AI kit output\n${missing.join('\n')}\n`);
   say(`  ✓ added ${missing.join(', ')} to your global git ignore (${file})`);
 }
 
@@ -691,4 +699,3 @@ Update: git pull in the ai-kit repo, then node install.mjs --update.   Remove: n
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();
-

@@ -29,4 +29,3 @@ Every deterministic step is a script, so tokens go to the parts that need thinki
 - **Stop early.** A missing prerequisite (no base URL, missing env names, a production host) is reported and the step stops; the model does not go exploring.
 - **Cache.** The context pack is cached per git HEAD and working-tree hash under `~/.ai-kit/cache`, so repeating a command does not re-detect the repo.
 - **Generic repos.** Outside the test automation UI/API layouts the kit falls back to the core rules plus the repo's own conventions, and marks each assumption.
-

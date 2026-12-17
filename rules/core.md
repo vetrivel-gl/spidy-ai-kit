@@ -60,4 +60,3 @@ Rule ids (`C-n`) are cited by `/pr-code-review`, `/verify-code` and the review o
 - **C-6.2** Do not edit repo-wide configuration (`playwright.config.ts`, env module, `package.json`, `.env.example`, lint/CI scripts, hooks) to work around one failing test, a local quirk or a one-off timeout. Config changes are in scope only when the task needs them, and are called out in the PR.
 - **C-6.3** Before a PR: the repo's gate passes (UI: `npm run lint:changed`, `check:locators`; API: `npm run check`, `npm run test:unit`), no `.only`, no unused imports/locals, Prettier-formatted, no secrets, no tautology, no conditional skip, no oversized fixture (fixtures are 20–50 line stubs).
 - **C-6.4** Dismiss tool findings with evidence; never weaken hooks or skip checks to green a PR.
-

@@ -54,5 +54,3 @@ Exactly **one smoke TC per endpoint**. Writes go in `*.writes.spec.ts` with `cle
 **Stop.** Turn 2: write only the Will apply files, run `check-rules.mjs --after`, print the run command. Do not add a client, collection, load script or case tracker.
 
 Next: none. Run the printed command.
-
-

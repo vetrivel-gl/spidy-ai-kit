@@ -57,4 +57,3 @@ Read `JIRA_TRANSPORT` / `CONFLUENCE_TRANSPORT` from the loaded env before choosi
 | `/ship`     | —                                                  | `GITHUB_TOKEN` |
 
 Do not commit tokens or `mcp.json` into the product repo.
-

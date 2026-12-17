@@ -49,4 +49,3 @@ Question: <only if a wrong guess would change behaviour, API, data, permissions,
 ## Rules
 
 Read the nearest repo `AGENTS.md` first; else `<ai-kit>/rules/core.md` plus `ui.md` (UI automation) or `api.md` (API testing) — see `<ai-kit>/docs/command-rules.md` → Rules.
-

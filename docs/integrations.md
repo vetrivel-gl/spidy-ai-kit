@@ -30,4 +30,3 @@ Details and the full env list: [integrations-transport.md](./integrations-transp
 ```powershell
 node <ai-kit>/scripts/ensure-integration-gitignore.mjs --repo C:yourapp-repo
 ```
-

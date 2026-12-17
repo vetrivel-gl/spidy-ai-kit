@@ -19,4 +19,3 @@
 | **API tests**        | One endpoint, runner already in this repo             | `/generate-api-tests`    |
 | **Regression**       | One critical path in the shared Playwright repo       | `/generate-regression`   |
 | **Failing run**      | Group, confirm, fix test-side causes                  | `/qa triage` → `/qa fix` |
-

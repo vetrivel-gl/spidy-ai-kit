@@ -560,18 +560,21 @@ export function addGithubMcp(paths, { url, token = '', tools = ['claude'], repla
   for (const tool of tools) {
     if (tool === 'claude') {
       const has = !!(readJson(paths.claudeJson) || {}).mcpServers?.github;
-      if (has && !replace) return { error: 'Claude Code already has a server named github. Tick "Replace" or turn it off first.', done };
+      if (has && !replace)
+        return { error: 'Claude Code already has a server named github. Tick "Replace" or turn it off first.', done };
       if (has) {
         const r = runClaude(['mcp', 'remove', 'github', '-s', 'user']);
         if (r.error) return { error: `Claude Code could not remove the old server: ${r.error}`, done };
       }
       const r = runClaude(['mcp', 'add-json', 'github', JSON.stringify(cfg), '-s', 'user']);
       if (r.error) return { error: `Claude Code could not add it: ${r.error}`, done };
-      if (!(readJson(paths.claudeJson) || {}).mcpServers?.github) return { error: 'Claude Code did not add the server', done };
+      if (!(readJson(paths.claudeJson) || {}).mcpServers?.github)
+        return { error: 'Claude Code did not add the server', done };
       done.push('Claude Code');
     } else if (tool === 'cursor') {
       const data = readJson(paths.cursorMcp) || { mcpServers: {} };
-      if (data.mcpServers?.github && !replace) return { error: 'Cursor already has a server named github. Tick "Replace" or turn it off first.', done };
+      if (data.mcpServers?.github && !replace)
+        return { error: 'Cursor already has a server named github. Tick "Replace" or turn it off first.', done };
       if (fs.existsSync(paths.cursorMcp)) fs.copyFileSync(paths.cursorMcp, `${paths.cursorMcp}.bak.${Date.now()}`);
       const { type, ...rest } = cfg;
       data.mcpServers = { ...(data.mcpServers || {}), github: rest };

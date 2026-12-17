@@ -8,6 +8,7 @@
     "sourceType": "module"
   },
   "extends": "eslint:recommended",
+  "ignorePatterns": ["node_modules/", "code-review/"],
   "overrides": [
     {
       "files": ["src/dashboard/public/**/*.js", "dashboard/public/**/*.js"],
@@ -37,7 +38,7 @@
     "curly": ["error", "multi-line"],
     "semi": ["error", "always"],
     "quotes": ["error", "single", { "avoidEscape": true }],
-    "indent": ["error", 2],
+    "indent": "off",
     "comma-dangle": ["error", "never"],
     "no-multiple-empty-lines": ["error", { "max": 1 }],
     "no-trailing-spaces": "error",

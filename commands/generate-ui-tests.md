@@ -63,4 +63,3 @@ Follow `<ai-kit>/docs/testing/playwright-standards.md` and the loaded rule files
 Write only the Will apply files, run `check-rules.mjs --after`, then print the run command. Do not install packages, cover a full journey, or create the nightly Excel report.
 
 Next: none. Run the printed command.
-

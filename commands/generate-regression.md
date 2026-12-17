@@ -66,4 +66,3 @@ Write only the Will apply spec and the page-object methods it needs.
 - Treat this as the next step after `/qa <KEY>` scope is approved
 
 Next: none. Run the printed command.
-

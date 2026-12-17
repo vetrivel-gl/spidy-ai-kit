@@ -2,11 +2,11 @@
 
 The global standard for test automation repos. Commands (`/qa`, `/check`, `/verify-code`, `/pr-code-review`, ...) load these files at run time; nothing is copied into a repo.
 
-| File                                 | Applies to                                                          |
-| ------------------------------------ | ------------------------------------------------------------------- |
-| [core.md](core.md) | Every test automation repo (ids `C-n.m`)                              |
-| [ui.md](ui.md)     | Playwright UI / e2e (ids `U-n.m`) |
-| [api.md](api.md)   | API testing (ids `A-n.m`)                        |
+| File               | Applies to                               |
+| ------------------ | ---------------------------------------- |
+| [core.md](core.md) | Every test automation repo (ids `C-n.m`) |
+| [ui.md](ui.md)     | Playwright UI / e2e (ids `U-n.m`)        |
+| [api.md](api.md)   | API testing (ids `A-n.m`)                |
 
 ## Which rules apply
 
@@ -18,4 +18,3 @@ The global standard for test automation repos. Commands (`/qa`, `/check`, `/veri
 3. Reviews take the kind from the code-review scan (`meta.primaryKind`) and the default overlay, which cites these ids.
 
 Edit these files (not the repo copies) when a rule changes; then update the review overlay `code-review/cursor/skills/code-review/overlays/default.md` if a check is added or removed.
-

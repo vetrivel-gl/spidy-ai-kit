@@ -7352,4 +7352,3 @@ route().then(() => {
   setInterval(() => !document.hidden && checkReminders(), 60_000);
   initSpidy();
 });
-

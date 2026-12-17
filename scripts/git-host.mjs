@@ -44,4 +44,3 @@ export function githubToken() {
 export function githubApiBase(host) {
   return normalizeGitHubApiBase(process.env.GITHUB_API_URL || host);
 }
-

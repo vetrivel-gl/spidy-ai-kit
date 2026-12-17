@@ -361,4 +361,3 @@ export function kitVersion() {
 export function cap(list, n) {
   return { items: list.slice(0, n), more: Math.max(0, list.length - n) };
 }
-

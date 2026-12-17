@@ -42,4 +42,3 @@ Plan first. List files. **Stop.** Implement only after approval.
 **Good:** "New module `reports` registered for `check:locators` — add it to qa-context."
 
 **Bad:** "Update AI stuff" (too vague)
-
