@@ -21,7 +21,7 @@ The one change the recorder needs in the test repo is a generic hook in `scripts
 | `KCT_RUNNER_NAME`     | `git config user.name`  | Name shown on the dashboard                                                                                                                                                                                   |
 | `KCT_HISTORY_MODULES` | `company-tenancy`       | `tests/<folder>` modules to record; `all` = every module in the config and every `tests/<folder>` with TCs (see [Modules](#modules))                                                                          |
 | `KCT_HISTORY_RETRIES` | `1`                     | Retries for recorded runs (see [Retries](#retries-and-flaky)); `0` for a quicker run                                                                                                                          |
-| `KCT_HISTORY_KEEP`    | `30`                    | Full runs kept per module (partial runs do not count); older ones move to `<module>/_older/`                                                                                                                  |
+| `KCT_HISTORY_KEEP`    | `50`                    | Full runs kept per module (partial runs do not count); older ones move to `<module>/_older/`                                                                                                                  |
 | `KCT_HISTORY_DIR`     | `runsDir` of the config | Override for this machine only (relative to the repo). The dashboard reads `runsDir` in `run-history.config.json`, so change the folder there (a shared folder later); `record.mjs` warns when the two differ |
 
 The root `.env` (stage accounts) is used as usual.
@@ -159,7 +159,7 @@ AB formula with the Flaky, Skipped and pending rules (row 2). The dashboard's co
 
 | File                  | What                                                                                                                                                                                   |
 | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `record.mjs`          | Launcher: switch, run ID, retries, `--failed`, `--parallel`, 30-run limit                                                                                                              |
+| `record.mjs`          | Launcher: switch, run ID, retries, `--failed`, `--parallel`, 50-run limit                                                                                                              |
 | `reporter.cjs`        | Playwright reporter that writes the run file (only when `record.mjs` runs)                                                                                                             |
 | `stop-watcher.cjs`    | Stop after current tests (`--stop`); off unless `record.mjs` runs                                                                                                                      |
 | `lib.cjs`             | TC ID, status mapping, error masking, CSV                                                                                                                                              |

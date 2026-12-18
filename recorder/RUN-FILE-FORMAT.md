@@ -5,7 +5,7 @@ The agreement between the recorder (the AI kit's `recorder/`, or a repo's own) a
 ## Folder
 
 ```
-<runsDir>/<module>/<run_id>.csv           shown on the dashboard (newest 30 full runs, the partial runs since, and their reruns)
+<runsDir>/<module>/<run_id>.csv           shown on the dashboard (newest 50 full runs, the partial runs since, and their reruns)
 <runsDir>/<module>/_older/<run_id>.csv    past the limit: kept, not shown
 ```
 

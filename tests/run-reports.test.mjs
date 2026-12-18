@@ -178,7 +178,7 @@ test('sync keeps an HTML-only, one-page copy per recorded run; reports of other 
   assert.ok(a1.bytes < a1.bytesBefore / 10, `${a1.bytes} < ${a1.bytesBefore}`);
   assert.equal(r.reports.find((m) => m.id === 'A1R').type, 'rerun');
   assert.deepEqual(fs.readdirSync(path.join(STORE, 'A1', 'report', 'data')), [], 'text is in the page');
-  assert.equal(r.keep, 20);
+  assert.equal(r.keep, 50);
   assert.deepEqual(reportIds(REPO, ENV).sort(), ['A1', 'A1R', 'B1']);
 
   const again = syncReports(REPO, ENV);
@@ -268,12 +268,12 @@ test('sync: the closest report wins, run IDs that are not plain names and linked
   // A keep change and a removal asked while a sync runs wait for it, and the sync does not write over them.
   const order = [];
   const sync = syncReportsAsync(repo2, ENV).then(() => order.push('sync'));
-  const keep = withReports(repo2, ENV, () => (order.push('keep'), setReportKeep(repo2, 10, ENV)));
+  const keep = withReports(repo2, ENV, () => (order.push('keep'), setReportKeep(repo2, 30, ENV)));
   const del = withReports(repo2, ENV, () => (order.push('delete'), deleteReport(repo2, 'C1', ENV)));
   await Promise.all([sync, keep, del]);
   assert.deepEqual(order, ['sync', 'keep', 'delete']);
   const settings = JSON.parse(fs.readFileSync(path.join(store2, 'settings.json'), 'utf8'));
-  assert.deepEqual([settings.keep, settings.removed], [10, ['C1']]);
+  assert.deepEqual([settings.keep, settings.removed], [30, ['C1']]);
   assert.deepEqual((await syncReportsAsync(repo2, ENV)).added, [], 'a removed report is not taken again');
   assert.deepEqual(
     fs.readdirSync(store2).filter((n) => n.endsWith('.tmp')),
@@ -282,19 +282,23 @@ test('sync: the closest report wins, run IDs that are not plain names and linked
   );
 });
 
-test('keep limit, pin and delete; a removed report is not taken again', () => {
-  // Nine more alpha runs with reports: 12 in all.
-  for (let i = 1; i <= 9; i++) {
+test('keep limit per module, pin and delete; a removed report is not taken again', () => {
+  // Twenty more alpha runs with reports: 22 alpha reports (A1, A1R, K1..K20) and beta's B1.
+  for (let i = 1; i <= 20; i++) {
     const day = `2026-12-${String(10 + i).padStart(2, '0')}`;
-    runFile('alpha', `N${i}`, `${day}T10:00:00Z`, `${day}T10:30:00Z`, [['TC-1', 'Pass']]);
-    report(`reports/runs/n${i}/html`, `${day}T10:01:00Z`, { failed: 0 });
+    runFile('alpha', `K${i}`, `${day}T10:00:00Z`, `${day}T10:30:00Z`, [['TC-1', 'Pass']]);
+    report(`reports/runs/k${i}/html`, `${day}T10:01:00Z`, { failed: 0 });
   }
-  assert.equal(syncReports(REPO, ENV).reports.length, 12);
+  assert.equal(syncReports(REPO, ENV).reports.length, 23);
   assert.equal(pinReport(REPO, 'A1', true, ENV).reports.find((m) => m.id === 'A1').pinned, true);
-  assert.match(setReportKeep(REPO, 12, ENV).error, /one of 10, 15, 20/);
-  const kept = setReportKeep(REPO, 10, ENV);
-  assert.deepEqual(kept.pruned, ['A1R'], 'the oldest unpinned report goes; the pinned one stays');
-  assert.equal(kept.reports.length, 11);
+  assert.match(setReportKeep(REPO, 12, ENV).error, /one of 20, 30, 50/);
+  const kept = setReportKeep(REPO, 20, ENV);
+  assert.deepEqual(kept.pruned, ['A1R'], "alpha's oldest unpinned report goes; the pinned one and beta's stay");
+  assert.equal(kept.reports.length, 22);
+  assert.ok(
+    kept.reports.some((m) => m.id === 'B1'),
+    'the limit counts each module on its own'
+  );
   assert.equal(syncReports(REPO, ENV).added.length, 0, 'the pruned report is not taken again');
 
   assert.equal(
@@ -305,17 +309,17 @@ test('keep limit, pin and delete; a removed report is not taken again', () => {
   assert.match(deleteReport(REPO, 'B1', ENV).error, /not found/);
   assert.match(pinReport(REPO, '../x', true, ENV).error, /not found/);
 
-  // New runs' reports come in: the first fills the free place (9 of 10 unpinned), the next pushes out the oldest.
-  runFile('alpha', 'N10', '2026-12-25T10:00:00Z', '2026-12-25T10:30:00Z', [['TC-1', 'Pass']]);
-  report('reports/runs/n10/html', '2026-12-25T10:01:00Z', { failed: 0 });
-  assert.deepEqual(syncReports(REPO, ENV).pruned, []);
-  runFile('alpha', 'N11', '2026-12-26T10:00:00Z', '2026-12-26T10:30:00Z', [['TC-1', 'Pass']]);
-  report('reports/runs/n11/html', '2026-12-26T10:01:00Z', { failed: 0 });
+  // A new alpha report pushes out alpha's oldest; a new beta report has room (beta has its own 20).
+  runFile('alpha', 'N10', '2027-01-01T10:00:00Z', '2027-01-01T10:30:00Z', [['TC-1', 'Pass']]);
+  report('reports/runs/n10/html', '2027-01-01T10:01:00Z', { failed: 0 });
   const r = syncReports(REPO, ENV);
-  assert.deepEqual(r.added, ['N11']);
-  assert.deepEqual(r.pruned, ['N1']);
-  assert.equal(r.reports.filter((m) => !m.pinned).length, 10);
-  assert.equal(listReports(REPO, ENV).keep, 10);
+  assert.deepEqual([r.added, r.pruned], [['N10'], ['K1']]);
+  runFile('beta', 'N11', '2027-01-02T10:00:00Z', '2027-01-02T10:30:00Z', [['TC-9', 'Pass']]);
+  report('reports/runs/n11/html', '2027-01-02T10:01:00Z', { failed: 0 });
+  const r2 = syncReports(REPO, ENV);
+  assert.deepEqual([r2.added, r2.pruned], [['N11'], []]);
+  assert.equal(r2.reports.filter((m) => !m.pinned && m.module === 'alpha').length, 20);
+  assert.equal(listReports(REPO, ENV).keep, 20);
 });
 
 test('report files and the zip stay inside the kept report', () => {

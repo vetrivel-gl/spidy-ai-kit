@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **3.2.5 — Run history: keep limits per module.** Run reports are now kept per module: the newest 20, 30 or 50 of each module (default 50; was 10, 15 or 20 for the whole repo), so a busy module no longer pushes out the reports of the others. Recorded run files: the newest 50 full runs per module by default (was 30; `KCT_HISTORY_KEEP` still sets it). Both stay on this machine only.
+
 - **3.2.4 — Installer count, Run history layout.** The installer no longer reports the code-review kit's own commands, agent and skill as stale files from an older install (its installer writes them again straight after). Run history: the select-all box in the Runs table header is centred over the run boxes (the In text is now its tooltip), the Runs table's action column (re-run, RCA sheet, report) stays in view on the right while the table scrolls sideways, and **Show partial runs** in the TC grid is as tall as the dropdowns next to it.
 
 - **3.2.3 — Run history: partial runs on request, select all.** **Show partial runs** (TC grid and Overview, off by default) adds the partial runs (a few TCs or files, or stopped) as their own columns: round cells in the grid, empty for the TCs a run did not run, and lighter columns in the pass-rate chart that count only their own TCs. With it off nothing changes; with it on, passed, streak, flips, the latest run and Re-run still count full runs only. The choice is kept in the browser. The Runs table has a select-all box in the **In** header (half ticked when some runs are left out) that includes or leaves out every run of the module at once (`run-history/include-many`; leaving all out asks first).

@@ -308,7 +308,7 @@ function settings() {
     runner,
     modules: modulesSetting(e.KCT_HISTORY_MODULES),
     retries: /^\d+$/.test(String(e.KCT_HISTORY_RETRIES || '')) ? Number(e.KCT_HISTORY_RETRIES) : 1,
-    keep: /^\d+$/.test(String(e.KCT_HISTORY_KEEP || '')) ? Math.max(1, Number(e.KCT_HISTORY_KEEP)) : 30,
+    keep: /^\d+$/.test(String(e.KCT_HISTORY_KEEP || '')) ? Math.max(1, Number(e.KCT_HISTORY_KEEP)) : 50,
     outDir
   };
 }

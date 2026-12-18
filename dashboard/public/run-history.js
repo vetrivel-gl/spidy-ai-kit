@@ -1878,8 +1878,8 @@ function reportsHtml(v) {
     : '';
   const mine = d.reports.filter((r) => r.module === v.module);
   const list = ui.repAll ? d.reports : mine;
-  const unpinned = d.reports.filter((r) => !r.pinned).length;
-  const pinned = d.reports.length - unpinned;
+  const unpinned = mine.filter((r) => !r.pinned).length;
+  const pinned = mine.length - unpinned;
   const runTag = (r) =>
     [
       r.type === 'rerun'
@@ -1945,9 +1945,9 @@ function reportsHtml(v) {
   } A run's report is kept when the dashboard finds it in the repo's report folders (<span class="rh-rep-src">${d.folders.map(esc).join(', ')}</span>) and it started during a recorded run. A report that is only in playwright-report is replaced by the next run, so open this tab after such a run to keep it.</div>`;
   return `${failed}<div class="card card-pad rh-rep">
     <div class="rh-rep-head"><div><h2>Run reports</h2><div class="muted small" style="margin-top:4px;max-width:720px">The Playwright HTML report of each recorded run: every test, step, error and log, without screenshots, videos or traces, so a report is a few MB. Open shows it here; the zip opens anywhere (index.html).</div></div>
-      <div class="rh-rep-keep"><label for="rh-rep-keep">Keep the newest</label><select id="rh-rep-keep">${d.keepChoices.map((n) => `<option ${n === d.keep ? 'selected' : ''}>${n}</option>`).join('')}</select><span>reports</span>
+      <div class="rh-rep-keep"><label for="rh-rep-keep">Keep the newest</label><select id="rh-rep-keep">${d.keepChoices.map((n) => `<option ${n === d.keep ? 'selected' : ''}>${n}</option>`).join('')}</select><span>reports per module</span>
       <button class="btn ghost sm" id="rh-rep-check" ${R.busy ? 'disabled' : ''} title="Look for the reports of new recorded runs in the repo">${icon('refresh')} ${R.busy ? 'Looking…' : 'Check for new'}</button></div></div>
-    <div class="rh-rep-use"><span><b>${d.reports.length}</b> report(s) · <b>${esc(size(d.totalBytes))}</b></span><span>${unpinned} of ${d.keep} kept${pinned ? ` + ${pinned} pinned` : ''}; older ones are removed as new runs come in.</span><span class="spacer"></span>
+    <div class="rh-rep-use"><span><b>${d.reports.length}</b> report(s) · <b>${esc(size(d.totalBytes))}</b></span><span>${esc(v.module)}: ${unpinned} of ${d.keep} kept${pinned ? ` + ${pinned} pinned` : ''}; older ones are removed as new runs of the module come in.</span><span class="spacer"></span>
       <span class="rh-fchips"><button class="rh-fchip ${ui.repAll ? '' : 'on'}" data-rep-all="">${esc(v.module)} <b>${mine.length}</b></button><button class="rh-fchip ${ui.repAll ? 'on' : ''}" data-rep-all="1">All modules <b>${d.reports.length}</b></button></span></div>
     ${list.length ? `<div class="rh-scroll" style="max-height:none"><table class="mods rh-table rh-pin"><thead><tr><th>Run started</th>${ui.repAll ? '<th>Module</th>' : ''}<th style="width:90px">Result</th>${repHead('Pass')}${repHead('Fail')}${repHead('Flaky')}${anySkipped ? repHead('Skipped') : ''}<th class="num" title="Test time in the report">Took</th><th class="num">Size</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : empty}
     ${skipped}</div>`;
@@ -3292,10 +3292,16 @@ function bindRoot() {
     }
     if (t.id === 'rh-rep-keep') {
       const n = Number(t.value);
-      const over = (S.rep?.d?.reports || []).filter((r) => !r.pinned).length - n;
-      if (over > 0 && !confirm(`Keep the newest ${n}? The ${over} older unpinned report(s) are removed now.`))
+      // Reports past the newest n of their own module.
+      const per = {};
+      for (const r of S.rep?.d?.reports || []) if (!r.pinned) per[r.module] = (per[r.module] || 0) + 1;
+      const over = Object.values(per).reduce((s, c) => s + Math.max(0, c - n), 0);
+      if (
+        over > 0 &&
+        !confirm(`Keep the newest ${n} per module? The ${over} older unpinned report(s) are removed now.`)
+      )
         return (t.value = String(S.rep.d.keep));
-      return reportAction('run-history/reports/keep', { keep: n }, `Keeping the newest ${n} reports`);
+      return reportAction('run-history/reports/keep', { keep: n }, `Keeping the newest ${n} reports per module`);
     }
   };
 

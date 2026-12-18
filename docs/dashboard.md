@@ -192,8 +192,8 @@ one that started closest to it); reports of runs that were not recorded are left
 link takes outside the repo and runs whose ID is not a plain name. It looks when the tab opens (at most once a minute, or **Check for new**) and when a
 dashboard rerun ends. A report that is only in `playwright-report` is replaced by the next run, so open the tab after
 such a run to keep it. The copy's text attachments are put in the page (up to 1 MB each), so it is one file of a few
-MB. Kept in `~/.ai-kit/run-history/reports/<repo>/<run id>/`, never in the repo. The newest 10, 15 or 20 reports
-(by run start; default 20) are kept; **pinned** ones are kept on top of those; a report removed by hand or by the
+MB. Kept in `~/.ai-kit/run-history/reports/<repo>/<run id>/`, never in the repo. The newest 20, 30 or 50 reports
+of each module (by run start; default 50) are kept; **pinned** ones are kept on top of those; a report removed by hand or by the
 limit is not taken again. **Open** shows it in a new tab, sandboxed: the report's own scripts run without access to
 the dashboard, its sign-in or its API, and with no network (its data is in the page). **Download** gives a zip
 (open `index.html` from it). A run with a kept report has a report link in Runs and a **Report** button in its
