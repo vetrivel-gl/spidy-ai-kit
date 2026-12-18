@@ -32,7 +32,8 @@ const FILTERS = {
   rtSt: ''
 };
 // repAll: the Reports tab lists every module's reports, not only this module's.
-const ui = { repo: '', module: '', tab: 'overview', repAll: false, ...FILTERS };
+// partial: "Show partial runs" in the grid and the Overview (off: full runs only, as before).
+const ui = { repo: '', module: '', tab: 'overview', repAll: false, partial: false, ...FILTERS };
 try {
   Object.assign(ui, JSON.parse(localStorage.getItem('aikit.runHistory') || '{}'));
 } catch {
@@ -206,6 +207,9 @@ div.rh-sc:hover{transform:none;border-color:var(--line);box-shadow:var(--rh-sh)}
 .rh-c.rr{box-shadow:0 0 0 2px var(--panel) inset,0 0 0 1px var(--brand)}
 .rh-c.none{background:transparent;border:1px dashed var(--line);cursor:default}
 .rh-c.none:hover{transform:none}
+.rh-c.part{border-radius:50%}
+.rh-c.none.part{border-style:dotted}
+.rh-trend .pt.part .col{opacity:.5}
 .rh-tc{cursor:pointer;color:var(--brand);font-weight:560;white-space:nowrap}
 .rh-tc:hover{text-decoration:underline}
 .rh-scroll{overflow:auto;max-height:72vh}
@@ -644,11 +648,11 @@ function trendSvg(trend) {
         rate === null || rate === undefined || !(every || newest)
           ? ''
           : `<text x="${cx(i)}" y="${y(100) - 6}" font-size="11" font-weight="${newest ? 700 : 600}" text-anchor="middle" fill="var(--text)">${esc(String(Math.round(rate * 10) / 10))}%</text>`;
-      return `<g class="pt" data-pt="${i}"><rect class="hit" x="${cx(i) - slot / 2}" y="${y(100) - 20}" width="${slot}" height="${y(0) - y(100) + 20}" rx="6" fill="transparent"/><clipPath id="rh-c${i}"><rect x="${x0}" y="${y(100)}" width="${bw}" height="${y(0) - y(100) + 6}" rx="4"/></clipPath><g class="col" clip-path="url(#rh-c${i})">${segs}</g>${first}<rect class="rh-anchor" x="${cx(i)}" y="${y(100) - 18}" width="0" height="0"/>${val}</g>`;
+      return `<g class="pt ${t.scope === 'partial' ? 'part' : ''}" data-pt="${i}"><rect class="hit" x="${cx(i) - slot / 2}" y="${y(100) - 20}" width="${slot}" height="${y(0) - y(100) + 20}" rx="6" fill="transparent"/><clipPath id="rh-c${i}"><rect x="${x0}" y="${y(100)}" width="${bw}" height="${y(0) - y(100) + 6}" rx="4"/></clipPath><g class="col" clip-path="url(#rh-c${i})">${segs}</g>${first}<rect class="rh-anchor" x="${cx(i)}" y="${y(100) - 18}" width="0" height="0"/>${val}</g>`;
     })
     .join('');
   return `<div class="rh-trend"><svg viewBox="0 0 ${W} ${H}" style="width:100%;display:block">${grid}${xl}${cols}</svg></div>
-    <div class="legend" style="margin-top:6px"><span><i style="background:${COLOR.Pass}"></i>pass</span><span><i style="background:${COLOR.Flaky}"></i>flaky</span><span><i style="background:${COLOR.Fail}"></i>fail</span><span><i style="background:none;border-top:2px dashed var(--text);height:0;border-radius:0;width:12px"></i>first-run rate</span><span class="faint">% = final pass rate after reruns${every ? '' : ' (newest run; hover a column for the others)'} · click a column for the run</span></div>`;
+    <div class="legend" style="margin-top:6px"><span><i style="background:${COLOR.Pass}"></i>pass</span><span><i style="background:${COLOR.Flaky}"></i>flaky</span><span><i style="background:${COLOR.Fail}"></i>fail</span><span><i style="background:none;border-top:2px dashed var(--text);height:0;border-radius:0;width:12px"></i>first-run rate</span>${trend.some((t) => t.scope === 'partial') ? `<span><i style="background:${COLOR.Pass};opacity:.5"></i>partial run (its TCs only)</span>` : ''}<span class="faint">% = final pass rate after reruns${every ? '' : ' (newest run; hover a column for the others)'} · click a column for the run</span></div>`;
 }
 
 /** TC IDs as small status pills (the latest result's colour); long lists fold. */
@@ -824,7 +828,7 @@ function overviewHtml(v) {
         <div class="rh-rt-v">${esc(dur(rt.latest))}${rt.usual ? ` <span class="muted small">usual ${esc(dur(rt.usual))}</span>` : ''}</div>${v.slow.slower.length ? `<div class="small" style="color:var(--bad);font-weight:600">${v.slow.slower.length} TC(s) got slower</div>` : '<div class="faint small">No TC got slower against its usual time</div>'}</div>`
         : '';
     out += `<div class="rh-ov">
-      <div class="card card-pad"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Pass rate per run</h2><span class="faint small">last ${v.trend.length} run(s)</span></div><div style="margin-top:10px">${trendSvg(v.trend)}</div></div>
+      <div class="card card-pad"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><h2 style="margin:0">Pass rate per run</h2><span class="row" style="gap:8px">${partialToggle(v)}<span class="faint small">last ${trendOf(v).length} run(s)</span></span></div><div style="margin-top:10px">${trendSvg(trendOf(v))}</div></div>
       <div class="rh-side">${cats}${time}</div>
     </div>`;
   }
@@ -877,6 +881,19 @@ function runtimeHtml(v) {
       </div>
       <div id="rh-tresults">${tcTimesTable(v)}</div></div>`;
 }
+
+// "Show partial runs": the grid's columns and the Overview's trend with every included run, partial ones too. The
+// server sends gridAll / trendAll / timelineAll only when there is a partial run to add; the TC numbers (passed,
+// streak, flips), the latest run and Re-run stay on full runs either way.
+const showPartial = (v) => !!(ui.partial && v.gridAll && v.trendAll);
+const gridCols = (v) => (showPartial(v) ? v.gridAll : v.grid);
+const cellsOf = (v, t) => (showPartial(v) ? t.timelineAll || [] : t.timeline);
+const trendOf = (v) => (showPartial(v) ? v.trendAll : v.trend);
+const partialToggle = (v) => {
+  if (!v.gridAll) return '';
+  const n = v.gridAll.length - v.grid.length;
+  return `<button class="rh-fchip ${ui.partial ? 'on' : ''}" data-partial aria-pressed="${ui.partial}" title="Also show the ${n} partial run(s) (a few TCs or files, or stopped) as columns in the grid and the Overview. Passed, streak, flips, the latest run and Re-run still count full runs only.">Show partial runs <b>${n}</b></button>`;
+};
 
 /** First-run result of a TC in the latest shown run ('' when it was not in it). */
 const lastFirst = (t) => t.timeline[t.timeline.length - 1]?.first || '';
@@ -1050,7 +1067,7 @@ function runsHtml(v) {
     <span class="spacer"></span>${spark ? `<span class="rh-spark" title="Final pass rate of the last ${Math.min(14, v.trend.length)} run(s)">${spark}</span>` : ''}
     <span class="faint small">${S.runsOpen ? 'Hide' : 'Show'}</span></summary>
     <div class="hint">Click a run for its details. Untick <b>In</b> to leave a run out of the trend, grid and copy; its file stays.${rr ? ` ${icon('play', 'style="width:11px;vertical-align:-1px"')} re-runs what still fails in that run.` : ''}</div>
-    <div class="rh-scroll" style="max-height:420px"><table class="mods rh-table rh-pin2"><thead><tr><th>In</th><th>Started</th><th>Label</th><th>Branch</th><th>Runner</th><th style="width:90px">Result</th><th class="num" title="TCs run in this run (a rerun: the TCs it re-ran)">TCs</th><th class="num">Pass</th><th class="num">Fail</th><th class="num">Flaky</th><th class="num">First</th><th class="num">Final</th><th class="num" title="Failed TCs with a fail category">Cat.</th><th class="num" title="Wall time of the run (start to end)">Took</th>${rr || v.rcaSheet || v.reportIds?.length ? '<th></th>' : ''}</tr></thead><tbody>
+    <div class="rh-scroll" style="max-height:420px"><table class="mods rh-table rh-pin2"><thead><tr><th><label class="row" style="gap:4px;cursor:pointer" title="Include every run of this module, or leave them all out"><input type="checkbox" id="rh-inc-all" ${v.runs.length && v.runs.every((r) => r.include) ? 'checked' : ''}>In</label></th><th>Started</th><th>Label</th><th>Branch</th><th>Runner</th><th style="width:90px">Result</th><th class="num" title="TCs run in this run (a rerun: the TCs it re-ran)">TCs</th><th class="num">Pass</th><th class="num">Fail</th><th class="num">Flaky</th><th class="num">First</th><th class="num">Final</th><th class="num" title="Failed TCs with a fail category">Cat.</th><th class="num" title="Wall time of the run (start to end)">Took</th>${rr || v.rcaSheet || v.reportIds?.length ? '<th></th>' : ''}</tr></thead><tbody>
     ${v.runs
       .map(
         (r) => `<tr class="click ${r.include ? '' : 'rh-off'}" data-run="${esc(r.id)}">
@@ -2273,12 +2290,13 @@ function gridRows(v) {
 }
 
 function gridResults(v) {
-  const cols = v.grid
+  const cols = gridCols(v)
     .map((g, i) => ({ ...g, i }))
     .filter((g) => (!ui.branch || g.branch === ui.branch) && (!ui.runner || g.runner === ui.runner));
   const rows = gridRows(v);
   const cats = v.failCategories.length > 0;
-  return `<div class="faint small" style="margin-bottom:8px">${rows.length} of ${v.tcs.length} TC(s) · ${cols.length} run(s), oldest → newest${ui.inLatest ? ` · <span class="rh-tag" title="Final result in the latest run (after its reruns), as the number above counts it; a TC's newest result can differ">${esc(ui.inLatest)} in the latest run${ui.cat ? `, ${esc(ui.cat === 'none' ? 'no category' : ui.cat)}` : ''}</span>` : ''}${filtersOn() ? ' · <a href="#" id="rh-clear">clear filters</a>' : ''}</div>
+  const parts = cols.filter((g) => g.scope === 'partial').length;
+  return `<div class="faint small" style="margin-bottom:8px">${rows.length} of ${v.tcs.length} TC(s) · ${cols.length} run(s)${parts ? ` (${parts} partial, round cells)` : ''}, oldest → newest${ui.inLatest ? ` · <span class="rh-tag" title="Final result in the latest run (after its reruns), as the number above counts it; a TC's newest result can differ">${esc(ui.inLatest)} in the latest run${ui.cat ? `, ${esc(ui.cat === 'none' ? 'no category' : ui.cat)}` : ''}</span>` : ''}${filtersOn() ? ' · <a href="#" id="rh-clear">clear filters</a>' : ''}</div>
     <div class="card"><div class="rh-scroll"><table class="mods rh-table"><thead><tr><th class="rh-sticky">TC</th><th>Title</th><th>Latest</th>${cats ? '<th>Fail category</th>' : ''}<th>History</th><th class="num" title="Pass in how many of the runs it ran in">Passed</th><th class="num" title="Fail in the last runs in a row">Streak</th><th class="num" title="Changes between Pass and Fail">Flips</th></tr></thead><tbody>
     ${
       rows
@@ -2289,10 +2307,11 @@ function gridResults(v) {
         ${cats ? `<td class="small">${t.latest === 'Fail' ? catText(t.category) : ''}</td>` : ''}
         <td><div class="rh-cells">${cols
           .map((g) => {
-            const c = t.timeline[g.i];
+            const c = cellsOf(v, t)[g.i];
+            const part = g.scope === 'partial';
             return c
-              ? `<i class="rh-c ${c.rr ? 'rr' : ''}" style="background:${COLOR[c.s]}" title="${esc(when(g.at))}${g.label ? ` · ${esc(g.label)}` : ''} · ${esc(c.rr ? `${c.first} → ${c.s} after rerun` : c.s)}${c.cat?.value ? ` · ${esc(c.cat.value)}` : ''}"></i>`
-              : `<i class="rh-c none" title="${esc(when(g.at))} · not in this run"></i>`;
+              ? `<i class="rh-c ${c.rr ? 'rr' : ''} ${part ? 'part' : ''}" style="background:${COLOR[c.s]}" title="${esc(when(g.at))}${part ? ' · partial run' : ''}${g.label ? ` · ${esc(g.label)}` : ''} · ${esc(c.rr ? `${c.first} → ${c.s} after rerun` : c.s)}${c.cat?.value ? ` · ${esc(c.cat.value)}` : ''}"></i>`
+              : `<i class="rh-c none ${part ? 'part' : ''}" title="${esc(when(g.at))} · not in this ${part ? 'partial ' : ''}run"></i>`;
           })
           .join(
             ''
@@ -2300,7 +2319,7 @@ function gridResults(v) {
         )
         .join('') || '<tr><td colspan="8" class="muted">No TC matches the filters.</td></tr>'
     }</tbody></table></div></div>
-    <div class="legend small" style="margin-top:8px">${STATUSES.map((s) => `<span><i style="background:${COLOR[s]}"></i>${s}</span>`).join('')}<span><i class="rh-c rr" style="width:12px;height:12px;background:var(--ok)"></i>result changed by a rerun</span><span><i class="rh-c none" style="width:12px;height:12px"></i>not in that run</span></div>`;
+    <div class="legend small" style="margin-top:8px">${STATUSES.map((s) => `<span><i style="background:${COLOR[s]}"></i>${s}</span>`).join('')}<span><i class="rh-c rr" style="width:12px;height:12px;background:var(--ok)"></i>result changed by a rerun</span><span><i class="rh-c none" style="width:12px;height:12px"></i>not in that run</span>${parts ? '<span><i class="rh-c part" style="width:12px;height:12px;background:var(--faint)"></i>partial run</span>' : ''}</div>`;
 }
 
 function gridHtml(v) {
@@ -2326,6 +2345,7 @@ function gridHtml(v) {
       ${v.failCategories.length ? `<select data-f="cat"><option value="">Any fail category</option>${v.failCategories.map((c) => `<option ${ui.cat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}<option value="none" ${ui.cat === 'none' ? 'selected' : ''}>Failed, not set</option></select>` : ''}
       ${opt('branch', 'All branches', many(v.filters.branches))}${opt('runner', 'All runners', many(v.filters.runners))}
       <select data-f="sort"><option value="id">Sort by TC</option><option value="fails" ${ui.sort === 'fails' ? 'selected' : ''}>Most failing</option><option value="flips" ${ui.sort === 'flips' ? 'selected' : ''}>Most unstable</option><option value="rate" ${ui.sort === 'rate' ? 'selected' : ''}>Lowest pass share</option></select>
+      ${partialToggle(v)}
     </div>
     <div id="rh-results">${gridResults(v)}</div>`;
 }
@@ -2437,25 +2457,27 @@ function showTc(t) {
   const { v } = S;
   if (!t) return;
   const withCats = v.failCategories.length > 0;
-  const rows = v.grid
-    .map((g, i) => ({ g, c: t.timeline[i] }))
+  const tl = cellsOf(v, t);
+  const rows = gridCols(v)
+    .map((g, i) => ({ g, c: tl[i] }))
     .filter((x) => x.c)
     .reverse()
     .map(
       ({ g, c }) =>
-        `<tr><td>${esc(when(g.at))}</td><td>${g.label ? `<span class="rh-tag">${esc(g.label)}</span>` : ''}</td><td>${esc(g.branch)}</td><td>${pill(c.first)}</td><td>${c.rr ? pill(c.s) : ''}</td>${
+        `<tr><td>${esc(when(g.at))}${g.scope === 'partial' ? ' <span class="rh-tag" style="color:var(--muted);background:var(--panel-2)">partial</span>' : ''}</td><td>${g.label ? `<span class="rh-tag">${esc(g.label)}</span>` : ''}</td><td>${esc(g.branch)}</td><td>${pill(c.first)}</td><td>${c.rr ? pill(c.s) : ''}</td>${
           withCats
             ? `<td>${c.s === 'Fail' ? catSelect(v.failCategories, c.cat?.source === 'set' ? c.cat.value : '', `data-catrun="${esc(g.id)}"`, c.cat?.value && c.cat.source !== 'set' ? `${c.cat.value} ?` : 'not set') : ''}</td>`
             : ''
         }</tr>`
     )
     .join('');
-  const strip = `<div class="rh-cells" style="flex-wrap:wrap">${v.grid
+  const strip = `<div class="rh-cells" style="flex-wrap:wrap">${gridCols(v)
     .map((g, i) => {
-      const c = t.timeline[i];
+      const c = tl[i];
+      const part = g.scope === 'partial' ? 'part' : '';
       return c
-        ? `<i class="rh-c ${c.rr ? 'rr' : ''}" style="background:${COLOR[c.s]};cursor:default" title="${esc(when(g.at))} · ${esc(c.rr ? `${c.first} → ${c.s}` : c.s)}"></i>`
-        : `<i class="rh-c none" title="${esc(when(g.at))} · not in this run"></i>`;
+        ? `<i class="rh-c ${c.rr ? 'rr' : ''} ${part}" style="background:${COLOR[c.s]};cursor:default" title="${esc(when(g.at))}${part ? ' · partial run' : ''} · ${esc(c.rr ? `${c.first} → ${c.s}` : c.s)}"></i>`
+        : `<i class="rh-c none ${part}" title="${esc(when(g.at))} · not in this run"></i>`;
     })
     .join('')}</div>`;
   const fields = t.sheet ? Object.entries(t.sheet.fields).filter(([, val]) => val) : [];
@@ -2967,6 +2989,9 @@ function draw() {
     <div class="faint small mt">Recorded runs use one retry: a TC that passes only on the retry is <b>Flaky</b>, never Pass.</div></div>`;
   paintBody();
   bindRoot();
+  // Select-all box: half ticked while some runs are in and some are left out.
+  const all = view.querySelector('#rh-inc-all');
+  if (all) all.indeterminate = v.runs.some((r) => r.include) && !v.runs.every((r) => r.include);
   const det = view.querySelector('#rh-runs');
   if (det)
     det.ontoggle = () => {
@@ -3168,7 +3193,12 @@ function bindRoot() {
     if ((el = at('[data-cmd]'))) return; // handled by bindErrors
     if ((el = at('[data-tc]'))) return showTc(byId.get(el.dataset.tc));
     if ((el = at('[data-run]'))) return openRun(el.dataset.run);
-    if ((el = at('[data-pt]'))) return openRun(v.trend[Number(el.dataset.pt)]?.id);
+    if ((el = at('[data-pt]'))) return openRun(trendOf(v)[Number(el.dataset.pt)]?.id);
+    if (at('[data-partial]')) {
+      ui.partial = !ui.partial;
+      keep();
+      return paintBody();
+    }
     // The strip and the category bars count the latest run's final results: open exactly those TCs.
     if ((el = at('[data-kpi]')))
       return el.dataset.kpi === 'run' ? openRun(v.latestRun.id) : goGrid({ inLatest: el.dataset.kpi });
@@ -3207,6 +3237,27 @@ function bindRoot() {
     const t = e.target;
     if (t.id === 'rh-repo') return ((ui.repo = t.value), (ui.module = ''), resetFilters(), keep(), reload());
     if (t.id === 'rh-mod') return ((ui.module = t.value), resetFilters(), keep(), reload());
+    if (t.id === 'rh-inc-all') {
+      const ids = v.runs.map((r) => r.id);
+      if (
+        !t.checked &&
+        !confirm(
+          `Leave all ${ids.length} run(s) of this module out? The trend, grid and copy show nothing until you tick runs again (the files stay).`
+        )
+      ) {
+        t.checked = true;
+        return;
+      }
+      try {
+        await api('run-history/include-many', { body: { repo: S.repo, runIds: ids, include: t.checked } });
+        toast(t.checked ? `All ${ids.length} run(s) included` : `All ${ids.length} run(s) left out`);
+        await reload();
+      } catch (err) {
+        t.checked = !t.checked;
+        toast(err.message);
+      }
+      return;
+    }
     if (t.dataset.inc) {
       try {
         await api('run-history/include', { body: { repo: S.repo, runId: t.dataset.inc, include: t.checked } });
@@ -3270,13 +3321,13 @@ function bindRoot() {
     const g = e.target.closest?.('[data-pt]');
     const box = g?.closest('.rh-trend');
     if (!g || !box) return;
-    const p = v.trend[Number(g.dataset.pt)];
+    const p = trendOf(v)[Number(g.dataset.pt)];
     const dot = g.querySelector('.rh-anchor').getBoundingClientRect();
     const b = box.getBoundingClientRect();
     tip?.remove();
     tip = document.createElement('div');
     tip.className = 'rh-tip';
-    tip.innerHTML = `<b>${esc(when(p.at))}</b>${p.label ? ` · ${esc(p.label)}` : ''}<br>Final <b>${esc(rate(p.finalRate))}</b> · first run ${esc(rate(p.firstRate))}<br>${p.counts ? `${p.counts.Pass} pass · ${p.counts.Fail} fail · ${p.counts.Flaky} flaky` : ''}${p.durationS != null ? `<br>Took ${esc(dur(p.durationS))}${p.rerunS ? ` + ${esc(dur(p.rerunS))} reruns` : ''}` : ''}${p.branch ? `<br><span style="opacity:.75">${esc(p.branch)}</span>` : ''}`;
+    tip.innerHTML = `<b>${esc(when(p.at))}</b>${p.scope === 'partial' ? ' · partial run' : ''}${p.label ? ` · ${esc(p.label)}` : ''}<br>Final <b>${esc(rate(p.finalRate))}</b> · first run ${esc(rate(p.firstRate))}<br>${p.counts ? `${p.counts.Pass} pass · ${p.counts.Fail} fail · ${p.counts.Flaky} flaky` : ''}${p.durationS != null ? `<br>Took ${esc(dur(p.durationS))}${p.rerunS ? ` + ${esc(dur(p.rerunS))} reruns` : ''}` : ''}${p.branch ? `<br><span style="opacity:.75">${esc(p.branch)}</span>` : ''}`;
     tip.style.left = `${dot.left - b.left + dot.width / 2}px`;
     tip.style.top = `${dot.top - b.top}px`;
     box.append(tip);

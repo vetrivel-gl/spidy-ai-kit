@@ -163,6 +163,7 @@ import {
   setCategory,
   setFolder,
   setInclude,
+  setIncludeMany,
   setLabel
 } from './run-history.mjs';
 import {
@@ -3905,6 +3906,8 @@ export function createServer({
               : { error: 'please confirm first' };
         } else if (p === 'run-history/include') {
           r = setInclude(repo.name, String(body.runId || ''), body.include === true, env);
+        } else if (p === 'run-history/include-many') {
+          r = setIncludeMany(repo.name, body.runIds, body.include === true, env);
         } else if (p === 'run-history/label') r = setLabel(repo.name, String(body.runId || ''), body.label, env);
         else if (p === 'run-history/folder') r = setFolder(repo.name, repo.path, body.folder, env);
         else if (p === 'run-history/sheet') r = importRunSheet(repo.name, body, env);

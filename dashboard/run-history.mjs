@@ -89,6 +89,20 @@ export function setInclude(repo, runId, include, env = process.env) {
   return { ok: true };
 }
 
+/** Include or leave out several runs at once (the Runs table's select-all box): the same rule as setInclude per run. */
+export function setIncludeMany(repo, runIds, include, env = process.env) {
+  const ids = (Array.isArray(runIds) ? runIds : []).map(String);
+  if (!ids.length || ids.length > 5000 || !ids.every((id) => NAME_OK.test(id))) return { error: 'unknown run' };
+  const c = repoChoices(repo, env);
+  const set = new Set(c.excluded);
+  for (const id of ids) {
+    if (include) set.delete(id);
+    else set.add(id);
+  }
+  saveRepoChoices(repo, { excluded: [...set] }, env);
+  return { ok: true, count: ids.length };
+}
+
 /** Change the label shown for a run (the run file is not changed). Empty = back to the recorded label. */
 export function setLabel(repo, runId, label, env = process.env) {
   if (!NAME_OK.test(String(runId || ''))) return { error: 'unknown run' };
@@ -961,11 +975,15 @@ export function runHistoryView(repo, module, env = process.env) {
   const includedParents = parents.filter(included);
   const fullParents = includedParents.filter((p) => p.scope === 'full');
   const shownParents = fullParents.length ? fullParents : includedParents;
-  const trend = shownParents.map((p) => ({
+  // "Show partial runs" on the screen: every included run as a trend point and grid column, partial ones too. Sent
+  // only when it differs from the default (there is a full run and a partial one); nothing else uses it.
+  const withPartial = fullParents.length && fullParents.length < includedParents.length ? includedParents : null;
+  const trendPoint = (p) => ({
     id: p.id,
     at: p.startedAt,
     label: label(p),
     branch: p.branch,
+    scope: p.scope,
     firstRate: parentInfo.get(p.id).firstRate,
     finalRate: parentInfo.get(p.id).finalRate,
     counts: parentInfo.get(p.id).finalCounts,
@@ -974,7 +992,16 @@ export function runHistoryView(repo, module, env = process.env) {
     rerunS: rerunsOf(p.id)
       .filter(included)
       .reduce((n, r) => n + (secondsBetween(r.startedAt, r.finishedAt) || 0), 0)
-  }));
+  });
+  const trend = shownParents.map(trendPoint);
+  const gridCol = (p) => ({
+    id: p.id,
+    at: p.startedAt,
+    label: label(p),
+    branch: p.branch,
+    runner: p.runner,
+    scope: p.scope
+  });
 
   // Latest result per TC across every included run (reruns count: the newest result wins). A TC skipped in a rerun or a
   // partial run got no result there, so it keeps its earlier one (the same rule as a run's final result).
@@ -1022,19 +1049,21 @@ export function runHistoryView(repo, module, env = process.env) {
   const usesGlCategory = (r) =>
     r && ('glCategory' in r || (r.anyOf && typeof r.anyOf === 'object' && 'glCategory' in r.anyOf));
   const sheetRules = (config.match || []).filter((r) => !usesGlCategory(r));
+  // A TC's cell in one run: its final result there (after that run's reruns), first result and fail category.
+  const cellOf = (p, id) => {
+    const info = parentInfo.get(p.id);
+    const f = info.first.get(id);
+    return f
+      ? {
+          s: info.final.get(id),
+          first: f.status,
+          rr: f.status !== info.final.get(id),
+          cat: info.cats.get(id) || null
+        }
+      : null;
+  };
   const tcs = ids.map((id) => {
-    const timeline = shownParents.map((p) => {
-      const info = parentInfo.get(p.id);
-      const f = info.first.get(id);
-      return f
-        ? {
-            s: info.final.get(id),
-            first: f.status,
-            rr: f.status !== info.final.get(id),
-            cat: info.cats.get(id) || null
-          }
-        : null;
-    });
+    const timeline = shownParents.map((p) => cellOf(p, id));
     // Time per shown run (first run, all its tries; null when skipped or not in that run), and the usual time: the
     // median of the earlier runs it passed in.
     const times = shownParents.map((p) => {
@@ -1096,6 +1125,7 @@ export function runHistoryView(repo, module, env = process.env) {
       passedOnRerun: !!(lastParent && parentInfo.get(lastParent.id).passedOnRerun.includes(id)),
       lastError: lastErr.get(id) || null,
       timeline,
+      ...(withPartial ? { timelineAll: withPartial.map((p) => cellOf(p, id)) } : {}),
       inSheet: !!sh,
       inRuns: !!l,
       sheet: sh ? { gl: sh.gl, kc: sh.kc, failCategory: sh.failCategory, ab: sh.ab, fields: sh.fields } : null,
@@ -1225,7 +1255,9 @@ export function runHistoryView(repo, module, env = process.env) {
     rcaSheet: rcaTypes(config).length > 0,
     slow: slowTcs(shownParents, infoOf),
     errorHistory: errorsSeen.slice(0, 40),
-    grid: shownParents.map((p) => ({ id: p.id, at: p.startedAt, label: label(p), branch: p.branch, runner: p.runner })),
+    grid: shownParents.map(gridCol),
+    // With "Show partial runs": every included run, partial ones too (only when there is one to add).
+    ...(withPartial ? { trendAll: withPartial.map(trendPoint), gridAll: withPartial.map(gridCol) } : {}),
     tcs,
     attention,
     sheet: sheet

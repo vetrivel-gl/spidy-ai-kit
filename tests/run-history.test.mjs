@@ -26,6 +26,7 @@ import {
   setCategory,
   setFolder,
   setInclude,
+  setIncludeMany,
   setLabel,
   splitCommand
 } from '../dashboard/run-history.mjs';
@@ -182,6 +183,10 @@ test('runs, reruns, latest results and what needs attention', () => {
   assert.equal(v.runs.length, 4, 'the incomplete file is not shown');
   assert.match(v.warnings.join(' '), /1 run file\(s\) are incomplete/);
   assert.equal(v.trend.length, 3, 'reruns are not separate points');
+  // No partial run: nothing extra for "Show partial runs" (the toggle is not shown).
+  assert.equal(v.gridAll, undefined);
+  assert.equal(v.trendAll, undefined);
+  assert.ok(v.tcs.every((x) => !('timelineAll' in x)));
   const r3 = v.runs.find((r) => r.id === 'r3');
   assert.equal(r3.reruns, 1);
   assert.equal(r3.firstRate, 50);
@@ -802,6 +807,36 @@ test('review fixes: skipped in a rerun is not fixed, partial runs are not the la
       .sort(),
     ['P2', 'P3']
   );
+  // "Show partial runs": every included run as a column and trend point, partial ones too, sent next to the default
+  // (full runs only, unchanged). A TC a partial run did not run has no cell there; the TC numbers stay on full runs.
+  assert.deepEqual(
+    v.gridAll.map((g) => [g.id, g.scope]),
+    [
+      ['P1', 'full'],
+      ['P2', 'partial'],
+      ['P3', 'partial']
+    ]
+  );
+  assert.deepEqual(
+    v.trendAll.map((t) => [t.id, t.scope]),
+    v.gridAll.map((g) => [g.id, g.scope])
+  );
+  assert.equal(v.trendAll[1].counts.Pass, 1, 'a partial run counts only its own TCs');
+  const tc3 = v.tcs.find((t) => t.id === 'TC-3');
+  assert.equal(tc3.timeline.length, 1, 'the default timeline is unchanged');
+  assert.equal(tc3.timelineAll.length, 3);
+  assert.equal(tc3.timelineAll[1].s, 'Pass', 'the partial run has its own cell');
+  assert.equal(tc3.timelineAll[2], null, 'not in that partial run');
+  assert.equal(tc3.ranCount, tc3.timeline.filter(Boolean).length, 'passed / ran still counts full runs only');
+  // Select all in the Runs table: leave every run out, then bring them all back, in one call each.
+  const ids = v.runs.map((r) => r.id);
+  assert.equal(setIncludeMany(repo.name, ids, false, ENV).count, ids.length);
+  assert.equal(runHistoryView(repo, 'mod', ENV).runs.filter((r) => r.include).length, 0);
+  assert.equal(runHistoryView(repo, 'mod', ENV).latestRun, null);
+  assert.ok(setIncludeMany(repo.name, ids, true, ENV).ok);
+  assert.ok(runHistoryView(repo, 'mod', ENV).runs.every((r) => r.include));
+  assert.equal(setIncludeMany(repo.name, ['../x'], true, ENV).error, 'unknown run');
+  assert.equal(setIncludeMany(repo.name, [], true, ENV).error, 'unknown run');
   // ...and it counts for the full run before it, like a rerun (the recorder merges it into the saved failures too):
   // TC-3 is fixed, TC-6 (not in P1) is not added, and the rerun list no longer holds TC-3.
   assert.deepEqual(v.latestRun.final, { total: 4, Pass: 3, Fail: 1, Flaky: 0, Skipped: 0 });
