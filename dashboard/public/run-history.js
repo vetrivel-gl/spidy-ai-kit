@@ -216,6 +216,10 @@ div.rh-sc:hover{transform:none;border-color:var(--line);box-shadow:var(--rh-sh)}
 .rh-table td,.rh-table th{white-space:nowrap}
 .rh-runs .rh-table td,.rh-runs .rh-table th{padding-left:9px;padding-right:9px}
 .rh-runs .rh-table .rh-bar{min-width:80px}
+/* The Runs table's action column stays in view on the right while the table scrolls sideways. */
+.rh-runs .rh-table .rh-act{position:sticky;right:0;z-index:1;background:var(--panel);box-shadow:inset 1px 0 0 var(--line);white-space:nowrap}
+.rh-runs .rh-table thead .rh-act{z-index:3}
+.rh-runs .rh-table tbody tr.click:hover>.rh-act{background:var(--panel-2)}
 .rh-table thead th{position:sticky;top:0;z-index:2;background:var(--panel)}
 .rh-table td.wrap{white-space:normal;max-width:380px}
 .rh-table tbody tr{transition:background .12s}
@@ -241,6 +245,7 @@ tr.click:hover .rh-sticky{background:var(--panel-2)}
 .rh-cat{max-width:220px;font-size:12px;padding:3px 6px}
 .rh-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
 .rh-tools select{width:auto;max-width:260px}
+.rh-tools>.rh-fchip{align-self:stretch;padding:0 12px}
 .rh-search{position:relative;display:inline-flex;align-items:center}
 .rh-search svg{position:absolute;left:9px;width:14px;color:var(--faint);pointer-events:none}
 .rh-search input{padding-left:28px;width:230px}
@@ -1066,8 +1071,8 @@ function runsHtml(v) {
     ${last ? `<span class="muted small">newest ${esc(when(last.startedAt))} · ${esc(ago(last.startedAt))}</span>` : ''}
     <span class="spacer"></span>${spark ? `<span class="rh-spark" title="Final pass rate of the last ${Math.min(14, v.trend.length)} run(s)">${spark}</span>` : ''}
     <span class="faint small">${S.runsOpen ? 'Hide' : 'Show'}</span></summary>
-    <div class="hint">Click a run for its details. Untick <b>In</b> to leave a run out of the trend, grid and copy; its file stays.${rr ? ` ${icon('play', 'style="width:11px;vertical-align:-1px"')} re-runs what still fails in that run.` : ''}</div>
-    <div class="rh-scroll" style="max-height:420px"><table class="mods rh-table rh-pin2"><thead><tr><th><label class="row" style="gap:4px;cursor:pointer" title="Include every run of this module, or leave them all out"><input type="checkbox" id="rh-inc-all" ${v.runs.length && v.runs.every((r) => r.include) ? 'checked' : ''}>In</label></th><th>Started</th><th>Label</th><th>Branch</th><th>Runner</th><th style="width:90px">Result</th><th class="num" title="TCs run in this run (a rerun: the TCs it re-ran)">TCs</th><th class="num">Pass</th><th class="num">Fail</th><th class="num">Flaky</th><th class="num">First</th><th class="num">Final</th><th class="num" title="Failed TCs with a fail category">Cat.</th><th class="num" title="Wall time of the run (start to end)">Took</th>${rr || v.rcaSheet || v.reportIds?.length ? '<th></th>' : ''}</tr></thead><tbody>
+    <div class="hint">Click a run for its details. Untick a run's box to leave it out of the trend, grid and copy (its file stays); the box in the header does every run.${rr ? ` ${icon('play', 'style="width:11px;vertical-align:-1px"')} re-runs what still fails in that run.` : ''}</div>
+    <div class="rh-scroll" style="max-height:420px"><table class="mods rh-table rh-pin2"><thead><tr><th><input type="checkbox" id="rh-inc-all" aria-label="Include every run" title="In: include every run of this module, or leave them all out" ${v.runs.length && v.runs.every((r) => r.include) ? 'checked' : ''}></th><th>Started</th><th>Label</th><th>Branch</th><th>Runner</th><th style="width:90px">Result</th><th class="num" title="TCs run in this run (a rerun: the TCs it re-ran)">TCs</th><th class="num">Pass</th><th class="num">Fail</th><th class="num">Flaky</th><th class="num">First</th><th class="num">Final</th><th class="num" title="Failed TCs with a fail category">Cat.</th><th class="num" title="Wall time of the run (start to end)">Took</th>${rr || v.rcaSheet || v.reportIds?.length ? '<th class="rh-act"></th>' : ''}</tr></thead><tbody>
     ${v.runs
       .map(
         (r) => `<tr class="click ${r.include ? '' : 'rh-off'}" data-run="${esc(r.id)}">
@@ -1079,7 +1084,7 @@ function runsHtml(v) {
         <td class="num">${r.type === 'run' ? rate(r.firstRate) : ''}</td><td class="num"><b>${r.type === 'run' ? rate(r.finalRate) : ''}</b></td>
         <td class="num">${r.type === 'run' && r.failed ? `${r.categorised}/${r.failed}` : ''}</td><td class="num small">${esc(dur(r.durationS))}</td>${
           rr || v.rcaSheet || v.reportIds?.length
-            ? `<td style="white-space:nowrap">${rr && r.type === 'run' && r.include && r.failed ? rerunBtn(`data-rerun="${esc(r.id)}" title="Re-run the ${r.failed} TC(s) still failing in this run"`, '', 'icon-btn rh-rr') : ''}${v.rcaSheet && r.type === 'run' ? `<button class="icon-btn" data-rca="${esc(r.id)}" title="Download the RCA sheet of this run (CSV, the team layout)">${icon('download')}</button>` : ''}${hasReport(r.id) ? reportLink(r.id) : ''}</td>`
+            ? `<td class="rh-act">${rr && r.type === 'run' && r.include && r.failed ? rerunBtn(`data-rerun="${esc(r.id)}" title="Re-run the ${r.failed} TC(s) still failing in this run"`, '', 'icon-btn rh-rr') : ''}${v.rcaSheet && r.type === 'run' ? `<button class="icon-btn" data-rca="${esc(r.id)}" title="Download the RCA sheet of this run (CSV, the team layout)">${icon('download')}</button>` : ''}${hasReport(r.id) ? reportLink(r.id) : ''}</td>`
             : ''
         }</tr>`
       )

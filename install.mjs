@@ -532,8 +532,10 @@ export function install(opts, homes, say = console.log) {
     `  ✓ ${written.length} file(s) ${dry ? 'would be ' : ''}written${skipped.length ? `, ${skipped.length} skipped` : ''}`
   );
 
-  // Remove files an older install wrote that the kit no longer ships.
-  const keep = new Set(written);
+  // Remove files an older install wrote that the kit no longer ships. The code-review kit's own files are not
+  // stale: its installer below writes them again.
+  const reviewFiles = reviewKitTargets(opts, homes);
+  const keep = new Set([...written, ...reviewFiles.map((f) => path.resolve(f))]);
   const stale = [...ours].filter((f) => !keep.has(f) && !skipped.includes(f) && fs.existsSync(f));
   for (const f of stale) {
     if (!dry) fs.rmSync(f, { force: true });
@@ -543,13 +545,15 @@ export function install(opts, homes, say = console.log) {
     say(`  ✓ ${stale.length} stale file(s) from an older install ${dry ? 'would be ' : ''}removed`);
   }
 
-  // Record what we wrote now, so a failure below never leaves untracked files behind.
-  if (!dry) writeManifest(homes, written);
+  // Record what we wrote now, so a failure below never leaves untracked files behind. Review kit files an earlier
+  // install wrote stay on the list until its installer runs.
+  const ownedReview = reviewFiles.map((f) => path.resolve(f)).filter((f) => ours.has(f) && fs.existsSync(f));
+  if (!dry) writeManifest(homes, [...written, ...ownedReview]);
 
   // The code-review kit installs its own commands / agent / skill from the copy in ~/.ai-kit.
-  const reviewFiles = reviewKitTargets(opts, homes);
   const reviewConflicts = reviewFiles.filter((f) => fs.existsSync(f) && !ours.has(path.resolve(f)));
   if (reviewConflicts.length && !opts.force) {
+    written.push(...ownedReview);
     say(
       `  ! code-review kit skipped — ${reviewConflicts.length} same-named file(s) already exist and were not installed by this kit (for example ${reviewConflicts[0]}). Re-run with --force to take them over.`
     );

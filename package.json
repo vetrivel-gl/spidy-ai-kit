@@ -1,6 +1,6 @@
 {
   "name": "ai-kit",
-  "version": "3.2.3",
+  "version": "3.2.4",
   "private": true,
   "description": "AI kit: global slash commands, agents, rules and the code-review kit for test automation with Claude Code and Cursor",
   "type": "module",
