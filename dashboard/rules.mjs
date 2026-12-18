@@ -3,7 +3,7 @@
  * rulebooks), the review steps, and this machine's own approved rules ("local rules").
  *
  * Local rules live in ~/.ai-kit/local-rules/local-<lens>.md, one overlay per lens. The scan picks them up like any
- * overlay (code-review/scripts/stack-detect.mjs → localRulesDir), so a review uses them at once. They are outside the
+ * overlay (code-review/scripts/review-project.mjs → localRulesDir), so a review uses them at once. They are outside the
  * folders install.mjs copies, so a kit update keeps them, and they are never written into a repo. Export copies them
  * to a folder of your choice so you can bring them into the ai-kit repo with a PR.
  */
@@ -24,6 +24,13 @@ export const LOCAL_LENSES = {
   backend: { label: 'Backend / service code', appliesTo: ['backend', 'backend-laravel'], prefix: 'LOC-BE' }
 };
 export const GATES = ['Mandatory', 'Recommended', 'Optional'];
+
+/** User-level project overlays (review-overlays/<reviewOverlay>.md), outside the kit. */
+export function userOverlaysDir(env = process.env) {
+  return (
+    env.CODE_REVIEW_OVERLAYS || path.join(env.AI_KIT_HOME || path.join(os.homedir(), '.ai-kit'), 'review-overlays')
+  );
+}
 
 export function localRulesDir(env = process.env) {
   return env.CODE_REVIEW_LOCAL_RULES || path.join(env.AI_KIT_HOME || path.join(os.homedir(), '.ai-kit'), 'local-rules');
@@ -78,11 +85,12 @@ export function parseRules(text) {
         // A rule table: an id column, or a column that holds the rule itself (Check / Rule / Law / Area).
         const h = cells.map((c) => c.replace(/[*`]/g, '').toLowerCase());
         const ruleCol = h.findIndex((x) => /^(check|rule|law|area|what)/.test(x));
-        if (/^\s*\|?\s*:?-{2,}/.test(lines[i + 1] || '') && (/^(id|#|rule id)$/.test(h[0]) || ruleCol >= 0))
+        if (/^\s*\|?\s*:?-{2,}/.test(lines[i + 1] || '') && (/^(id|#|rule id)$/.test(h[0]) || ruleCol >= 0)) {
           header = { cols: h, hasId: /^(id|#|rule id)$/.test(h[0]), n: 0 };
+        }
         continue;
       }
-      let rid = header.hasId ? cells[0].replace(/[*`]/g, '') : '';
+      const rid = header.hasId ? cells[0].replace(/[*`]/g, '') : '';
       if (header.hasId && !/^[A-Za-z][\w.-]*\d/.test(rid)) continue;
       const at = (...names) =>
         header.cols.findIndex((x, j) => (!header.hasId || j > 0) && names.some((n) => x.startsWith(n)));
@@ -92,8 +100,9 @@ export function parseRules(text) {
       const check = ci >= 0 ? cells[ci] || '' : '';
       if (!check) continue;
       let fi = at('flag', 'how', 'when', 'fail', 'meaning', 'why', 'evidence');
-      if (fi < 0 || fi === ci)
+      if (fi < 0 || fi === ci) {
         fi = header.cols.findIndex((x, j) => j !== ci && j !== gi && (!header.hasId || j > 0) && cells[j]);
+      }
       rows.push({
         id: rid || `${section.split(/\s+/)[0].replace(/\W/g, '').slice(0, 6) || 'row'}·${++header.n}`,
         gate: gi >= 0 ? cells[gi] || '' : '',
@@ -115,7 +124,7 @@ const titleOf = (text, fallback) => (/^#\s+(.+)$/m.exec(text)?.[1] || fallback).
 /** The steps of /pr-code-review, as short lines (from the command file). */
 export function reviewSteps(kit) {
   const f = [
-    path.join(kit, 'src', 'code-review', 'cursor', 'commands', 'pr-code-review.md'),
+    path.join(kit, 'code-review', 'cursor', 'commands', 'pr-code-review.md'),
     path.join(kit, 'cursor', 'commands', 'pr-code-review.md')
   ].find((x) => fs.existsSync(x));
   const text = f ? read(f) : '';
@@ -139,7 +148,7 @@ export function reviewSteps(kit) {
 
 /** Every rule source the review uses, with its rules. */
 export function checklistCatalog({ kit, env = process.env, project = null }) {
-  const skill = path.join(kit, 'src', 'code-review', 'cursor', 'skills', 'code-review');
+  const skill = path.join(kit, 'code-review', 'cursor', 'skills', 'code-review');
   const sources = [];
   const add = (group, file, extra = {}) => {
     const text = read(file);
@@ -168,9 +177,11 @@ export function checklistCatalog({ kit, env = process.env, project = null }) {
   };
   for (const n of ls(path.join(skill, 'references'))) add('lens', path.join(skill, 'references', n));
   for (const n of ls(path.join(skill, 'overlays'))) add('overlay', path.join(skill, 'overlays', n));
+  for (const n of ls(userOverlaysDir(env))) add('overlay', path.join(userOverlaysDir(env), n));
   for (const n of ls(path.join(kit, 'rules'))) add('project', path.join(kit, 'rules', n));
-  for (const lens of Object.keys(LOCAL_LENSES))
+  for (const lens of Object.keys(LOCAL_LENSES)) {
     add('local', localFile(lens, env), { lens, keepEmpty: fs.existsSync(localFile(lens, env)) });
+  }
   return {
     sources,
     steps: reviewSteps(kit),
@@ -234,8 +245,9 @@ function clean(input) {
     .trim()
     .slice(0, 900);
   const replaces = String(input.replaces || '').trim();
-  if (replaces && !/^[A-Za-z][\w.-]{0,40}$/.test(replaces))
+  if (replaces && !/^[A-Za-z][\w.-]{0,40}$/.test(replaces)) {
     return { error: 'the rule to replace has an unexpected id' };
+  }
   if (check.length < 5) return { error: 'say what to check (a few words)' };
   if (flag.length < 5) return { error: 'say when it is a problem (a few words)' };
   return { lens, gate, check, flag: replaces ? `Replaces ${replaces}. ${flag}` : flag };
@@ -246,9 +258,10 @@ export function addLocalRule(input, env = process.env) {
   const c = clean(input);
   if (c.error) return c;
   const rows = localRows(c.lens, env);
-  const prefix = LOCAL_LENSES[c.lens].prefix;
-  if (rows.some((r) => r.check.toLowerCase() === c.check.toLowerCase()))
+  const { prefix } = LOCAL_LENSES[c.lens];
+  if (rows.some((r) => r.check.toLowerCase() === c.check.toLowerCase())) {
     return { error: 'you already have a rule with that check' };
+  }
   const n = Math.max(0, ...rows.map((r) => Number(new RegExp(`^${prefix}-(\\d+)$`).exec(r.id)?.[1] || 0))) + 1;
   const row = { id: `${prefix}-${n}`, gate: c.gate, check: c.check, flag: c.flag };
   writeLocal(c.lens, [...rows, row], env);

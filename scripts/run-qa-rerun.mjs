@@ -51,8 +51,9 @@ export function findSuiteDir(root = process.cwd()) {
     const d1 = path.join(root, a.name);
     if (has(d1)) return d1;
     for (const b of fs.readdirSync(d1, { withFileTypes: true })) {
-      if (b.isDirectory() && !skip.has(b.name) && !b.name.startsWith('.') && has(path.join(d1, b.name)))
+      if (b.isDirectory() && !skip.has(b.name) && !b.name.startsWith('.') && has(path.join(d1, b.name))) {
         return path.join(d1, b.name);
+      }
     }
   }
   return null;
@@ -165,7 +166,7 @@ export function scriptEnv(root) {
 export function envSelection(root, wanted, env = process.env) {
   const fromScript = scriptEnv(root);
   if (!fromScript) return wanted ? { name: null, value: wanted, script: null } : null;
-  const name = fromScript.name;
+  const { name } = fromScript;
   if (env[name] && !wanted) return { name, value: env[name], script: 'shell' };
   return { ...fromScript, value: wanted || fromScript.value, script: wanted ? '--env' : fromScript.script };
 }
@@ -186,15 +187,17 @@ export function prodCheck(targets, declared, envSel = null, env = process.env) {
   const overridden = (k) => envSel && envSel.name === k && !PROD_ENV.test(String(envSel.value));
   const prodVar = Object.keys(env).find((k) => ENV_VARS.test(k) && PROD_ENV.test(String(env[k])) && !overridden(k));
   if (prodVar) return { ok: false, why: `${prodVar}=${env[prodVar]} selects production` };
-  if (envSel && PROD_ENV.test(String(envSel.value)))
+  if (envSel && PROD_ENV.test(String(envSel.value))) {
     return { ok: false, why: `environment "${envSel.value}" is production` };
-  if (envSel && !envSel.name)
+  }
+  if (envSel && !envSel.name) {
     return {
       ok: false,
       why: `--env ${envSel.value} given, but no package.json test script shows which variable picks the environment`
     };
+  }
   const prod = targets.urls.filter((u) => looksLikeProd(u));
-  if (prod.length)
+  if (prod.length) {
     return {
       ok: false,
       why: `the suite's base URL looks like production (${prod
@@ -207,22 +210,26 @@ export function prodCheck(targets, declared, envSel = null, env = process.env) {
         })
         .join(', ')})`
     };
+  }
   const selected =
     envSel && envSel.name
       ? { env: { [envSel.name]: envSel.value }, note: `${envSel.name}=${envSel.value} (from ${envSel.script})` }
       : {};
   if (declared) {
-    if (!/^https?:\/\//i.test(declared) || looksLikeProd(declared))
+    if (!/^https?:\/\//i.test(declared) || looksLikeProd(declared)) {
       return { ok: false, why: `--target ${declared} is not a test-environment URL` };
+    }
     return { ok: true, ...selected };
   }
   // A configured baseURL that cannot be read is never approved by an environment name.
-  if (targets.unresolved.length)
+  if (targets.unresolved.length) {
     return { ok: false, why: `the base URL cannot be verified (${targets.unresolved.join('; ')})` };
+  }
   // No baseURL in the config: the suite picks its site from an environment name, as its own test script does.
   if (envSel && envSel.name) return { ok: true, ...selected };
-  if (!targets.found)
+  if (!targets.found) {
     return { ok: false, why: 'the config has no baseURL, so the URLs the tests use cannot be verified' };
+  }
   return { ok: true };
 }
 
@@ -237,8 +244,9 @@ const lastTitle = (t) =>
 export function sameTest(result, target) {
   if (!target.exact) return !lastTitle(target.title) || result.title.endsWith(lastTitle(target.title));
   if (result.title !== target.title) return false;
-  if (target.file && result.file && !result.file.replace(/\\/g, '/').endsWith(target.file.replace(/\\/g, '/')))
+  if (target.file && result.file && !result.file.replace(/\\/g, '/').endsWith(target.file.replace(/\\/g, '/'))) {
     return false;
+  }
   if (target.project && result.project && result.project !== target.project) return false;
   return true;
 }
@@ -272,23 +280,27 @@ export function argsFor(target, times) {
 /** Compare the re-run results for one test with its original failure. */
 export function verdict(results, original) {
   const ran = results.filter((r) => r.status === 'passed' || r.status === 'failed' || r.status === 'flaky');
-  if (!ran.length)
+  if (!ran.length) {
     return { status: 'Inconclusive', note: 'the test did not run (not found, skipped, or the run failed to start)' };
+  }
   const fails = ran.filter((r) => r.status !== 'passed');
   const passes = ran.length - fails.length;
-  if (!fails.length)
+  if (!fails.length) {
     return {
       status: 'Not reproduced',
       note: `passed ${passes}/${ran.length} — investigate before changing the test (data, order, environment)`
     };
+  }
   const kinds = [...new Set(fails.map((r) => kindOf(r.rawError)))];
-  if (kinds.includes('environment'))
+  if (kinds.includes('environment')) {
     return { status: 'Environment-related', note: `failed ${fails.length}/${ran.length} with an environment error` };
-  if (passes)
+  }
+  if (passes) {
     return {
       status: 'Intermittent / flaky',
       note: `passed ${passes}/${ran.length}, failed ${fails.length}/${ran.length} — do not patch with waits or retries`
     };
+  }
   const same = !original?.kind || kinds.includes(original.kind);
   return same
     ? { status: 'Reproducible failure', note: `failed ${fails.length}/${ran.length}, same type (${kinds[0]})` }
@@ -349,8 +361,9 @@ function main() {
       .join(' ');
     console.log(['', 'Command for each test:', '', '```', `npx playwright ${shown}`, '```', ''].join('\n'));
     console.log('Preview only. Nothing ran. Re-running may create test data on the test site.');
-    if (!cli)
+    if (!cli) {
       console.log('Note: @playwright/test is not installed in that folder — run your package install there first.');
+    }
     return 0;
   }
   if (!cli) {
@@ -389,8 +402,9 @@ function main() {
     rows.push({ title: t.title, file: t.file, original: t.kind, runs: results.length, ...v });
   }
   console.log('| Test | Runs | Status | Note |\n|---|---|---|---|');
-  for (const x of rows)
+  for (const x of rows) {
     console.log(`| ${x.title.replace(/\|/g, '/').slice(0, 80)} | ${x.runs} | ${x.status} | ${x.note} |`);
+  }
   const count = (s) => rows.filter((x) => x.status === s).length;
   const summary = {
     reproducible: count('Reproducible failure') + count('Reproducible — different error'),
@@ -427,8 +441,9 @@ function main() {
     opts2.push('raise a bug — the failure repeats and the expected value stays as it is');
     opts2.push(`\`/qa fix ${target}\` — only if the requirement really changed (a person confirms)`);
   } else if (summary.reproducible) opts2.push(`\`/qa fix ${target}\` — confirmed failure, fix the test-side cause`);
-  if (summary.flaky || summary.notReproduced)
+  if (summary.flaky || summary.notReproduced) {
     opts2.push('leave the flaky / not reproduced ones — report them, do not patch');
+  }
   if (summary.environment) opts2.push('check the environment, then `retry`');
   opts2.push('`/qa triage` — back to the list');
   opts2.slice(0, 4).forEach((o, i) => console.log(`${i + 1}. ${o}`));

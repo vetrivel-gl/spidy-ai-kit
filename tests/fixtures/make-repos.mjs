@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Fixture builders for the hybrid-script tests: throw-away repos in os.tmpdir() (ui-like, api-like, generic) and a
  * throw-away AI_KIT_HOME with the rules copied from this kit. Nothing here touches the real home folder or repos.
  */
@@ -127,8 +127,9 @@ export function makeGenericRepo({ git: useGit = true, extra = {} } = {}) {
 export function makeKitHome({ manifest = null } = {}) {
   const home = tmp('kc-home-');
   fs.mkdirSync(path.join(home, 'rules'), { recursive: true });
-  for (const f of ['core.md', 'ui.md', 'api.md'])
+  for (const f of ['core.md', 'ui.md', 'api.md']) {
     fs.copyFileSync(path.join(KIT, 'rules', f), path.join(home, 'rules', f));
+  }
   if (manifest) fs.writeFileSync(path.join(home, '.install-manifest.json'), JSON.stringify(manifest));
   return home;
 }
@@ -142,5 +143,3 @@ export function run(script, args = [], env = {}) {
   });
   return { status: r.status, stdout: r.stdout, stderr: r.stderr };
 }
-
-

@@ -1,4 +1,4 @@
-﻿---
+---
 name: ui-tester
 description: Subsystem UI test for one screen (Playwright + TypeScript suite folder already in this repo). Mode preview writes the preview file; mode apply writes the tests. Never edits product code.
 model: inherit
@@ -19,12 +19,12 @@ Inputs, first hit wins: `docs/reports/<TICKET>-test-scope.md` (QA), then `docs/r
 With `from-recording`, the main chat passes the recorded code (or its file path); follow the command's **From a recording** section and add the Locators table to the preview.
 
 - Never edit product code. A test that fails against existing code stays failing.
-- The runner must already exist in this repo. None â†’ return `N/A` with the path you searched.
+- The runner must already exist in this repo. None → return `N/A` with the path you searched.
 - Do not run tests. The main chat runs them with a script.
 
 ## Mode `preview`
 
-Write `docs/reports/<TICKET>-ui-tester-preview.md`: Will apply (test file Â· cases) and Will ignore (path Â· why). No test code in chat.
+Write `docs/reports/<TICKET>-ui-tester-preview.md`: Will apply (test file · cases) and Will ignore (path · why). No test code in chat.
 
 ## Mode `apply`
 
@@ -34,11 +34,11 @@ Read that preview file (the user may have edited it). Write only its Will apply 
 
 - Every case maps to an acceptance criterion. No fixed sleeps; wait on the UI state.
 
-## Return (â‰¤ 10 lines, nothing else)
+## Return (≤ 10 lines, nothing else)
 
 ```
 Mode: preview | apply | N/A
-Tests: <n> files Â· <n> cases
+Tests: <n> files · <n> cases
 Files: <test path> (one per line, max 6)
 Run: <exact run command or script line>
 Evidence: <only when N/A>
@@ -46,5 +46,4 @@ Evidence: <only when N/A>
 
 ## Rules
 
-Read the nearest repo `AGENTS.md` first; else `<ai-kit>/rules/core.md` plus `ui.md` (UI automation) or `api.md` (API testing) â€” see `<ai-kit>/docs/command-rules.md` â†’ Rules.
-
+Read the nearest repo `AGENTS.md` first; else `<ai-kit>/rules/core.md` plus `ui.md` (UI automation) or `api.md` (API testing) — see `<ai-kit>/docs/command-rules.md` → Rules.

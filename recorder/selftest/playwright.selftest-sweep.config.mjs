@@ -4,5 +4,5 @@ import { defineConfig } from '@playwright/test';
 
 export default defineConfig({
   testDir: './sweep-tests',
-  workers: 1,
+  workers: 1
 });

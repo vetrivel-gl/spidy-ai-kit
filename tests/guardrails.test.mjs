@@ -1,4 +1,4 @@
-﻿import assert from 'node:assert/strict';
+import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -20,10 +20,20 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const HOOK = path.join(ROOT, 'hooks', 'guardrails.mjs');
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'aikit-guard-'));
 const LOG_DIR = tmp();
+// The built-in host lists are empty, so the tests bring their own project file (never the machine's own).
+const PROJECT_FILE = path.join(LOG_DIR, 'project.json');
+fs.writeFileSync(
+  PROJECT_FILE,
+  JSON.stringify({
+    productionHosts: ['example-org.net', 'example-org.com'],
+    nonProductionHosts: ['stage.example-org.net', 'stageapi.example-org.net']
+  })
+);
 const ENV = {
   ...process.env,
   AI_KIT_GUARDRAILS_LOG: path.join(LOG_DIR, 'audit.jsonl'),
   AI_KIT_GUARDRAILS_CONFIG: path.join(LOG_DIR, 'none.json'),
+  AI_KIT_PROJECT_CONFIG: PROJECT_FILE,
   BASE_URL: '',
   KC_PROD_HOSTS: '',
   KC_NONPROD_HOSTS: ''
@@ -287,6 +297,24 @@ test('M6 the review agent cannot change the repo or GitHub; reports folder is fi
   assert.equal(bash('git checkout -b x'), 'none', 'the main session is not limited by M6');
 });
 
+test('M6 the central reports folder is read from the moved user folder (AI_KIT_USER_HOME)', () => {
+  const userHome = tmp();
+  const reports = path.join(path.dirname(ROOT), 'central-reports'); // outside the temp folder; never created
+  fs.writeFileSync(path.join(userHome, '.code-review-kit.json'), JSON.stringify({ reportsDir: reports }));
+  const write = (env) =>
+    evaluate(
+      {
+        tool_name: 'Write',
+        tool_input: { file_path: path.join(reports, 'a.md') },
+        cwd: ROOT,
+        agent_type: 'pr-reviewer'
+      },
+      env
+    ).decision;
+  assert.equal(write({ ...ENV, AI_KIT_USER_HOME: userHome }), 'none');
+  assert.equal(write({ ...ENV, AI_KIT_USER_HOME: tmp() }), 'deny', 'no settings file there');
+});
+
 test('R1 destructive commands ask; disposable folders and dry runs do not', () => {
   expectAll('ask', [
     'git push origin feat/x',
@@ -335,8 +363,9 @@ test('M8 dashboard runs never publish; read-only runs change no files', () => {
       'gh pr view 3',
       'gh api repos/a/b/pulls',
       'node scripts/post-review-comments.mjs --pr 2 --findings f.json --dry-run'
-    ])
+    ]) {
       assert.equal(b(c, env), 'none', c);
+    }
   }
   assert.equal(b('sed -i s/a/b/ src/x.ts', ro), 'deny');
   const src = path.join(ROOT, 'src', 'a.ts').replace(/\\/g, '/'); // the temp folder itself is always writable
@@ -487,7 +516,7 @@ test.after(() => {
   fs.rmSync(CWD, { recursive: true, force: true });
 });
 
-test('T1â€“T3 token rules: whole reads of huge, generated or raw review files and the whole PR diff are denied; parts are fine', () => {
+test('T1–T3 token rules: whole reads of huge, generated or raw review files and the whole PR diff are denied; parts are fine', () => {
   const dir = tmp();
   fs.writeFileSync(path.join(dir, 'big.spec.ts'), 'const x = 1; // filler line for size\n'.repeat(2000));
   fs.writeFileSync(path.join(dir, 'small.ts'), 'export const a = 1;\n');
@@ -561,4 +590,3 @@ test('T1â€“T3 token rules: whole reads of huge, generated or raw review fil
   );
   fs.rmSync(dir, { recursive: true, force: true });
 });
-

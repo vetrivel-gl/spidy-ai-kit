@@ -58,7 +58,7 @@ class Progress {
       flaky: 0,
       skipped: 0,
       interrupted: 0,
-      running: [],
+      running: []
     };
   }
 

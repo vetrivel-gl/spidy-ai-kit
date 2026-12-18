@@ -108,10 +108,12 @@ export function detectHookHost(payload = {}) {
   if (name.includes('userprompt') || name === 'stop' || name === 'subagentstop') {
     // Claude Code + VS Code Copilot share Claude-style event names
     if (payload.transcript_path || payload.cwd || payload.session_id) {
-      return payload.claude_code_version || payload.permission_mode != null ? 'claude' : 'copilot-or-claude';
+      return payload.claude_code_version || (payload.permission_mode !== null && payload.permission_mode !== undefined)
+        ? 'claude'
+        : 'copilot-or-claude';
     }
   }
-  if (payload.prompt != null && !payload.hook_event_name) return 'cursor';
+  if (payload.prompt !== null && payload.prompt !== undefined && !payload.hook_event_name) return 'cursor';
   return 'unknown';
 }
 
@@ -295,7 +297,7 @@ export function extractTokensFromCopilotChatSession(sessionPath, { sinceIso } = 
     } catch {
       continue;
     }
-    const k = row.k;
+    const { k } = row;
     if (!Array.isArray(k) || k[0] !== 'requests') continue;
 
     // kind 1: ["requests", N, "promptTokens"|"completionTokens"|...]
@@ -401,10 +403,12 @@ export function extractTokensFromCopilotDebugLog(debugLogPath, { sinceIso } = {}
     const typ = String(row.type || row.name || '').toLowerCase();
     if (!typ.includes('llm') && !typ.includes('request')) {
       // still allow attrs with inputTokens on other event types
-      if (!row.attrs?.inputTokens && row.attrs?.input_tokens == null) continue;
+      if (!row.attrs?.inputTokens && (row.attrs?.input_tokens === null || row.attrs?.input_tokens === undefined)) {
+        continue;
+      }
     }
     const ts = row.ts ?? row.timestamp ?? null;
-    if (!Number.isNaN(sinceMs) && ts != null) {
+    if (!Number.isNaN(sinceMs) && ts !== null && ts !== undefined) {
       const ms = typeof ts === 'number' ? (ts < 1e12 ? ts * 1000 : ts) : Date.parse(ts);
       if (!Number.isNaN(ms) && ms < sinceMs - 2000) continue;
     }
@@ -510,7 +514,13 @@ export function extractTokens(payload) {
   const cacheWrite = pick('cache_write_tokens', 'cacheWriteTokens');
   const reasoning = pick('reasoning_tokens', 'reasoningTokens');
   const totalReported = pick('total_tokens', 'totalTokens');
-  if (input == null && output == null && cacheRead == null && cacheWrite == null && totalReported == null) {
+  if (
+    (input === null || input === undefined) &&
+    (output === null || output === undefined) &&
+    (cacheRead === null || cacheRead === undefined) &&
+    (cacheWrite === null || cacheWrite === undefined) &&
+    (totalReported === null || totalReported === undefined)
+  ) {
     return null;
   }
   // Benchmark "this command" = input + output only (never add cache_read — that

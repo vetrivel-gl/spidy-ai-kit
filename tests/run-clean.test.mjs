@@ -5,7 +5,15 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { cleanOptions, cleanPlan, forgetList, loadSweepers, readHistory, readResult, spawnText } from '../dashboard/run-clean.mjs';
+import {
+  cleanOptions,
+  cleanPlan,
+  forgetList,
+  loadSweepers,
+  readHistory,
+  readResult,
+  spawnText
+} from '../dashboard/run-clean.mjs';
 import { createServer } from '../dashboard/server.mjs';
 
 // Synthetic repo with a fake clean-up script: no real project data, no stage.
@@ -15,7 +23,6 @@ const REPO = { name: 'demo-repo', path: path.join(ROOT, 'demo-repo') };
 const FOLDER = path.join(REPO.path, 'tools', 'run-history');
 const ENV = { ...process.env, AI_KIT_HOME: path.join(tmp, 'home'), AI_KIT_PROJECT_CONFIG: path.join(tmp, 'none.json') };
 const RESULT = path.join(FOLDER, '.local', 'sweep', 'last.json');
-const HISTORY = path.join(FOLDER, '.local', 'sweep', 'history.json');
 
 // The fake script: --list names two sweepers and accounts 1 and 2; a run writes what it would remove (dry run) or
 // removed, two users per module; module "slow" takes a second.
@@ -58,8 +65,8 @@ const CONFIG = {
     options: { dryRun: '--dry-run', minAge: '--min-age {value}', account: '--account {value}' },
     list: 'node tools/run-history/sweep.mjs --list',
     result: 'tools/run-history/.local/sweep/last.json',
-    history: 'tools/run-history/.local/sweep/history.json',
-  },
+    history: 'tools/run-history/.local/sweep/history.json'
+  }
 };
 const writeConfig = (c) => {
   fs.writeFileSync(path.join(FOLDER, 'run-history.config.json'), JSON.stringify(c));
@@ -71,7 +78,24 @@ const preview = (over = {}) => {
   const now = new Date().toISOString();
   fs.writeFileSync(
     RESULT,
-    JSON.stringify({ startedAt: now, finishedAt: now, dryRun: true, minAgeHours: 8, account: 1, host: 'stage.example.com', modules: { alpha: { status: 'ok', exit: 0, kinds: [], rows: [{ action: 'would', kind: 'delete user', id: 3, name: 'Automation_c C' }], notRun: [] } }, ...over }),
+    JSON.stringify({
+      startedAt: now,
+      finishedAt: now,
+      dryRun: true,
+      minAgeHours: 8,
+      account: 1,
+      host: 'stage.example.com',
+      modules: {
+        alpha: {
+          status: 'ok',
+          exit: 0,
+          kinds: [],
+          rows: [{ action: 'would', kind: 'delete user', id: 3, name: 'Automation_c C' }],
+          notRun: []
+        }
+      },
+      ...over
+    })
   );
 };
 
@@ -83,22 +107,38 @@ test('clean-up options come from the repo config and its list command', () => {
   writeConfig({ ...CONFIG, cleanCommand: { ...CONFIG.cleanCommand, options: {} } });
   assert.match(cleanOptions(REPO, ENV).error, /dryRun is required/);
   // A blank option would run without it (a preview that removes, another account, no age limit): refused.
-  writeConfig({ ...CONFIG, cleanCommand: { ...CONFIG.cleanCommand, options: { ...CONFIG.cleanCommand.options, dryRun: ' ' } } });
+  writeConfig({
+    ...CONFIG,
+    cleanCommand: { ...CONFIG.cleanCommand, options: { ...CONFIG.cleanCommand.options, dryRun: ' ' } }
+  });
   assert.match(cleanOptions(REPO, ENV).error, /dryRun is required/);
-  writeConfig({ ...CONFIG, cleanCommand: { ...CONFIG.cleanCommand, options: { ...CONFIG.cleanCommand.options, account: '' } } });
+  writeConfig({
+    ...CONFIG,
+    cleanCommand: { ...CONFIG.cleanCommand, options: { ...CONFIG.cleanCommand.options, account: '' } }
+  });
   assert.match(cleanOptions(REPO, ENV).error, /options\.account must take \{value\}/);
-  writeConfig({ ...CONFIG, cleanCommand: { ...CONFIG.cleanCommand, options: { ...CONFIG.cleanCommand.options, minAge: '--min-age' } } });
+  writeConfig({
+    ...CONFIG,
+    cleanCommand: { ...CONFIG.cleanCommand, options: { ...CONFIG.cleanCommand.options, minAge: '--min-age' } }
+  });
   assert.match(cleanOptions(REPO, ENV).error, /options\.minAge must take \{value\}/);
   // Without {modules} the sweepers would clean their default scope, not the ticked modules.
-  writeConfig({ ...CONFIG, cleanCommand: { ...CONFIG.cleanCommand, cmd: 'node tools/run-history/sweep.mjs --modules all' } });
+  writeConfig({
+    ...CONFIG,
+    cleanCommand: { ...CONFIG.cleanCommand, cmd: 'node tools/run-history/sweep.mjs --modules all' }
+  });
   assert.match(cleanOptions(REPO, ENV).error, /must take \{modules\}/);
   writeConfig(CONFIG);
   const o = cleanOptions(REPO, ENV);
   assert.equal(o.error, '');
   assert.deepEqual(
     o.modules.map((m) => [m.id, m.sweeper]),
-    [['alpha', true], ['beta', false], ['slow', true]],
-    'a module name that is not a folder name is left out',
+    [
+      ['alpha', true],
+      ['beta', false],
+      ['slow', true]
+    ],
+    'a module name that is not a folder name is left out'
   );
   assert.deepEqual(o.modules[0].kinds, ['delete user']);
   assert.deepEqual(o.accounts, [1, 2], 'only slot numbers 1 to 20');
@@ -110,7 +150,13 @@ test('the list command can load without blocking: the options then read its cach
   // Two calls at the same time share one run of the list command.
   await Promise.all([loadSweepers(REPO, ENV), loadSweepers(REPO, ENV)]);
   // A list command that no longer works is not run again while the answer is fresh: the loaded one is used.
-  fs.writeFileSync(path.join(FOLDER, 'run-history.config.json'), JSON.stringify({ ...CONFIG, cleanCommand: { ...CONFIG.cleanCommand, list: 'node tools/run-history/missing.mjs --list' } }));
+  fs.writeFileSync(
+    path.join(FOLDER, 'run-history.config.json'),
+    JSON.stringify({
+      ...CONFIG,
+      cleanCommand: { ...CONFIG.cleanCommand, list: 'node tools/run-history/missing.mjs --list' }
+    })
+  );
   const o = cleanOptions(REPO, ENV);
   assert.equal(o.error, '');
   assert.deepEqual(o.accounts, [1, 2]);
@@ -131,8 +177,19 @@ test('result and history files: only the known fields, as numbers or short text'
       minAgeHours: -3,
       host: 'a b',
       secret: 'x',
-      modules: { '../x': {}, alpha: { status: 'weird', kinds: [{ kind: 'k'.repeat(99), listed: '7', touched: 2 }], rows: [{ action: 'drop', id: 1 }, { action: 'would', id: 'x', name: 'n'.repeat(99), email: 'a@b.c' }], notRun: 'no' } },
-    }),
+      modules: {
+        '../x': {},
+        alpha: {
+          status: 'weird',
+          kinds: [{ kind: 'k'.repeat(99), listed: '7', touched: 2 }],
+          rows: [
+            { action: 'drop', id: 1 },
+            { action: 'would', id: 'x', name: 'n'.repeat(99), email: 'a@b.c' }
+          ],
+          notRun: 'no'
+        }
+      }
+    })
   );
   const r = readResult(f);
   assert.deepEqual(Object.keys(r.modules), ['alpha']);
@@ -146,11 +203,22 @@ test('result and history files: only the known fields, as numbers or short text'
   assert.deepEqual(m.kinds[0], { kind: 'k'.repeat(60), listed: 0, matched: 0, tooNew: 0, touched: 2, failed: 0 });
   assert.deepEqual(m.rows, [{ action: 'would', kind: '', id: 0, name: 'n'.repeat(60) }], 'no email kept');
   assert.deepEqual(m.notRun, []);
-  fs.writeFileSync(f, JSON.stringify([{ at: '2026-12-01T10:00:00Z', module: 'a', removed: 2 }, { at: 'x', module: 'b' }, { at: '2026-12-02T10:00:00Z', module: 'c/d' }, { at: '2026-12-03T10:00:00Z', module: 'b', failed: 1 }]));
+  fs.writeFileSync(
+    f,
+    JSON.stringify([
+      { at: '2026-12-01T10:00:00Z', module: 'a', removed: 2 },
+      { at: 'x', module: 'b' },
+      { at: '2026-12-02T10:00:00Z', module: 'c/d' },
+      { at: '2026-12-03T10:00:00Z', module: 'b', failed: 1 }
+    ])
+  );
   assert.deepEqual(
     readHistory(f).map((h) => [h.module, h.removed, h.failed]),
-    [['b', 0, 1], ['a', 2, 0]],
-    'newest first; bad rows left out',
+    [
+      ['b', 0, 1],
+      ['a', 2, 0]
+    ],
+    'newest first; bad rows left out'
   );
 });
 
@@ -168,52 +236,120 @@ test('a clean-up plan: a dry run first; removing needs a recent preview of the s
 
   preview();
   const go = cleanPlan(REPO, { modules: ['alpha'], dryRun: false }, ENV);
-  assert.deepEqual(go.args.slice(1), ['--modules', 'alpha', '--min-age', '8'], "the preview's age limit, said out loud");
-  assert.match(cleanPlan(REPO, { modules: ['alpha'], dryRun: false, minAge: 6 }, ENV).error, /preview first/, 'another age');
-  assert.match(cleanPlan(REPO, { modules: ['alpha'], dryRun: false, account: 2 }, ENV).error, /preview first/, 'another account');
-  assert.match(cleanPlan(REPO, { modules: ['alpha', 'slow'], dryRun: false }, ENV).error, /preview first/, 'other modules');
+  assert.deepEqual(
+    go.args.slice(1),
+    ['--modules', 'alpha', '--min-age', '8'],
+    "the preview's age limit, said out loud"
+  );
+  assert.deepEqual(
+    go.env,
+    { KCT_SWEEP_EXPECT_HOST: 'stage.example.com' },
+    "the removal must run on the preview's host"
+  );
+  assert.deepEqual(dry.env, {}, 'a preview runs on whatever host .env names');
+  assert.match(
+    cleanPlan(REPO, { modules: ['alpha'], dryRun: false, minAge: 6 }, ENV).error,
+    /preview first/,
+    'another age'
+  );
+  assert.match(
+    cleanPlan(REPO, { modules: ['alpha'], dryRun: false, account: 2 }, ENV).error,
+    /preview first/,
+    'another account'
+  );
+  assert.match(
+    cleanPlan(REPO, { modules: ['alpha', 'slow'], dryRun: false }, ENV).error,
+    /preview first/,
+    'other modules'
+  );
   // Remove without preview: no preview needed; the age asked (or the repo default) and the account still checked.
   const direct = cleanPlan(REPO, { modules: ['alpha', 'slow'], dryRun: false, skipPreview: true, minAge: 12 }, ENV);
   assert.deepEqual(direct.args.slice(1), ['--modules', 'alpha,slow', '--min-age', '12']);
   assert.equal(direct.skipPreview, true);
-  assert.deepEqual(cleanPlan(REPO, { modules: ['alpha'], dryRun: false, skipPreview: true }, ENV).args.slice(1), ['--modules', 'alpha'], "no age: the repo's default");
-  assert.match(cleanPlan(REPO, { modules: ['alpha'], dryRun: false, skipPreview: true, account: 3 }, ENV).error, /account 3 is not one/);
-  assert.equal(cleanPlan(REPO, { modules: ['alpha'], skipPreview: true }, ENV).dryRun, true, 'skipPreview means nothing for a dry run');
+  assert.deepEqual(direct.env, {}, 'no preview, no host to hold it to');
+  assert.deepEqual(
+    cleanPlan(REPO, { modules: ['alpha'], dryRun: false, skipPreview: true }, ENV).args.slice(1),
+    ['--modules', 'alpha'],
+    "no age: the repo's default"
+  );
+  assert.match(
+    cleanPlan(REPO, { modules: ['alpha'], dryRun: false, skipPreview: true, account: 3 }, ENV).error,
+    /account 3 is not one/
+  );
+  assert.equal(
+    cleanPlan(REPO, { modules: ['alpha'], skipPreview: true }, ENV).dryRun,
+    true,
+    'skipPreview means nothing for a dry run'
+  );
   preview({ finishedAt: new Date(Date.now() - 31 * 60_000).toISOString() });
   assert.match(cleanPlan(REPO, { modules: ['alpha'], dryRun: false }, ENV).error, /preview first/, 'too old');
   preview({ modules: { alpha: { status: 'ok', kinds: [], rows: [], notRun: [] } } });
   assert.match(cleanPlan(REPO, { modules: ['alpha'], dryRun: false }, ENV).error, /found nothing to remove/);
   // More than the names kept (500 a module): the sweeper's count says there is something to remove.
-  preview({ modules: { alpha: { status: 'ok', kinds: [{ kind: 'delete user', listed: 900, matched: 800, tooNew: 0, touched: 800, failed: 0 }], rows: Array.from({ length: 600 }, (_, i) => ({ action: 'failed', kind: 'delete user', id: i + 1, name: 'x' })), notRun: [] } } });
+  preview({
+    modules: {
+      alpha: {
+        status: 'ok',
+        kinds: [{ kind: 'delete user', listed: 900, matched: 800, tooNew: 0, touched: 800, failed: 0 }],
+        rows: Array.from({ length: 600 }, (_, i) => ({ action: 'failed', kind: 'delete user', id: i + 1, name: 'x' })),
+        notRun: []
+      }
+    }
+  });
   assert.equal(cleanPlan(REPO, { modules: ['alpha'], dryRun: false }, ENV).error, undefined, 'past the kept names');
+  preview({ host: '' });
+  assert.match(cleanPlan(REPO, { modules: ['alpha'], dryRun: false }, ENV).error, /did not record its host/);
   // Account 1 only when the repo lists it as complete; without an account option, only account 1.
-  writeConfig({ ...CONFIG, cleanCommand: { ...CONFIG.cleanCommand, list: 'node tools/run-history/sweep.mjs --list --no-one' } });
+  writeConfig({
+    ...CONFIG,
+    cleanCommand: { ...CONFIG.cleanCommand, list: 'node tools/run-history/sweep.mjs --list --no-one' }
+  });
   assert.match(cleanPlan(REPO, { modules: ['alpha'] }, ENV).error, /account 1 is not one/);
   assert.equal(cleanPlan(REPO, { modules: ['alpha'], account: 2 }, ENV).account, 2);
-  const { account: _a, ...noAccount } = CONFIG.cleanCommand.options;
+  const noAccount = { ...CONFIG.cleanCommand.options };
+  delete noAccount.account;
   writeConfig({ ...CONFIG, cleanCommand: { ...CONFIG.cleanCommand, options: noAccount } });
   assert.equal(cleanPlan(REPO, { modules: ['alpha'] }, ENV).account, 1);
   assert.match(cleanPlan(REPO, { modules: ['alpha'], account: 2 }, ENV).error, /no account option/);
   writeConfig(CONFIG);
   preview({ dryRun: false });
-  assert.match(cleanPlan(REPO, { modules: ['alpha'], dryRun: false }, ENV).error, /preview first/, 'the last one was a removal');
+  assert.match(
+    cleanPlan(REPO, { modules: ['alpha'], dryRun: false }, ENV).error,
+    /preview first/,
+    'the last one was a removal'
+  );
   fs.rmSync(RESULT, { force: true });
 });
 
 function request(port, { method = 'GET', path: p, headers = {}, body } = {}) {
   return new Promise((resolve, reject) => {
     const data = body === undefined ? null : JSON.stringify(body);
-    const req = http.request({ host: '127.0.0.1', port, method, path: p, headers: { Host: `127.0.0.1:${port}`, ...headers, ...(data ? { 'Content-Length': Buffer.byteLength(data) } : {}) } }, (res) => {
-      let text = '';
-      res.on('data', (c) => (text += c));
-      res.on('end', () => {
-        let parsed = text;
-        try {
-          parsed = JSON.parse(text);
-        } catch {}
-        resolve({ status: res.statusCode, body: parsed });
-      });
-    });
+    const req = http.request(
+      {
+        host: '127.0.0.1',
+        port,
+        method,
+        path: p,
+        headers: {
+          Host: `127.0.0.1:${port}`,
+          ...headers,
+          ...(data ? { 'Content-Length': Buffer.byteLength(data) } : {})
+        }
+      },
+      (res) => {
+        let text = '';
+        res.on('data', (c) => (text += c));
+        res.on('end', () => {
+          let parsed = text;
+          try {
+            parsed = JSON.parse(text);
+          } catch {
+            /* not JSON: keep the raw text */
+          }
+          resolve({ status: res.statusCode, body: parsed });
+        });
+      }
+    );
     req.on('error', reject);
     if (data) req.write(data);
     req.end();
@@ -223,13 +359,25 @@ function request(port, { method = 'GET', path: p, headers = {}, body } = {}) {
 test('server: preview, then remove after confirming; one test run at a time', async () => {
   fs.rmSync(path.dirname(RESULT), { recursive: true, force: true });
   forgetList(REPO);
-  const server = createServer({ flags: { root: ROOT, reports: path.join(tmp, 'review-reports') }, env: ENV, key: 'clean-key' });
+  const server = createServer({
+    flags: { root: ROOT, reports: path.join(tmp, 'review-reports') },
+    env: ENV,
+    key: 'clean-key'
+  });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const { port } = server.address();
-  const login = await new Promise((resolve) => http.get({ host: '127.0.0.1', port, path: '/?k=clean-key', headers: { Host: `127.0.0.1:${port}` } }, resolve));
+  const login = await new Promise((resolve) =>
+    http.get({ host: '127.0.0.1', port, path: '/?k=clean-key', headers: { Host: `127.0.0.1:${port}` } }, resolve)
+  );
   const Cookie = String(login.headers['set-cookie']).split(';')[0];
   const get = (p) => request(port, { path: `/api/${p}`, headers: { Cookie } });
-  const post = (p, body) => request(port, { method: 'POST', path: `/api/${p}`, headers: { Cookie, 'X-Aikit': '1', 'Content-Type': 'application/json' }, body });
+  const post = (p, body) =>
+    request(port, {
+      method: 'POST',
+      path: `/api/${p}`,
+      headers: { Cookie, 'X-Aikit': '1', 'Content-Type': 'application/json' },
+      body
+    });
   const settle = async () => {
     for (let i = 0; i < 100; i++) {
       const d = (await get(`run-history/clean?repo=${REPO.name}`)).body;
@@ -243,30 +391,80 @@ test('server: preview, then remove after confirming; one test run at a time', as
     assert.equal(first.error, '');
     assert.equal(first.job, null);
     assert.equal(first.busy, null);
-    assert.equal((await get(`run-history?repo=${REPO.name}&module=alpha`)).body.commands.clean, true, 'the screen shows Clean up');
+    assert.equal(
+      (await get(`run-history?repo=${REPO.name}&module=alpha`)).body.commands.clean,
+      true,
+      'the screen shows Clean up'
+    );
 
-    assert.equal((await post('run-history/clean', { repo: REPO.name, modules: ['alpha'], dryRun: false, confirmed: true })).status, 400, 'no preview yet');
+    assert.equal(
+      (await post('run-history/clean', { repo: REPO.name, modules: ['alpha'], dryRun: false, confirmed: true })).status,
+      400,
+      'no preview yet'
+    );
     const started = await post('run-history/clean', { repo: REPO.name, modules: ['alpha'], minAge: 8 });
     assert.equal(started.status, 200);
     assert.equal(started.body.dryRun, true);
     const d = await settle();
     assert.equal(d.last.dryRun, true);
     assert.equal(d.last.minAgeHours, 8);
-    assert.deepEqual(d.last.modules.alpha.rows.map((x) => x.action), ['would', 'would']);
+    assert.deepEqual(
+      d.last.modules.alpha.rows.map((x) => x.action),
+      ['would', 'would']
+    );
     const log = JSON.stringify((await get(`jobs/${d.job.id}`)).body);
     assert.match(log, /--dry-run/);
     assert.match(log, /dashboard=1/, 'the script knows it runs from the dashboard (it checks the host)');
 
-    assert.equal((await post('run-history/clean', { repo: REPO.name, modules: ['alpha'], minAge: 8, dryRun: false })).status, 400, 'asked first');
-    assert.equal((await post('run-history/clean', { repo: REPO.name, modules: ['alpha'], minAge: 8, dryRun: false, confirmed: true })).status, 200);
+    assert.equal(
+      (await post('run-history/clean', { repo: REPO.name, modules: ['alpha'], minAge: 8, dryRun: false })).status,
+      400,
+      'asked first'
+    );
+    assert.equal(
+      (
+        await post('run-history/clean', {
+          repo: REPO.name,
+          modules: ['alpha'],
+          minAge: 8,
+          dryRun: false,
+          confirmed: true
+        })
+      ).status,
+      200
+    );
     const done = await settle();
     assert.equal(done.last.dryRun, false);
     assert.deepEqual(done.modules.find((m) => m.id === 'alpha').lastClean.removed, 2);
     assert.equal(done.history.length, 1);
 
     // Remove without preview: asked first, then removes at once.
-    assert.equal((await post('run-history/clean', { repo: REPO.name, modules: ['alpha'], minAge: 10, dryRun: false, skipPreview: true })).status, 400, 'asked first');
-    assert.equal((await post('run-history/clean', { repo: REPO.name, modules: ['alpha'], minAge: 10, dryRun: false, skipPreview: true, confirmed: true })).status, 200);
+    assert.equal(
+      (
+        await post('run-history/clean', {
+          repo: REPO.name,
+          modules: ['alpha'],
+          minAge: 10,
+          dryRun: false,
+          skipPreview: true
+        })
+      ).status,
+      400,
+      'asked first'
+    );
+    assert.equal(
+      (
+        await post('run-history/clean', {
+          repo: REPO.name,
+          modules: ['alpha'],
+          minAge: 10,
+          dryRun: false,
+          skipPreview: true,
+          confirmed: true
+        })
+      ).status,
+      200
+    );
     const direct = await settle();
     assert.equal(direct.last.dryRun, false);
     assert.equal(direct.last.minAgeHours, 10);
@@ -280,7 +478,7 @@ test('server: preview, then remove after confirming; one test run at a time', as
     assert.equal(run.status, 409, run.body.error);
     assert.equal((await get(`run-history?repo=${REPO.name}&module=alpha`)).body.cleanJob.status, 'running');
     await settle();
-    assert.equal((await get(`run-history/clean?repo=nope`)).status, 400);
+    assert.equal((await get('run-history/clean?repo=nope')).status, 400);
   } finally {
     server.close();
   }

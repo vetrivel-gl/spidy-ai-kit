@@ -65,7 +65,9 @@ export function readZip(buf) {
     if (method === 0) data = Buffer.from(raw);
     else if (method === 8) data = zlib.inflateRawSync(raw);
     else throw new Error(`zip entry ${name} uses compression method ${method}`);
-    if (data.length !== usize || crc32(data) !== buf.readUInt32LE(p + 16)) throw new Error(`zip entry ${name} fails its check`);
+    if (data.length !== usize || crc32(data) !== buf.readUInt32LE(p + 16)) {
+      throw new Error(`zip entry ${name} fails its check`);
+    }
     out.push({ name, data });
     p += 46 + nameLen + extraLen + commentLen;
   }
@@ -129,7 +131,10 @@ export function writeZip(entries) {
 /** Text attachments stay (stdout, stderr, error context, JSON); images, videos, traces and other files go. */
 export function keepAttachment(a) {
   // Without parameters (application/json; charset=utf-8 is JSON).
-  const type = String(a?.contentType || '').toLowerCase().split(';')[0].trim();
+  const type = String(a?.contentType || '')
+    .toLowerCase()
+    .split(';')[0]
+    .trim();
   return type.startsWith('text/') || type === 'application/json' || type.endsWith('+json');
 }
 
@@ -170,7 +175,7 @@ export function stripResult(result) {
 /** Where the page holds its test data: a <template> (Playwright 1.4x and later) or an older script assignment. */
 const DATA_FORMS = [
   { re: /(<template id="playwrightReportBase64">data:application\/zip;base64,)([A-Za-z0-9+/=]+)(<\/template>)/ },
-  { re: /(window\.playwrightReportBase64\s*=\s*"data:application\/zip;base64,)([A-Za-z0-9+/=]+)(")/ },
+  { re: /(window\.playwrightReportBase64\s*=\s*"data:application\/zip;base64,)([A-Za-z0-9+/=]+)(")/ }
 ];
 
 /** A file of the report's data/ folder an attachment points at (one name, no folder, nothing outside the report). */
@@ -219,8 +224,14 @@ export function reportInfo(dir) {
   return {
     startTime: n(j.startTime),
     duration: n(j.duration),
-    stats: { total: n(st.total), expected: n(st.expected), unexpected: n(st.unexpected), flaky: n(st.flaky), skipped: n(st.skipped) },
-    projects: Array.isArray(j.projectNames) ? j.projectNames.map(String).slice(0, 20) : [],
+    stats: {
+      total: n(st.total),
+      expected: n(st.expected),
+      unexpected: n(st.unexpected),
+      flaky: n(st.flaky),
+      skipped: n(st.skipped)
+    },
+    projects: Array.isArray(j.projectNames) ? j.projectNames.map(String).slice(0, 20) : []
   };
 }
 
@@ -233,7 +244,9 @@ export function reportInfo(dir) {
 export function stripHtmlReport(src, dest, { force = false, inlineUpTo = 0 } = {}) {
   const from = path.resolve(src);
   const to = path.resolve(dest);
-  if (!fs.existsSync(path.join(from, 'index.html'))) throw new Error(`no index.html in ${from}: not a Playwright HTML report folder`);
+  if (!fs.existsSync(path.join(from, 'index.html'))) {
+    throw new Error(`no index.html in ${from}: not a Playwright HTML report folder`);
+  }
   const inside = (a, b) => {
     const rel = path.relative(a, b);
     return !rel || (!rel.startsWith('..') && !path.isAbsolute(rel));
@@ -257,9 +270,11 @@ export function stripHtmlReport(src, dest, { force = false, inlineUpTo = 0 } = {
     const json = JSON.parse(data.toString('utf8'));
     if (name === 'report.json') {
       // The test list: its attachment list only marks which kinds a result has (icons).
-      for (const file of json.files || [])
-        for (const t of file.tests || [])
+      for (const file of json.files || []) {
+        for (const t of file.tests || []) {
           for (const r of t.results || []) r.attachments = (r.attachments || []).filter(keepAttachment);
+        }
+      }
     } else {
       for (const t of json.tests || []) {
         tests++;
@@ -285,7 +300,10 @@ export function stripHtmlReport(src, dest, { force = false, inlineUpTo = 0 } = {
 
   const b64Out = writeZip(out).toString('base64');
   fs.mkdirSync(path.join(to, 'data'), { recursive: true });
-  fs.writeFileSync(path.join(to, 'index.html'), html.replace(form.re, (_, a, __, c) => a + b64Out + c));
+  fs.writeFileSync(
+    path.join(to, 'index.html'),
+    html.replace(form.re, (_, a, __, c) => a + b64Out + c)
+  );
   for (const p of keepFiles) fs.copyFileSync(path.join(from, p), path.join(to, p));
   // Anything else at the top (icons, a custom stylesheet) comes along; the trace viewer and data/ do not, nor links.
   const noLink = (f) => {

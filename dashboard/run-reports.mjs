@@ -13,8 +13,8 @@
  *   <AI_KIT_HOME>/run-history/reports/<repo>/<runId>/meta.json    the run and the report's numbers
  *   <AI_KIT_HOME>/run-history/reports/<repo>/<runId>/report/      the HTML-only report
  *
- * The newest `keep` reports (10, 15 or 20; by run start) are kept; pinned ones are kept on top of those. A report
- * removed by hand or by the keep limit is not taken again.
+ * The newest `keep` reports of each module (20, 30 or 50; by run start) are kept; pinned ones are kept on top of those.
+ * A report removed by hand or by the keep limit is not taken again.
  */
 import fs from 'node:fs';
 import os from 'node:os';
@@ -23,18 +23,19 @@ import { isMainThread, parentPort, threadId, Worker, workerData } from 'node:wor
 import { reportInfo, stripHtmlReport, writeZip } from './html-report.mjs';
 import { recordedRuns } from './run-history.mjs';
 
-export const KEEP_CHOICES = [10, 15, 20];
-const DEFAULT_KEEP = 20;
+export const KEEP_CHOICES = [20, 30, 50];
+const DEFAULT_KEEP = 50;
 const DEFAULT_DIRS = ['playwright-report', 'reports/runs/*/html'];
 const MAX_DIRS = 200;
-const MAX_REMOVED = 500;
+const MAX_REMOVED = 2000;
 // Text attachments up to this size go into the page; bigger ones stay files next to it.
 const INLINE_UP_TO = 1024 * 1024;
 // A report counts for a run when it started inside the run, with this much slack either side.
 const SLACK_MS = 2 * 60 * 1000;
 const ID_OK = /^(?!\.+$)[\w.-]{1,120}$/;
 
-const store = (repo, env) => path.join(env.AI_KIT_HOME || path.join(os.homedir(), '.ai-kit'), 'run-history', 'reports', repo);
+const store = (repo, env) =>
+  path.join(env.AI_KIT_HOME || path.join(os.homedir(), '.ai-kit'), 'run-history', 'reports', repo);
 const readJson = (f, fallback) => {
   try {
     return JSON.parse(fs.readFileSync(f, 'utf8'));
@@ -67,9 +68,25 @@ function sizeOf(dir) {
 
 function settingsOf(repo, env) {
   const s = readJson(path.join(store(repo, env), 'settings.json'), {});
-  return { keep: KEEP_CHOICES.includes(s.keep) ? s.keep : DEFAULT_KEEP, removed: Array.isArray(s.removed) ? s.removed.map(String) : [] };
+  return {
+    keep: KEEP_CHOICES.includes(s.keep) ? s.keep : DEFAULT_KEEP,
+    removed: Array.isArray(s.removed) ? s.removed.map(String) : []
+  };
 }
-const saveSettings = (repo, s, env) => writeJson(path.join(store(repo, env), 'settings.json'), { keep: s.keep, removed: s.removed.slice(-MAX_REMOVED) });
+const saveSettings = (repo, s, env) =>
+  writeJson(path.join(store(repo, env), 'settings.json'), { keep: s.keep, removed: s.removed.slice(-MAX_REMOVED) });
+
+/** IDs of the newest `keep` items of each module (items newest first, each { id, module }). */
+function newestPerModule(items, keep) {
+  const seen = new Map();
+  const out = new Set();
+  for (const x of items) {
+    const n = seen.get(x.module) || 0;
+    if (n < keep) out.add(x.id);
+    seen.set(x.module, n + 1);
+  }
+  return out;
+}
 
 /** The stored reports of a repo (meta.json of each), newest run first. */
 function storedMetas(repo, env) {
@@ -171,7 +188,7 @@ export function listReports(repo, env = process.env) {
     reports,
     totalBytes: reports.reduce((n, m) => n + (m.bytes || 0), 0),
     folders: Array.isArray(rec?.config?.reportDirs) ? rec.config.reportDirs.map(String) : DEFAULT_DIRS,
-    configFound: !!rec,
+    configFound: !!rec
   };
 }
 
@@ -225,7 +242,9 @@ export function syncReports(repo, env = process.env) {
     // Two reports for one run (a report of a stopped, unrecorded rerun right after it): the one that started
     // closest to the run's start is the run's own.
     const had = run && found.get(run.id);
-    if (run && (!had || runGap(c.info, run) < runGap(had.info, run))) found.set(run.id, { dir: d, rel, info: c.info, run });
+    if (run && (!had || runGap(c.info, run) < runGap(had.info, run))) {
+      found.set(run.id, { dir: d, rel, info: c.info, run });
+    }
   }
   writeJson(scanFile, { dirs: seen });
 
@@ -234,9 +253,13 @@ export function syncReports(repo, env = process.env) {
   const stored = storedMetas(repo.name, env);
   const have = new Set(stored.map((m) => m.id));
   const fresh = [...found.values()].filter((f) => !have.has(f.run.id) && !removed.has(f.run.id));
-  // The newest `keep` of the unpinned stored and new reports stay; a new one outside them is not taken at all.
-  const pool = [...stored.filter((m) => !m.pinned).map((m) => ({ id: m.id, at: m.startedAt })), ...fresh.map((f) => ({ id: f.run.id, at: f.run.startedAt, f }))].sort((a, b) => String(b.at).localeCompare(String(a.at)));
-  const keepIds = new Set(pool.slice(0, s.keep).map((x) => x.id));
+  // The newest `keep` of the unpinned stored and new reports of each module stay; a new one outside them is not
+  // taken at all.
+  const pool = [
+    ...stored.filter((m) => !m.pinned).map((m) => ({ id: m.id, module: m.module, at: m.startedAt })),
+    ...fresh.map((f) => ({ id: f.run.id, module: f.run.module, at: f.run.startedAt, f }))
+  ].sort((a, b) => String(b.at).localeCompare(String(a.at)));
+  const keepIds = newestPerModule(pool, s.keep);
   const added = [];
   for (const x of pool) {
     if (!x.f || !keepIds.has(x.id)) continue;
@@ -267,7 +290,7 @@ export function syncReports(repo, env = process.env) {
         bytes: sizeOf(path.join(tmp, 'report')),
         bytesBefore: r.bytesBefore,
         dropped: r.dropped,
-        pinned: false,
+        pinned: false
       };
       writeJson(path.join(tmp, 'meta.json'), meta);
       if (settingsOf(repo.name, env).removed.includes(run.id)) {
@@ -308,7 +331,9 @@ export function withReports(repo, env, fn) {
 export function syncReportsAsync(repo, env = process.env) {
   const job = () =>
     new Promise((resolve, reject) => {
-      const w = new Worker(new URL(import.meta.url), { workerData: { task: 'syncReports', repo: { name: repo.name, path: repo.path }, env: { ...env } } });
+      const w = new Worker(new URL(import.meta.url), {
+        workerData: { task: 'syncReports', repo: { name: repo.name, path: repo.path }, env: { ...env } }
+      });
       let done = false;
       w.once('message', (m) => {
         done = true;
@@ -326,19 +351,25 @@ export function syncReportsAsync(repo, env = process.env) {
   return withReports(repo, env, job);
 }
 
-/** Removes unpinned reports past the newest `keep`; they are not taken again. Returns their IDs. */
+/** Removes unpinned reports past the newest `keep` of their module; they are not taken again. Returns their IDs. */
 function prune(repo, env) {
   // The settings as they are now (not as a caller read them earlier).
   const s = settingsOf(repo, env);
-  const extra = storedMetas(repo, env)
-    .filter((m) => !m.pinned)
-    .slice(s.keep);
+  const unpinned = storedMetas(repo, env).filter((m) => !m.pinned);
+  const kept = newestPerModule(unpinned, s.keep);
+  const extra = unpinned.filter((m) => !kept.has(m.id));
   for (const m of extra) removeStored(repo, m.id, env);
-  if (extra.length) saveSettings(repo, { ...s, removed: [...s.removed.filter((id) => !extra.some((m) => m.id === id)), ...extra.map((m) => m.id)] }, env);
+  if (extra.length) {
+    saveSettings(
+      repo,
+      { ...s, removed: [...s.removed.filter((id) => !extra.some((m) => m.id === id)), ...extra.map((m) => m.id)] },
+      env
+    );
+  }
   return extra.map((m) => m.id);
 }
 
-/** Keep the newest `keep` reports (10, 15 or 20). Lowering it removes the older unpinned ones at once. */
+/** Keep the newest `keep` reports of each module (20, 30 or 50). Lowering it removes the older unpinned ones at once. */
 export function setReportKeep(repo, keep, env = process.env) {
   const n = Number(keep);
   if (!KEEP_CHOICES.includes(n)) return { error: `keep must be one of ${KEEP_CHOICES.join(', ')}` };
@@ -354,7 +385,7 @@ function metaFile(repo, id, env) {
   return fs.existsSync(f) ? f : null;
 }
 
-/** Pin a report (kept on top of the newest N) or unpin it. */
+/** Pin a report (kept on top of the newest N of its module) or unpin it. */
 export function pinReport(repo, id, pinned, env = process.env) {
   const f = metaFile(repo.name, id, env);
   if (!f) return { error: 'report not found' };
@@ -426,7 +457,9 @@ export function keepAllure(repo, runId, dir, sinceMs, env = process.env) {
   if (!f) return { error: 'no kept report for that run' };
   const root = path.resolve(repo.path, String(dir || ''));
   const rel = path.relative(repo.path, root);
-  if (!dir || !rel || rel.startsWith('..') || path.isAbsolute(rel) || !isDir(root)) return { error: `no Allure folder ${dir || ''} in the repo` };
+  if (!dir || !rel || rel.startsWith('..') || path.isAbsolute(rel) || !isDir(root)) {
+    return { error: `no Allure folder ${dir || ''} in the repo` };
+  }
   const entries = [];
   let dropped = 0;
   for (const e of fs.readdirSync(root, { withFileTypes: true })) {
@@ -458,7 +491,10 @@ export function allureZip(repo, id, env = process.env) {
   const stamp = String(meta.startedAt || '')
     .slice(0, 16)
     .replace(/[^0-9]/g, '');
-  return { name: `${String(meta.module || 'run').replace(/[^\w.-]/g, '_')}-${stamp || id}-allure-results.zip`, data: fs.readFileSync(zip) };
+  return {
+    name: `${String(meta.module || 'run').replace(/[^\w.-]/g, '_')}-${stamp || id}-allure-results.zip`,
+    data: fs.readFileSync(zip)
+  };
 }
 
 // In the worker syncReportsAsync starts: do the sync and answer.

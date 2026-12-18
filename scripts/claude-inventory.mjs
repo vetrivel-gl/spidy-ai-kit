@@ -59,19 +59,23 @@ export const BUILTIN_COMMANDS = [
   ['terminal-setup', 'Key bindings for your terminal'],
   ['todos', 'Show the to-do list'],
   ['usage', 'Plan usage and limits'],
-  ['vim', 'Vim key mode'],
+  ['vim', 'Vim key mode']
 ];
 export const BUILTIN_AGENTS = [
   ['general-purpose', 'Researches and does multi-step work for the main session'],
   ['Explore', 'Fast read-only search across the code'],
-  ['Plan', 'Plans an implementation before any change'],
+  ['Plan', 'Plans an implementation before any change']
 ];
 
 const fwd = (p) => String(p).replace(/\\/g, '/');
 const readText = (f) => {
   try {
     const st = fs.statSync(f);
-    return { text: st.size > MAX_READ ? fs.readFileSync(f, 'utf8').slice(0, MAX_READ) : fs.readFileSync(f, 'utf8'), size: st.size, mtime: st.mtimeMs };
+    return {
+      text: st.size > MAX_READ ? fs.readFileSync(f, 'utf8').slice(0, MAX_READ) : fs.readFileSync(f, 'utf8'),
+      size: st.size,
+      mtime: st.mtimeMs
+    };
   } catch {
     return null;
   }
@@ -113,7 +117,7 @@ export function capabilities(tools) {
     write: /\b(Edit|Write|MultiEdit|NotebookEdit)\b/.test(t) || /Bash\((rm|mv|cp|git (commit|push|merge))/.test(t),
     shell: /\bBash\b/.test(t),
     github: /\bgh\b|github|Bash\(git/i.test(t),
-    web: /\bWeb(Fetch|Search)\b/.test(t),
+    web: /\bWeb(Fetch|Search)\b/.test(t)
   };
 }
 
@@ -123,7 +127,7 @@ const RISKY = [
   [/\bgh\s+pr\s+(merge|comment|review|create)\b/i, 'writes to GitHub'],
   [/\brm\s+-rf\b/i, 'deletes folders (rm -rf)'],
   [/--force\b|--no-verify\b/i, 'forces or skips checks'],
-  [/\.env\b|secret|token/i, 'mentions secrets or tokens'],
+  [/\.env\b|secret|token/i, 'mentions secrets or tokens']
 ];
 
 /** Simple checks that need no AI. */
@@ -133,25 +137,43 @@ function check(item, text, all) {
   if (item.size > BIG) issues.push(`large (${Math.round(item.size / 1000)} kB): costs tokens every time it is used`);
   if (item.type === 'skill' && !item.declaredName) issues.push('the SKILL.md has no name');
   const body = String(text || '').replace(/^---[\s\S]*?---/, '');
-  const says = /read-only|review only|never edits|no edits|does not edit/i.test(`${item.description} ${body.slice(0, 1500)}`);
+  const says = /read-only|review only|never edits|no edits|does not edit/i.test(
+    `${item.description} ${body.slice(0, 1500)}`
+  );
   if (says && item.caps.write && !item.caps.inherits) issues.push('says read-only but its tools can write');
   const risky = RISKY.filter(([re]) => re.test(body)).map(([, w]) => w);
   if (risky.length && !says) item.mentions = risky;
-  const same = all.filter((x) => x !== item && x.type === item.type && x.name.toLowerCase() === item.name.toLowerCase());
+  const same = all.filter(
+    (x) => x !== item && x.type === item.type && x.name.toLowerCase() === item.name.toLowerCase()
+  );
   const builtin = same.filter((x) => x.source === 'builtin');
   const others = same.filter((x) => x.source !== 'builtin');
-  if (builtin.length) issues.push(`replaces Claude Code's own ${item.type === 'command' ? '/' : ''}${item.name}: typing it runs this one`);
-  if (others.length) issues.push(`same name as ${others.map((x) => SOURCE_LABEL[x.source] + (x.repo ? ` (${x.repo})` : '')).join(', ')}: only one of them runs`);
+  if (builtin.length) {
+    issues.push(
+      `replaces Claude Code's own ${item.type === 'command' ? '/' : ''}${item.name}: typing it runs this one`
+    );
+  }
+  if (others.length) {
+    issues.push(
+      `same name as ${others.map((x) => SOURCE_LABEL[x.source] + (x.repo ? ` (${x.repo})` : '')).join(', ')}: only one of them runs`
+    );
+  }
   return issues;
 }
 
-export const SOURCE_LABEL = { builtin: 'Built into Claude Code', kit: 'Spidy AI Kit', yours: 'Yours (this computer)', repo: 'In a repo', plugin: 'Plugin' };
+export const SOURCE_LABEL = {
+  builtin: 'Built into Claude Code',
+  kit: 'Spidy AI Kit',
+  yours: 'Yours (this computer)',
+  repo: 'In a repo',
+  plugin: 'Plugin'
+};
 export const ACCESS = {
   builtin: ['read-only', 'Part of Claude Code: cannot be changed'],
   kit: ['kit', 'Change it in the kit, then run node install.mjs --update'],
   yours: ['editable', 'Your file: edit here (a backup is kept)'],
   repo: ['ask-first', "Inside a repo: editing changes the repo's files (asks first, never commits)"],
-  plugin: ['read-only', 'Belongs to a plugin: change the plugin instead'],
+  plugin: ['read-only', 'Belongs to a plugin: change the plugin instead']
 };
 
 function readItem({ type, source, file, name, repo = null, plugin = null, disabled = false, installed = null }) {
@@ -177,7 +199,7 @@ function readItem({ type, source, file, name, repo = null, plugin = null, disabl
     mtime: r.mtime,
     access: ACCESS[source][0],
     accessNote: ACCESS[source][1],
-    _text: r.text,
+    _text: r.text
   };
 }
 
@@ -188,12 +210,34 @@ function scanFolder(base, source, extra = {}) {
     for (const e of list(d)) {
       const f = path.join(d, e.name);
       if (e.isDirectory()) walkCmd(f, `${prefix}${e.name}:`);
-      else if (/\.md(\.disabled)?$/i.test(e.name)) out.push(readItem({ type: 'command', source, file: f, name: prefix + e.name.replace(/\.md(\.disabled)?$/i, ''), disabled: /\.disabled$/i.test(e.name), ...extra }));
+      else if (/\.md(\.disabled)?$/i.test(e.name)) {
+        out.push(
+          readItem({
+            type: 'command',
+            source,
+            file: f,
+            name: prefix + e.name.replace(/\.md(\.disabled)?$/i, ''),
+            disabled: /\.disabled$/i.test(e.name),
+            ...extra
+          })
+        );
+      }
     }
   };
   walkCmd(path.join(base, 'commands'), '');
   for (const e of list(path.join(base, 'agents'))) {
-    if (e.isFile() && /\.md(\.disabled)?$/i.test(e.name)) out.push(readItem({ type: 'agent', source, file: path.join(base, 'agents', e.name), name: e.name.replace(/\.md(\.disabled)?$/i, ''), disabled: /\.disabled$/i.test(e.name), ...extra }));
+    if (e.isFile() && /\.md(\.disabled)?$/i.test(e.name)) {
+      out.push(
+        readItem({
+          type: 'agent',
+          source,
+          file: path.join(base, 'agents', e.name),
+          name: e.name.replace(/\.md(\.disabled)?$/i, ''),
+          disabled: /\.disabled$/i.test(e.name),
+          ...extra
+        })
+      );
+    }
   }
   for (const e of list(path.join(base, 'skills'))) {
     if (!e.isDirectory()) continue;
@@ -218,7 +262,11 @@ function pluginItems(claudeHome) {
       seen.add(d);
       out.push(...scanFolder(d, 'plugin', { plugin: path.basename(d) }));
     }
-    for (const k of kids) if (k.isDirectory() && !['commands', 'agents', 'skills', 'node_modules', '.git'].includes(k.name)) walk(path.join(d, k.name), depth + 1);
+    for (const k of kids) {
+      if (k.isDirectory() && !['commands', 'agents', 'skills', 'node_modules', '.git'].includes(k.name)) {
+        walk(path.join(d, k.name), depth + 1);
+      }
+    }
   };
   if (isDir(root)) walk(root, 0);
   return out;
@@ -228,7 +276,11 @@ function pluginItems(claudeHome) {
 function kitSources(kit) {
   const out = new Map();
   const add = (type, dir) => {
-    for (const e of list(dir)) if (e.isFile() && e.name.endsWith('.md')) out.set(`${type}:${e.name.replace(/\.md$/, '')}`, path.join(dir, e.name));
+    for (const e of list(dir)) {
+      if (e.isFile() && e.name.endsWith('.md')) {
+        out.set(`${type}:${e.name.replace(/\.md$/, '')}`, path.join(dir, e.name));
+      }
+    }
   };
   add('command', path.join(kit, 'commands'));
   add('command', path.join(kit, 'code-review', 'cursor', 'commands'));
@@ -272,7 +324,11 @@ export function usageCounts(claudeHome, days = 30) {
       }
       for (const m of text.matchAll(/<command-name>\/?([\w:.-]+)<\/command-name>/g)) bump(`command:${m[1]}`);
       for (const m of text.matchAll(/"subagent_type"\s*:\s*"([\w:.-]+)"/g)) bump(`agent:${m[1]}`);
-      for (const m of text.matchAll(/"name"\s*:\s*"Skill"\s*,\s*"input"\s*:\s*\{\s*"(?:skill|command)"\s*:\s*"([\w:.-]+)"/g)) bump(`skill:${m[1]}`);
+      for (const m of text.matchAll(
+        /"name"\s*:\s*"Skill"\s*,\s*"input"\s*:\s*\{\s*"(?:skill|command)"\s*:\s*"([\w:.-]+)"/g
+      )) {
+        bump(`skill:${m[1]}`);
+      }
     }
   }
   return { counts, days, transcripts: Math.min(files, 401) };
@@ -282,10 +338,35 @@ export function usageCounts(claudeHome, days = 30) {
  * The whole list. Kit commands installed in ~/.claude count as the kit (with their sync state); every other file there
  * is yours. Read-only.
  */
-export function inventory({ claudeHome = process.env.CLAUDE_HOME || path.join(os.homedir(), '.claude'), kit = KIT, repos = [], usage = false } = {}) {
+export function inventory({
+  claudeHome = process.env.CLAUDE_HOME || path.join(os.homedir(), '.claude'),
+  kit = KIT,
+  repos = [],
+  usage = false
+} = {}) {
   const items = [];
-  for (const [name, description] of BUILTIN_COMMANDS) items.push({ type: 'command', source: 'builtin', name, description, caps: { builtin: true }, access: ACCESS.builtin[0], accessNote: ACCESS.builtin[1] });
-  for (const [name, description] of BUILTIN_AGENTS) items.push({ type: 'agent', source: 'builtin', name, description, caps: { builtin: true }, access: ACCESS.builtin[0], accessNote: ACCESS.builtin[1] });
+  for (const [name, description] of BUILTIN_COMMANDS) {
+    items.push({
+      type: 'command',
+      source: 'builtin',
+      name,
+      description,
+      caps: { builtin: true },
+      access: ACCESS.builtin[0],
+      accessNote: ACCESS.builtin[1]
+    });
+  }
+  for (const [name, description] of BUILTIN_AGENTS) {
+    items.push({
+      type: 'agent',
+      source: 'builtin',
+      name,
+      description,
+      caps: { builtin: true },
+      access: ACCESS.builtin[0],
+      accessNote: ACCESS.builtin[1]
+    });
+  }
 
   const kitSrc = kitSources(kit);
   const mine = scanFolder(claudeHome, 'yours');
@@ -314,8 +395,12 @@ export function inventory({ claudeHome = process.env.CLAUDE_HOME || path.join(os
   for (const it of items) {
     if (it.source === 'builtin') {
       it.issues = [];
-      const shadow = items.filter((x) => x !== it && x.type === it.type && x.name.toLowerCase() === it.name.toLowerCase());
-      if (shadow.length) it.issues.push(`replaced by ${shadow.map((x) => SOURCE_LABEL[x.source]).join(', ')} /${it.name}`);
+      const shadow = items.filter(
+        (x) => x !== it && x.type === it.type && x.name.toLowerCase() === it.name.toLowerCase()
+      );
+      if (shadow.length) {
+        it.issues.push(`replaced by ${shadow.map((x) => SOURCE_LABEL[x.source]).join(', ')} /${it.name}`);
+      }
     } else it.issues = check(it, it._text, items);
   }
   let used = null;
@@ -335,16 +420,18 @@ export function inventory({ claudeHome = process.env.CLAUDE_HOME || path.join(os
       agents: count((x) => x.type === 'agent'),
       skills: count((x) => x.type === 'skill'),
       issues: count((x) => x.issues.length),
-      bySource: Object.fromEntries(Object.keys(SOURCE_LABEL).map((s) => [s, count((x) => x.source === s)])),
+      bySource: Object.fromEntries(Object.keys(SOURCE_LABEL).map((s) => [s, count((x) => x.source === s)]))
     },
-    items,
+    items
   };
 }
 
 function printTable(inv) {
   const lines = [];
   lines.push(`Claude Code inventory  (${fwd(inv.claudeHome)})`);
-  lines.push(`${inv.totals.commands} commands · ${inv.totals.agents} agents · ${inv.totals.skills} skills · ${inv.totals.issues} with something to check\n`);
+  lines.push(
+    `${inv.totals.commands} commands · ${inv.totals.agents} agents · ${inv.totals.skills} skills · ${inv.totals.issues} with something to check\n`
+  );
   for (const src of Object.keys(SOURCE_LABEL)) {
     const rows = inv.items.filter((x) => x.source === src);
     if (!rows.length) continue;
@@ -354,22 +441,46 @@ function printTable(inv) {
       if (!r.length) continue;
       lines.push(`  ${type}s:`);
       for (const x of r.sort((a, b) => a.name.localeCompare(b.name))) {
-        const caps = x.caps.builtin ? '' : x.caps.inherits ? ' [all tools]' : ` [${['read', 'write', 'shell', 'github', 'web'].filter((k) => x.caps[k]).join(', ') || 'no tools'}]`;
-        const flags = [x.disabled ? 'OFF' : '', x.repo ? `repo ${x.repo}` : '', x.used !== undefined ? `used ${x.used}×` : '', x.installState === 'not installed' ? 'not installed' : ''].filter(Boolean).join(' · ');
-        lines.push(`    ${type === 'command' ? '/' : ''}${x.name}${caps}${flags ? `  (${flags})` : ''}  ${String(x.description).slice(0, 90)}`);
+        const caps = x.caps.builtin
+          ? ''
+          : x.caps.inherits
+            ? ' [all tools]'
+            : ` [${['read', 'write', 'shell', 'github', 'web'].filter((k) => x.caps[k]).join(', ') || 'no tools'}]`;
+        const flags = [
+          x.disabled ? 'OFF' : '',
+          x.repo ? `repo ${x.repo}` : '',
+          x.used !== undefined ? `used ${x.used}×` : '',
+          x.installState === 'not installed' ? 'not installed' : ''
+        ]
+          .filter(Boolean)
+          .join(' · ');
+        lines.push(
+          `    ${type === 'command' ? '/' : ''}${x.name}${caps}${flags ? `  (${flags})` : ''}  ${String(x.description).slice(0, 90)}`
+        );
         for (const i of x.issues) lines.push(`        ! ${i}`);
       }
     }
     lines.push('');
   }
-  if (inv.items.some((x) => x.source === 'builtin')) lines.push(`Built-in list as of ${inv.builtinVersion}; type /help in Claude Code for your version.`);
+  if (inv.items.some((x) => x.source === 'builtin')) {
+    lines.push(`Built-in list as of ${inv.builtinVersion}; type /help in Claude Code for your version.`);
+  }
   return lines.join('\n');
 }
 
 async function main() {
-  const { flags, errors, rest } = parseArgs(process.argv.slice(2), { bool: ['json', 'usage'], string: ['repos', 'claude-home'] });
-  if (errors.length || rest.length) return usageError('claude-inventory', errors.length ? errors : [`unexpected ${rest[0]}`], USAGE);
-  const inv = inventory({ claudeHome: flags['claude-home'] || undefined, repos: reposIn(flags.repos), usage: !!flags.usage });
+  const { flags, errors, rest } = parseArgs(process.argv.slice(2), {
+    bool: ['json', 'usage'],
+    string: ['repos', 'claude-home']
+  });
+  if (errors.length || rest.length) {
+    return usageError('claude-inventory', errors.length ? errors : [`unexpected ${rest[0]}`], USAGE);
+  }
+  const inv = inventory({
+    claudeHome: flags['claude-home'] || undefined,
+    repos: reposIn(flags.repos),
+    usage: !!flags.usage
+  });
   process.stdout.write(flags.json ? `${JSON.stringify(inv, null, 2)}\n` : `${printTable(inv)}\n`);
   return 0;
 }

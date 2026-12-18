@@ -134,8 +134,9 @@ export function analyse({ repo = process.cwd(), report = null } = {}) {
     if (!e.tests.length) flags.push('no-tests');
     if (!e.ticket && !e.source) flags.push('no-ticket');
     const ran = results && e.tests.length && e.tests.every((t) => results.has(t));
-    if ((ran && e.tests.every((t) => results.get(t) === true) && e.kind === 'defect') || mdPassing.has(e.id))
+    if ((ran && e.tests.every((t) => results.get(t) === true) && e.kind === 'defect') || mdPassing.has(e.id)) {
       flags.push('now-passing');
+    }
     return { id: e.id, kind: e.kind, file: e.file, tests: e.tests, signature: sig, title: e.title.slice(0, 90), flags };
   });
   const count = (flag) => rows.filter((r) => r.flags.includes(flag)).length;

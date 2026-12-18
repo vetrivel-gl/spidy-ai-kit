@@ -55,7 +55,10 @@ const isDir = (p) => {
     return false;
   }
 };
-const norm = (v) => String(v ?? '').trim().toLowerCase();
+const norm = (v) =>
+  String(v ?? '')
+    .trim()
+    .toLowerCase();
 
 // ---------------------------------------------------------------------------------------------------------------
 // Choices and sheets (kept in the kit home, never in the repo)
@@ -86,12 +89,27 @@ export function setInclude(repo, runId, include, env = process.env) {
   return { ok: true };
 }
 
+/** Include or leave out several runs at once (the Runs table's select-all box): the same rule as setInclude per run. */
+export function setIncludeMany(repo, runIds, include, env = process.env) {
+  const ids = (Array.isArray(runIds) ? runIds : []).map(String);
+  if (!ids.length || ids.length > 5000 || !ids.every((id) => NAME_OK.test(id))) return { error: 'unknown run' };
+  const c = repoChoices(repo, env);
+  const set = new Set(c.excluded);
+  for (const id of ids) {
+    if (include) set.delete(id);
+    else set.add(id);
+  }
+  saveRepoChoices(repo, { excluded: [...set] }, env);
+  return { ok: true, count: ids.length };
+}
+
 /** Change the label shown for a run (the run file is not changed). Empty = back to the recorded label. */
 export function setLabel(repo, runId, label, env = process.env) {
   if (!NAME_OK.test(String(runId || ''))) return { error: 'unknown run' };
   const c = repoChoices(repo, env);
   const labels = { ...c.labels };
   const t = String(label ?? '')
+    // eslint-disable-next-line no-control-regex -- strips control characters on purpose
     .replace(/[\u0000-\u001f]/g, ' ')
     .trim()
     .slice(0, 120);
@@ -122,7 +140,10 @@ const safeRegex = (p) => {
   }
 };
 /** Error text with numbers ignored: groups the same failure across runs and TCs. */
-const errorKey = (e) => String(e || '').replace(/\d+/g, '#').slice(0, 140);
+const errorKey = (e) =>
+  String(e || '')
+    .replace(/\d+/g, '#')
+    .slice(0, 140);
 
 // AI suggestions for fail categories, per error (numbers ignored). Kept on this machine only (kit home), never next to
 // the run files: a suggestion is not a person's choice. { byKey: { <errorKey>: { value, why, at } } }
@@ -153,7 +174,9 @@ export function setCategory(repo, { module, runId, tcs, value }, env = process.e
   if (!NAME_OK.test(String(module || '')) || !NAME_OK.test(String(runId || ''))) return { error: 'unknown run' };
   const runsDir = path.resolve(folder, config.runsDir || '.local/runs');
   // By the run ID the file records (as the screen shows it), not the file name; categories belong to original runs.
-  if (!readRuns(path.join(runsDir, module)).runs.some((r) => r.id === runId && r.type === 'run')) return { error: 'unknown run' };
+  if (!readRuns(path.join(runsDir, module)).runs.some((r) => r.id === runId && r.type === 'run')) {
+    return { error: 'unknown run' };
+  }
   const ids = (Array.isArray(tcs) ? tcs : [tcs]).map(String).filter((t) => NAME_OK.test(t));
   if (!ids.length) return { error: 'no TC given' };
   const d = readCategories(runsDir, module);
@@ -173,7 +196,9 @@ export function setCategory(repo, { module, runId, tcs, value }, env = process.e
  */
 export function importRunSheet(repo, { module, name, data, sheetName }, env = process.env) {
   if (!NAME_OK.test(String(module || ''))) return { error: 'pick a module first' };
-  const n = String(name || 'sheet').replace(/[\\/]/g, '_').slice(0, 120);
+  const n = String(name || 'sheet')
+    .replace(/[\\/]/g, '_')
+    .slice(0, 120);
   let sheets;
   try {
     sheets = readSheet(n, Buffer.from(String(data || ''), 'base64')).filter((s) => s.rows.length);
@@ -202,11 +227,11 @@ function splitCsvLine(line) {
   for (let i = 0; i < line.length; i++) {
     const c = line[i];
     if (q) {
-      if (c === '"' && line[i + 1] === '"') (cur += '"'), i++;
+      if (c === '"' && line[i + 1] === '"') ((cur += '"'), i++);
       else if (c === '"') q = false;
       else cur += c;
     } else if (c === '"') q = true;
-    else if (c === ',') out.push(cur), (cur = '');
+    else if (c === ',') (out.push(cur), (cur = ''));
     else cur += c;
   }
   out.push(cur);
@@ -333,8 +358,8 @@ function readRunFile(full, name) {
       duration: Number(x.duration_s) || 0,
       error: x.error || '',
       spec: x.spec_file || '',
-      project: x.project || '',
-    })),
+      project: x.project || ''
+    }))
   });
 }
 
@@ -350,7 +375,7 @@ function statusMap(run) {
 
 const counts = (statuses) => {
   const c = { total: 0, Pass: 0, Fail: 0, Flaky: 0, Skipped: 0 };
-  for (const s of statuses) c.total++, c[s]++;
+  for (const s of statuses) (c.total++, c[s]++);
   return c;
 };
 /** Pass rate over the TCs that ran (Skipped left out); Flaky is not a pass. */
@@ -409,18 +434,34 @@ export function sheetLayoutIssues(stored, cfg, { tcIdPattern = '', failCategorie
   const idRe = safeRegex(tcIdPattern);
   const ids = cells(cfg.columns.id);
   if (!ids.length) issues.push(`column ${cfg.columns.id} (TC ID) is empty`);
-  else if (idRe && share(ids, (v) => idRe.test(v)) < 0.8) issues.push(`column ${cfg.columns.id} (TC ID): only ${ids.filter((v) => idRe.test(v)).length} of ${ids.length} cells look like TC IDs`);
-  const unknown = (list, ok) => [...new Set(list.filter((v) => !ok(v)))].slice(0, 3).map((v) => `"${v.slice(0, 30)}"`).join(', ');
+  else if (idRe && share(ids, (v) => idRe.test(v)) < 0.8) {
+    issues.push(
+      `column ${cfg.columns.id} (TC ID): only ${ids.filter((v) => idRe.test(v)).length} of ${ids.length} cells look like TC IDs`
+    );
+  }
+  const unknown = (list, ok) =>
+    [...new Set(list.filter((v) => !ok(v)))]
+      .slice(0, 3)
+      .map((v) => `"${v.slice(0, 30)}"`)
+      .join(', ');
   if (cfg.columns.kc) {
     const kc = cells(cfg.columns.kc);
     const ok = (v) => KC_VALUES.has(v.toUpperCase());
-    if (kc.length && share(kc, ok) < 0.8) issues.push(`column ${cfg.columns.kc} (KC result) holds values the status rules do not use, e.g. ${unknown(kc, ok)}`);
+    if (kc.length && share(kc, ok) < 0.8) {
+      issues.push(
+        `column ${cfg.columns.kc} (KC result) holds values the status rules do not use, e.g. ${unknown(kc, ok)}`
+      );
+    }
   }
   if (cfg.columns.failCategory && failCategories.length) {
     const known = new Set(failCategories.map((c) => c.trim().toLowerCase()));
     const fc = cells(cfg.columns.failCategory);
     const ok = (v) => known.has(v.toLowerCase());
-    if (fc.length && share(fc, ok) < 0.8) issues.push(`column ${cfg.columns.failCategory} (fail category) holds values outside the category list, e.g. ${unknown(fc, ok)}`);
+    if (fc.length && share(fc, ok) < 0.8) {
+      issues.push(
+        `column ${cfg.columns.failCategory} (fail category) holds values outside the category list, e.g. ${unknown(fc, ok)}`
+      );
+    }
   }
   return issues;
 }
@@ -431,15 +472,23 @@ function sheetView(stored, modCfg) {
   const headerAt = Math.max(0, (Number(cfg.headerRow) || 1) - 1);
   const header = stored.rows[headerAt] || [];
   const cols = Object.fromEntries(Object.entries(cfg.columns).map(([k, v]) => [k, colIndex(v)]));
-  const show = (cfg.show || []).map((l) => ({ letter: String(l).toUpperCase(), i: colIndex(l) })).filter((x) => x.i >= 0);
+  const show = (cfg.show || [])
+    .map((l) => ({ letter: String(l).toUpperCase(), i: colIndex(l) }))
+    .filter((x) => x.i >= 0);
   const seen = new Map();
   const names = show.map((x) => {
-    const base = String(header[x.i] || x.letter).replace(/\s+/g, ' ').trim() || x.letter;
+    const base =
+      String(header[x.i] || x.letter)
+        .replace(/\s+/g, ' ')
+        .trim() || x.letter;
     const k = norm(base);
     seen.set(k, (seen.get(k) || 0) + 1);
     return base;
   });
-  const showCols = show.map((x, j) => ({ letter: x.letter, name: seen.get(norm(names[j])) > 1 ? `${names[j]} (${x.letter})` : names[j] }));
+  const showCols = show.map((x, j) => ({
+    letter: x.letter,
+    name: seen.get(norm(names[j])) > 1 ? `${names[j]} (${x.letter})` : names[j]
+  }));
   const cell = (r, k) => (cols[k] >= 0 ? String(r[cols[k]] ?? '').trim() : '');
   const rows = [];
   // Every data row in sheet order, with or without a TC ID, so a pasted result column lines up row by row.
@@ -457,10 +506,19 @@ function sheetView(stored, modCfg) {
       kc: cell(r, 'kc'),
       failCategory: cell(r, 'failCategory'),
       ab: cell(r, 'ab'),
-      fields: Object.fromEntries(show.map((x, j) => [showCols[j].name, String(r[x.i] ?? '').trim()])),
+      fields: Object.fromEntries(show.map((x, j) => [showCols[j].name, String(r[x.i] ?? '').trim()]))
     });
   }
-  return { file: stored.file, tab: stored.tab, at: stored.at, headerRow: headerAt + 1, columns: showCols, letters: cfg.columns, rows, order };
+  return {
+    file: stored.file,
+    tab: stored.tab,
+    at: stored.at,
+    headerRow: headerAt + 1,
+    columns: showCols,
+    letters: cfg.columns,
+    rows,
+    order
+  };
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -476,7 +534,9 @@ function folderOf(repo, env) {
   if (c.folder) return { folder: path.resolve(repo.path, c.folder), choices: c };
   // The kit recorder's folder for this repo when it is set up, else a recorder in the repo (tools/run-history).
   const kit = recorderLib.historyFolder(repo.path, env);
-  const folder = fs.existsSync(path.join(kit, 'run-history.config.json')) ? kit : path.join(repo.path, 'tools', 'run-history');
+  const folder = fs.existsSync(path.join(kit, 'run-history.config.json'))
+    ? kit
+    : path.join(repo.path, 'tools', 'run-history');
   return { folder, choices: c };
 }
 
@@ -500,11 +560,15 @@ const RECORDER_SCRIPTS = new Set(['record.mjs', 'sweep.mjs']);
 export function resolveScript(repoPath, script, what) {
   const s = String(script || '');
   const kit = s.match(/^\{recorder\}[\\/](.+)$/);
-  if (kit && !RECORDER_SCRIPTS.has(kit[1])) return { error: `${what}: the kit's recorder runs only ${[...RECORDER_SCRIPTS].join(' or ')}, not ${kit[1]}` };
+  if (kit && !RECORDER_SCRIPTS.has(kit[1])) {
+    return { error: `${what}: the kit's recorder runs only ${[...RECORDER_SCRIPTS].join(' or ')}, not ${kit[1]}` };
+  }
   const base = kit ? RECORDER_DIR : repoPath;
   const rel = kit ? kit[1] : s;
   const full = path.resolve(base, rel);
-  if (!rel || path.isAbsolute(rel) || !inside(base, full) || !fs.existsSync(full) || !fs.statSync(full).isFile()) return { error: `${what}: script not found ${kit ? "in the kit's recorder" : 'in the repo'}: ${s}` };
+  if (!rel || path.isAbsolute(rel) || !inside(base, full) || !fs.existsSync(full) || !fs.statSync(full).isFile()) {
+    return { error: `${what}: script not found ${kit ? "in the kit's recorder" : 'in the repo'}: ${s}` };
+  }
   return { full, shown: kit ? full : s };
 }
 
@@ -585,7 +649,14 @@ export function moduleResults(repo, env = process.env) {
     }
     // total: every TC the module is known to have (recorded, or in its imported test-case sheet).
     // tcIdPattern: Module progress counts the spec tests whose title starts with a TC ID (the ones that can be recorded).
-    if (c.passed + c.failed + c.flaky + c.skipped) out[m.id] = { ...c, total: v.tcs.length, tcIdPattern: v.tcIdPattern, at: at || v.latestRun.finishedAt || v.latestRun.at };
+    if (c.passed + c.failed + c.flaky + c.skipped) {
+      out[m.id] = {
+        ...c,
+        total: v.tcs.length,
+        tcIdPattern: v.tcIdPattern,
+        at: at || v.latestRun.finishedAt || v.latestRun.at
+      };
+    }
   }
   return out;
 }
@@ -600,7 +671,9 @@ export function recordedRuns(repo, env = process.env) {
   const config = readJson(path.join(folder, 'run-history.config.json'), null);
   if (!config) return null;
   const runsDir = path.resolve(folder, config.runsDir || '.local/runs');
-  const mods = isDir(runsDir) ? fs.readdirSync(runsDir).filter((n) => NAME_OK.test(n) && isDir(path.join(runsDir, n))) : [];
+  const mods = isDir(runsDir)
+    ? fs.readdirSync(runsDir).filter((n) => NAME_OK.test(n) && isDir(path.join(runsDir, n)))
+    : [];
   const excluded = new Set(choices.excluded);
   const runs = [];
   for (const module of mods) {
@@ -621,7 +694,7 @@ export function recordedRuns(repo, env = process.env) {
         branch: r.branch,
         env: r.env,
         counts: c,
-        include: !excluded.has(r.id) && !(r.type === 'rerun' && excluded.has(r.parent)),
+        include: !excluded.has(r.id) && !(r.type === 'rerun' && excluded.has(r.parent))
       });
     }
   }
@@ -640,9 +713,17 @@ function loadModule(repo, module, env) {
   const base = { repo: repo.name, folder, folderSetting: choices.folder, configFound: !!config };
   if (!config) return { early: { ...base, modules: [], note: `No run-history.config.json in ${folder}` } };
   const runsDir = path.resolve(folder, config.runsDir || '.local/runs');
-  const fromDisk = isDir(runsDir) ? fs.readdirSync(runsDir).filter((n) => NAME_OK.test(n) && isDir(path.join(runsDir, n))) : [];
+  const fromDisk = isDir(runsDir)
+    ? fs.readdirSync(runsDir).filter((n) => NAME_OK.test(n) && isDir(path.join(runsDir, n)))
+    : [];
   // Modules: the config's, those with run files, and every tests/<folder> with a TC in it (a new one needs no setting).
-  const modules = [...new Set([...Object.keys(config.modules || {}), ...fromDisk, ...recorderLib.testModules(repo.path, config.tcIdPattern).filter((n) => NAME_OK.test(n))])]
+  const modules = [
+    ...new Set([
+      ...Object.keys(config.modules || {}),
+      ...fromDisk,
+      ...recorderLib.testModules(repo.path, config.tcIdPattern).filter((n) => NAME_OK.test(n))
+    ])
+  ]
     .sort()
     .map((id) => ({ id, title: config.modules?.[id]?.title || id }));
   const mod = modules.find((m) => m.id === module)?.id || modules[0]?.id;
@@ -652,7 +733,10 @@ function loadModule(repo, module, env) {
   const excluded = new Set(choices.excluded);
   const included = (r) => !excluded.has(r.id) && !(r.type === 'rerun' && excluded.has(r.parent));
   const parents = all.filter((r) => r.type === 'run');
-  const rerunsOf = (id) => all.filter((r) => r.type === 'rerun' && r.parent === id).sort((a, b) => a.rerunNo - b.rerunNo || a.startedAt.localeCompare(b.startedAt));
+  const rerunsOf = (id) =>
+    all
+      .filter((r) => r.type === 'rerun' && r.parent === id)
+      .sort((a, b) => a.rerunNo - b.rerunNo || a.startedAt.localeCompare(b.startedAt));
 
   // What runs after a run and counts for its final result: its reruns, and for a full run also the partial runs
   // (a few TCs or files) up to the next full run, as the recorder merges those into the run's saved failures too.
@@ -661,7 +745,9 @@ function loadModule(repo, module, env) {
     const reruns = rerunsOf(p.id).filter(included);
     if (p.scope !== 'full') return reruns;
     const next = fullStarts.filter((t) => t > p.startedAt).sort()[0];
-    const partials = parents.filter((q) => q.scope === 'partial' && included(q) && q.startedAt > p.startedAt && (!next || q.startedAt < next));
+    const partials = parents.filter(
+      (q) => q.scope === 'partial' && included(q) && q.startedAt > p.startedAt && (!next || q.startedAt < next)
+    );
     return [...reruns, ...partials].sort((a, b) => a.startedAt.localeCompare(b.startedAt));
   };
 
@@ -672,7 +758,9 @@ function loadModule(repo, module, env) {
     const final = new Map([...first].map(([k, v]) => [k, v.status]));
     for (const rr of laterOf(p)) {
       if (until && rr.startedAt >= until) continue;
-      for (const [tc, row] of statusMap(rr)) if (row.status !== 'Skipped' && first.get(tc)?.status === 'Fail') final.set(tc, row.status);
+      for (const [tc, row] of statusMap(rr)) {
+        if (row.status !== 'Skipped' && first.get(tc)?.status === 'Fail') final.set(tc, row.status);
+      }
     }
     return final;
   };
@@ -682,22 +770,40 @@ function loadModule(repo, module, env) {
   for (const p of parents) {
     const first = statusMap(p);
     const final = finalOf(p, first);
-    const passedOnRerun = [...first].filter(([tc, row]) => row.status === 'Fail' && ['Pass', 'Flaky'].includes(final.get(tc))).map(([tc]) => tc);
+    const passedOnRerun = [...first]
+      .filter(([tc, row]) => row.status === 'Fail' && ['Pass', 'Flaky'].includes(final.get(tc)))
+      .map(([tc]) => tc);
     const c1 = counts([...first.values()].map((r) => r.status));
     const c2 = counts([...final.values()]);
-    parentInfo.set(p.id, { first, final, passedOnRerun, firstCounts: c1, finalCounts: c2, firstRate: passRate(c1), finalRate: passRate(c2), errors: new Map(), cats: new Map() });
+    parentInfo.set(p.id, {
+      first,
+      final,
+      passedOnRerun,
+      firstCounts: c1,
+      finalCounts: c2,
+      firstRate: passRate(c1),
+      finalRate: passRate(c2),
+      errors: new Map(),
+      cats: new Map()
+    });
   }
 
   // Fail category per failed TC of each run: set by a person (categories.json next to the run files), else suggested
   // from the error text (config failCategorySuggest), else carried from the TC's previous failure with the same error.
   const catList = Array.isArray(config.failCategories) ? config.failCategories.map(String) : [];
-  const suggest = (config.failCategorySuggest || []).map((r) => ({ re: safeRegex(r.pattern), value: String(r.value || '') })).filter((r) => r.re && catList.includes(r.value));
+  const suggest = (config.failCategorySuggest || [])
+    .map((r) => ({ re: safeRegex(r.pattern), value: String(r.value || '') }))
+    .filter((r) => r.re && catList.includes(r.value));
   const stored = readCategories(runsDir, mod).categories;
   const aiCats = readAiCategories(repo.name, mod, env);
   const carry = new Map();
   for (const p of parents.filter(included)) {
     const info = parentInfo.get(p.id);
-    for (const r of [p, ...laterOf(p)]) for (const row of r.rows) if (row.error && info.first.get(row.tc)?.status === 'Fail') info.errors.set(row.tc, row.error);
+    for (const r of [p, ...laterOf(p)]) {
+      for (const row of r.rows) {
+        if (row.error && info.first.get(row.tc)?.status === 'Fail') info.errors.set(row.tc, row.error);
+      }
+    }
     for (const [tc, s] of info.final) {
       if (s !== 'Fail') continue;
       const error = info.errors.get(tc) || '';
@@ -722,15 +828,41 @@ function loadModule(repo, module, env) {
                   : null;
       if (cat) {
         info.cats.set(tc, cat);
-        carry.set(tc, { value: cat.value, key: errorKey(error), byPerson: cat.source === 'set' || (cat.source === 'carried' && !!before?.byPerson) });
+        carry.set(tc, {
+          value: cat.value,
+          key: errorKey(error),
+          byPerson: cat.source === 'set' || (cat.source === 'carried' && !!before?.byPerson)
+        });
       }
     }
   }
   const label = (r) => choices.labels[r.id] ?? r.label;
   // Sheet layout: the module's own `sheet`, else the config's top-level default `sheet` (one layout for every module).
   const own = config.modules?.[mod] || {};
-  const modCfg = { ...own, sheet: own.sheet || config.sheet, sheetLayout: own.sheet ? 'module' : config.sheet ? 'default' : '' };
-  return { base, config, runsDir, modules, mod, modCfg, all, incomplete, excluded, included, parents, rerunsOf, laterOf, finalOf, parentInfo, catList, label };
+  const modCfg = {
+    ...own,
+    sheet: own.sheet || config.sheet,
+    sheetLayout: own.sheet ? 'module' : config.sheet ? 'default' : ''
+  };
+  return {
+    base,
+    config,
+    runsDir,
+    modules,
+    mod,
+    modCfg,
+    all,
+    incomplete,
+    excluded,
+    included,
+    parents,
+    rerunsOf,
+    laterOf,
+    finalOf,
+    parentInfo,
+    catList,
+    label
+  };
 }
 
 /** Failed TCs of a parent run grouped by error text (numbers ignored), biggest group first. */
@@ -755,7 +887,13 @@ function commandsOf(config) {
   // run: the repo can run a module from the dashboard (runCommand; checked in run-module.mjs when the dialog opens).
   // clean: it can clean up leftover test data from the dashboard (cleanCommand; checked in run-clean.mjs).
   // stop: it can stop a recorded run gently (Stop after current tests).
-  return { rerunAll: typeof c.all === 'string' ? c.all : '', rerunSome: typeof c.some === 'string' ? c.some : '', run: !!(r.single?.cmd || r.parallel?.cmd), stop: typeof r.stop === 'string' && !!r.stop.trim(), clean: typeof config.cleanCommand?.cmd === 'string' };
+  return {
+    rerunAll: typeof c.all === 'string' ? c.all : '',
+    rerunSome: typeof c.some === 'string' ? c.some : '',
+    run: !!(r.single?.cmd || r.parallel?.cmd),
+    stop: typeof r.stop === 'string' && !!r.stop.trim(),
+    clean: typeof config.cleanCommand?.cmd === 'string'
+  };
 }
 
 /** The terminal command that records a run of `mod` (the config's runCommand.single), as the screen shows it; '' when there is none. */
@@ -764,14 +902,32 @@ function recordCommand(repo, config, mod) {
   if (!words || words.length < 2 || !/^node(\.exe)?$/i.test(words[0])) return '';
   const sc = resolveScript(repo.path, words[1], 'runCommand.single');
   if (sc.error) return '';
-  return ['node', sc.shown, ...words.slice(2).map((w) => w.replace(/\{module\}/g, mod))].map((a) => (/^[\w\-.:/\\=,@]+$/.test(a) ? a : `"${a}"`)).join(' ');
+  return ['node', sc.shown, ...words.slice(2).map((w) => w.replace(/\{module\}/g, mod))]
+    .map((a) => (/^[\w\-.:/\\=,@]+$/.test(a) ? a : `"${a}"`))
+    .join(' ');
 }
 
 /** Everything the Run history screen shows for one repo and module. */
 export function runHistoryView(repo, module, env = process.env) {
   const m = loadModule(repo, module, env);
   if (m.early) return m.early;
-  const { base, config, runsDir, modules, mod, modCfg, all, incomplete, excluded, included, parents, rerunsOf, parentInfo, catList, label } = m;
+  const {
+    base,
+    config,
+    runsDir,
+    modules,
+    mod,
+    modCfg,
+    all,
+    incomplete,
+    excluded,
+    included,
+    parents,
+    rerunsOf,
+    parentInfo,
+    catList,
+    label
+  } = m;
   const byId = new Map(all.map((r) => [r.id, r]));
 
   const runList = all
@@ -809,7 +965,7 @@ export function runHistoryView(repo, module, env = process.env) {
         passedOnRerun: info ? info.passedOnRerun.length : 0,
         failed: info ? info.finalCounts.Fail : 0,
         open: info ? [...info.final].filter(([, s]) => s === 'Fail').map(([tc]) => tc) : [],
-        categorised: info ? info.cats.size : 0,
+        categorised: info ? info.cats.size : 0
       };
     })
     .reverse();
@@ -819,35 +975,70 @@ export function runHistoryView(repo, module, env = process.env) {
   const includedParents = parents.filter(included);
   const fullParents = includedParents.filter((p) => p.scope === 'full');
   const shownParents = fullParents.length ? fullParents : includedParents;
-  const trend = shownParents.map((p) => ({
+  // "Show partial runs" on the screen: every included run as a trend point and grid column, partial ones too. Sent
+  // only when it differs from the default (there is a full run and a partial one); nothing else uses it.
+  const withPartial = fullParents.length && fullParents.length < includedParents.length ? includedParents : null;
+  const trendPoint = (p) => ({
     id: p.id,
     at: p.startedAt,
     label: label(p),
     branch: p.branch,
+    scope: p.scope,
     firstRate: parentInfo.get(p.id).firstRate,
     finalRate: parentInfo.get(p.id).finalRate,
     counts: parentInfo.get(p.id).finalCounts,
     // Wall time of the run itself, and of its reruns together (not the sum of TC times: parallel runs overlap).
     durationS: secondsBetween(p.startedAt, p.finishedAt),
-    rerunS: rerunsOf(p.id).filter(included).reduce((n, r) => n + (secondsBetween(r.startedAt, r.finishedAt) || 0), 0),
-  }));
+    rerunS: rerunsOf(p.id)
+      .filter(included)
+      .reduce((n, r) => n + (secondsBetween(r.startedAt, r.finishedAt) || 0), 0)
+  });
+  const trend = shownParents.map(trendPoint);
+  const gridCol = (p) => ({
+    id: p.id,
+    at: p.startedAt,
+    label: label(p),
+    branch: p.branch,
+    runner: p.runner,
+    scope: p.scope
+  });
 
   // Latest result per TC across every included run (reruns count: the newest result wins). A TC skipped in a rerun or a
   // partial run got no result there, so it keeps its earlier one (the same rule as a run's final result).
   const latest = new Map();
-  for (const r of all.filter(included))
+  for (const r of all.filter(included)) {
     for (const [tc, row] of statusMap(r)) {
       if (row.status === 'Skipped' && (r.type === 'rerun' || r.scope === 'partial') && latest.has(tc)) continue;
-      latest.set(tc, { status: row.status, run: r.id, at: r.startedAt, error: row.error, attempts: row.attempts, title: row.title, spec: row.spec, project: row.project, duration: row.duration });
+      latest.set(tc, {
+        status: row.status,
+        run: r.id,
+        at: r.startedAt,
+        error: row.error,
+        attempts: row.attempts,
+        title: row.title,
+        spec: row.spec,
+        project: row.project,
+        duration: row.duration
+      });
     }
+  }
   const lastErr = new Map();
   // Last error: from failures only (a Skipped row may carry a reason such as "did not run: setup-admin failed").
-  for (const r of all.filter(included)) for (const row of r.rows) if (row.error && row.status !== 'Skipped') lastErr.set(row.tc, { error: row.error, run: r.id, at: r.startedAt });
+  for (const r of all.filter(included)) {
+    for (const row of r.rows) {
+      if (row.error && row.status !== 'Skipped') lastErr.set(row.tc, { error: row.error, run: r.id, at: r.startedAt });
+    }
+  }
 
   const storedSheet = readJson(sheetFile(repo.name, mod, env), null);
   const sheetSetup = !!modCfg.sheet?.columns?.id;
   const sheet = sheetView(storedSheet, modCfg);
-  const sheetIssues = sheet ? sheetLayoutIssues(storedSheet, modCfg.sheet, { tcIdPattern: config.tcIdPattern, failCategories: config.failCategories || [] }) : [];
+  const sheetIssues = sheet
+    ? sheetLayoutIssues(storedSheet, modCfg.sheet, {
+        tcIdPattern: config.tcIdPattern,
+        failCategories: config.failCategories || []
+      })
+    : [];
   // Only rows whose ID looks like a TC ID join the runs (a sheet in another layout must not add "PASS" or "FAIL" as TCs).
   const tcIdRe = safeRegex(config.tcIdPattern);
   if (sheet && tcIdRe) sheet.rows = sheet.rows.filter((r) => tcIdRe.test(r.id));
@@ -855,14 +1046,24 @@ export function runHistoryView(repo, module, env = process.env) {
   const ids = [...new Set([...(sheet?.rows || []).map((r) => r.id), ...[...latest.keys()].sort()])];
 
   const lastParent = shownParents[shownParents.length - 1];
-  const usesGlCategory = (r) => r && ('glCategory' in r || (r.anyOf && typeof r.anyOf === 'object' && 'glCategory' in r.anyOf));
+  const usesGlCategory = (r) =>
+    r && ('glCategory' in r || (r.anyOf && typeof r.anyOf === 'object' && 'glCategory' in r.anyOf));
   const sheetRules = (config.match || []).filter((r) => !usesGlCategory(r));
+  // A TC's cell in one run: its final result there (after that run's reruns), first result and fail category.
+  const cellOf = (p, id) => {
+    const info = parentInfo.get(p.id);
+    const f = info.first.get(id);
+    return f
+      ? {
+          s: info.final.get(id),
+          first: f.status,
+          rr: f.status !== info.final.get(id),
+          cat: info.cats.get(id) || null
+        }
+      : null;
+  };
   const tcs = ids.map((id) => {
-    const timeline = shownParents.map((p) => {
-      const info = parentInfo.get(p.id);
-      const f = info.first.get(id);
-      return f ? { s: info.final.get(id), first: f.status, rr: f.status !== info.final.get(id), cat: info.cats.get(id) || null } : null;
-    });
+    const timeline = shownParents.map((p) => cellOf(p, id));
     // Time per shown run (first run, all its tries; null when skipped or not in that run), and the usual time: the
     // median of the earlier runs it passed in.
     const times = shownParents.map((p) => {
@@ -893,7 +1094,12 @@ export function runHistoryView(repo, module, env = process.env) {
         break;
       }
     }
-    const values = { gl: l?.status || '', kc: sh?.kc || '', failCategory: sh?.failCategory || '', glCategory: category?.value || '' };
+    const values = {
+      gl: l?.status || '',
+      kc: sh?.kc || '',
+      failCategory: sh?.failCategory || '',
+      glCategory: category?.value || ''
+    };
     const computedAb = sheet ? computeMatch(config.match, values) : '';
     // The sheet's own formula cannot see GL's fail category: compare with the rules it can follow.
     const sheetAb = sheet ? computeMatch(sheetRules, values) : '';
@@ -919,12 +1125,13 @@ export function runHistoryView(repo, module, env = process.env) {
       passedOnRerun: !!(lastParent && parentInfo.get(lastParent.id).passedOnRerun.includes(id)),
       lastError: lastErr.get(id) || null,
       timeline,
+      ...(withPartial ? { timelineAll: withPartial.map((p) => cellOf(p, id)) } : {}),
       inSheet: !!sh,
       inRuns: !!l,
       sheet: sh ? { gl: sh.gl, kc: sh.kc, failCategory: sh.failCategory, ab: sh.ab, fields: sh.fields } : null,
       category,
       computedAb,
-      abDiffers: !!(sh && sh.ab && sheetAb && norm(sh.ab) !== norm(sheetAb)),
+      abDiffers: !!(sh && sh.ab && sheetAb && norm(sh.ab) !== norm(sheetAb))
     };
   });
   const tcById = new Map(tcs.map((t) => [t.id, t]));
@@ -934,25 +1141,28 @@ export function runHistoryView(repo, module, env = process.env) {
     failingStreak: tcs.filter((t) => t.streak >= 3).map((t) => t.id),
     flaky: tcs.filter((t) => t.flakyRuns >= 1 || t.flips >= 2).map((t) => t.id),
     passedOnRerun: lastParent ? parentInfo.get(lastParent.id).passedOnRerun : [],
-    errors: [],
+    errors: []
   };
   // Error history over the shown runs; each error group of the latest run says since when and in how many runs.
   const infoOf = (id) => parentInfo.get(id);
   const errorsSeen = errorHistory(shownParents, infoOf);
   const seenByKey = new Map(errorsSeen.map((h) => [h.key, h]));
-  if (lastParent)
+  if (lastParent) {
     attention.errors = errorGroups(parentInfo.get(lastParent.id), lastParent.id)
       .slice(0, 15)
       .map((g) => {
         const h = seenByKey.get(g.key);
         return { ...g, seen: h ? { firstAt: h.firstAt, runs: h.runs, since: h.since } : null };
       });
+  }
 
   // Value counts of the sheet's columns that hold a few repeated values (RCA type, categories, statuses …).
   const breakdown = [];
   if (sheet) {
     const ab = new Map();
-    for (const t of tcs.filter((x) => x.inSheet)) ab.set(t.computedAb || '(empty)', (ab.get(t.computedAb || '(empty)') || 0) + 1);
+    for (const t of tcs.filter((x) => x.inSheet)) {
+      ab.set(t.computedAb || '(empty)', (ab.get(t.computedAb || '(empty)') || 0) + 1);
+    }
     breakdown.push({ name: 'Computed status', values: [...ab].sort((a, b) => b[1] - a[1]) });
     for (const c of sheet.columns) {
       const counted = new Map();
@@ -960,23 +1170,43 @@ export function runHistoryView(repo, module, env = process.env) {
         const v = r.fields[c.name] || '(empty)';
         counted.set(v, (counted.get(v) || 0) + 1);
       }
-      if (counted.size > 1 && counted.size <= 15 && [...counted.keys()].every((k) => k.length <= 60)) breakdown.push({ name: c.name, values: [...counted].sort((a, b) => b[1] - a[1]) });
+      if (counted.size > 1 && counted.size <= 15 && [...counted.keys()].every((k) => k.length <= 60)) {
+        breakdown.push({ name: c.name, values: [...counted].sort((a, b) => b[1] - a[1]) });
+      }
     }
   }
 
-  const lastRunAt = all.filter(included).map((r) => r.finishedAt || r.startedAt).sort().pop() || '';
+  const lastRunAt =
+    all
+      .filter(included)
+      .map((r) => r.finishedAt || r.startedAt)
+      .sort()
+      .pop() || '';
   const warnings = [];
-  if (sheetIssues.length)
+  if (sheetIssues.length) {
     warnings.push(
-      `The imported sheet does not fit the ${modCfg.sheetLayout === 'module' ? 'layout set for this module' : 'default sheet layout'}: ${sheetIssues.join('; ')}. Check the file, or give this module its own layout (modules.${mod}.sheet in run-history.config.json). Copy for the result column may land on the wrong cells until then.`,
+      `The imported sheet does not fit the ${modCfg.sheetLayout === 'module' ? 'layout set for this module' : 'default sheet layout'}: ${sheetIssues.join('; ')}. Check the file, or give this module its own layout (modules.${mod}.sheet in run-history.config.json). Copy for the result column may land on the wrong cells until then.`
     );
-  if (incomplete.length) warnings.push(`${incomplete.length} run file(s) are incomplete or not run-history files and are not shown: ${incomplete.slice(0, 3).join(', ')}`);
-  if (sheet && lastRunAt && sheet.at < lastRunAt) warnings.push('The sheet was imported before the latest run: import it again before copying the result column if rows were added or sorted.');
+  }
+  if (incomplete.length) {
+    warnings.push(
+      `${incomplete.length} run file(s) are incomplete or not run-history files and are not shown: ${incomplete.slice(0, 3).join(', ')}`
+    );
+  }
+  if (sheet && lastRunAt && sheet.at < lastRunAt) {
+    warnings.push(
+      'The sheet was imported before the latest run: import it again before copying the result column if rows were added or sorted.'
+    );
+  }
   if (sheet) {
     const notRun = sheet.rows.filter((r) => !latest.has(r.id)).length;
     const notInSheet = [...latest.keys()].filter((k) => !sheetById.has(k));
     if (notRun) warnings.push(`${notRun} TC(s) of the sheet have no recorded result yet.`);
-    if (notInSheet.length) warnings.push(`${notInSheet.length} recorded TC(s) are not in the sheet: ${notInSheet.slice(0, 5).join(', ')}${notInSheet.length > 5 ? ' …' : ''}`);
+    if (notInSheet.length) {
+      warnings.push(
+        `${notInSheet.length} recorded TC(s) are not in the sheet: ${notInSheet.slice(0, 5).join(', ')}${notInSheet.length > 5 ? ' …' : ''}`
+      );
+    }
   }
 
   const latestInfo = lastParent ? parentInfo.get(lastParent.id) : null;
@@ -1006,20 +1236,41 @@ export function runHistoryView(repo, module, env = process.env) {
           reruns: rerunsOf(lastParent.id).filter(included).length,
           scope: lastParent.scope,
           open: [...latestInfo.final].filter(([, s]) => s === 'Fail').map(([tc]) => tc),
-          categories: [...catList, ''].map((c) => [c || '(not set)', [...latestInfo.final].filter(([tc, s]) => s === 'Fail' && (latestInfo.cats.get(tc)?.value || '') === c).length]).filter(([, n]) => n),
+          categories: [...catList, '']
+            .map((c) => [
+              c || '(not set)',
+              [...latestInfo.final].filter(([tc, s]) => s === 'Fail' && (latestInfo.cats.get(tc)?.value || '') === c)
+                .length
+            ])
+            .filter(([, n]) => n)
         }
       : null,
     failCategories: catList,
     commands: commandsOf(config),
     recordCmd: mod ? recordCommand(repo, config, mod) : '',
-    tcIdPattern: typeof config.tcIdPattern === 'string' && config.tcIdPattern ? config.tcIdPattern : recorderLib.DEFAULT_TC_PATTERN,
+    tcIdPattern:
+      typeof config.tcIdPattern === 'string' && config.tcIdPattern
+        ? config.tcIdPattern
+        : recorderLib.DEFAULT_TC_PATTERN,
     rcaSheet: rcaTypes(config).length > 0,
     slow: slowTcs(shownParents, infoOf),
     errorHistory: errorsSeen.slice(0, 40),
-    grid: shownParents.map((p) => ({ id: p.id, at: p.startedAt, label: label(p), branch: p.branch, runner: p.runner })),
+    grid: shownParents.map(gridCol),
+    // With "Show partial runs": every included run, partial ones too (only when there is one to add).
+    ...(withPartial ? { trendAll: withPartial.map(trendPoint), gridAll: withPartial.map(gridCol) } : {}),
     tcs,
     attention,
-    sheet: sheet ? { file: sheet.file, tab: sheet.tab, at: sheet.at, headerRow: sheet.headerRow, columns: sheet.columns, letters: sheet.letters, rows: sheet.rows.length } : null,
+    sheet: sheet
+      ? {
+          file: sheet.file,
+          tab: sheet.tab,
+          at: sheet.at,
+          headerRow: sheet.headerRow,
+          columns: sheet.columns,
+          letters: sheet.letters,
+          rows: sheet.rows.length
+        }
+      : null,
     // No modules.<module>.sheet.columns.id in the config: a sheet can be imported (kept) but is shown only once it is set.
     sheetSetup,
     sheetLayout: modCfg.sheetLayout,
@@ -1036,9 +1287,9 @@ export function runHistoryView(repo, module, env = process.env) {
       branches: [...new Set(all.map((r) => r.branch).filter(Boolean))].sort(),
       runners: [...new Set(all.map((r) => r.runner).filter(Boolean))].sort(),
       submodules: [...new Set(tcs.map((t) => t.submodule).filter(Boolean))].sort(),
-      priorities: [...new Set(tcs.map((t) => t.priority).filter(Boolean))].sort(),
+      priorities: [...new Set(tcs.map((t) => t.priority).filter(Boolean))].sort()
     },
-    warnings,
+    warnings
   };
 }
 
@@ -1065,7 +1316,9 @@ export function runDetail(repo, module, runId, env = process.env) {
       attempts: x.attempts,
       duration: x.duration,
       error: x.error,
-      category: (isParent ? info?.final.get(x.tc) === 'Fail' : x.status === 'Fail') ? info?.cats.get(x.tc) || null : null,
+      category: (isParent ? info?.final.get(x.tc) === 'Fail' : x.status === 'Fail')
+        ? info?.cats.get(x.tc) || null
+        : null
     }))
     .sort((a, b) => STATUS_ORDER[a.final || a.status] - STATUS_ORDER[b.final || b.status] || a.tc.localeCompare(b.tc));
 
@@ -1078,7 +1331,10 @@ export function runDetail(repo, module, runId, env = process.env) {
     const prevFull = earlier.filter((p) => p.scope === 'full').pop();
     const prev = r.scope === 'full' ? prevFull : prevFull || earlier.pop();
     if (prev) {
-      const before = r.scope === 'partial' && m.laterOf(prev).includes(r) ? m.finalOf(prev, undefined, r.startedAt) : m.parentInfo.get(prev.id).final;
+      const before =
+        r.scope === 'partial' && m.laterOf(prev).includes(r)
+          ? m.finalOf(prev, undefined, r.startedAt)
+          : m.parentInfo.get(prev.id).final;
       const diff = diffFinals(before, info.final);
       if (r.scope === 'partial') diff.gone = [];
       compare = { with: { id: prev.id, at: prev.startedAt, label: m.label(prev), scope: prev.scope }, ...diff };
@@ -1097,7 +1353,10 @@ export function runDetail(repo, module, runId, env = process.env) {
       label: m.label(r),
       startedAt: r.startedAt,
       finishedAt: r.finishedAt,
-      durationS: Number.isFinite(started) && Number.isFinite(finished) ? Math.max(0, Math.round((finished - started) / 1000)) : null,
+      durationS:
+        Number.isFinite(started) && Number.isFinite(finished)
+          ? Math.max(0, Math.round((finished - started) / 1000))
+          : null,
       runStatus: r.runStatus,
       scope: r.scope,
       team: r.team,
@@ -1110,16 +1369,30 @@ export function runDetail(repo, module, runId, env = process.env) {
       open: info && isParent ? [...info.final].filter(([, s]) => s === 'Fail').map(([tc]) => tc) : [],
       counts: own,
       firstRate: info && isParent ? info.firstRate : passRate(own),
-      finalRate: info && isParent ? info.finalRate : null,
+      finalRate: info && isParent ? info.finalRate : null
     },
     rows,
-    reruns: isParent ? m.rerunsOf(r.id).map((x) => ({ id: x.id, rerunNo: x.rerunNo, startedAt: x.startedAt, include: m.included(x), counts: counts(x.rows.map((y) => y.status)) })) : [],
-    partials: isParent && m.included(r) ? m.laterOf(r).filter((x) => x.type === 'run').map((x) => ({ id: x.id, startedAt: x.startedAt, counts: counts(x.rows.map((y) => y.status)) })) : [],
+    reruns: isParent
+      ? m.rerunsOf(r.id).map((x) => ({
+          id: x.id,
+          rerunNo: x.rerunNo,
+          startedAt: x.startedAt,
+          include: m.included(x),
+          counts: counts(x.rows.map((y) => y.status))
+        }))
+      : [],
+    partials:
+      isParent && m.included(r)
+        ? m
+            .laterOf(r)
+            .filter((x) => x.type === 'run')
+            .map((x) => ({ id: x.id, startedAt: x.startedAt, counts: counts(x.rows.map((y) => y.status)) }))
+        : [],
     compare,
     errors: info && m.included(r) ? errorGroups(info, parentId, failing) : [],
     failCategories: m.catList,
     commands: commandsOf(m.config),
-    rcaSheet: rcaTypes(m.config).length > 0,
+    rcaSheet: rcaTypes(m.config).length > 0
   };
 }
 
@@ -1130,13 +1403,17 @@ export function runDetail(repo, module, runId, env = process.env) {
 const passed = (s) => s === 'Pass' || s === 'Flaky';
 /** What changed between two final results (TC → status): fixed, new failures, still failing, new TCs, TCs not run. */
 function diffFinals(before, now) {
-  const pick = (fn) => [...now].filter(([tc, s]) => fn(s, before.get(tc))).map(([tc]) => tc).sort();
+  const pick = (fn) =>
+    [...now]
+      .filter(([tc, s]) => fn(s, before.get(tc)))
+      .map(([tc]) => tc)
+      .sort();
   return {
     fixed: pick((s, b) => b === 'Fail' && passed(s)),
     broke: pick((s, b) => s === 'Fail' && passed(b)),
     still: pick((s, b) => s === 'Fail' && b === 'Fail'),
     added: pick((s, b) => b === undefined),
-    gone: [...before.keys()].filter((tc) => !now.has(tc)).sort(),
+    gone: [...before.keys()].filter((tc) => !now.has(tc)).sort()
   };
 }
 
@@ -1163,7 +1440,16 @@ export function compareRuns(repo, module, aId, bId, env = process.env) {
   if (a.startedAt > b.startedAt) [a, b] = [b, a];
   const side = (p) => {
     const i = m.parentInfo.get(p.id);
-    return { id: p.id, at: p.startedAt, label: m.label(p), branch: p.branch, commit: p.commit, scope: p.scope, finalRate: i.finalRate, counts: i.finalCounts };
+    return {
+      id: p.id,
+      at: p.startedAt,
+      label: m.label(p),
+      branch: p.branch,
+      commit: p.commit,
+      scope: p.scope,
+      finalRate: i.finalRate,
+      counts: i.finalCounts
+    };
   };
   return { a: side(a), b: side(b), ...diffFinals(m.parentInfo.get(a.id).final, m.parentInfo.get(b.id).final) };
 }
@@ -1193,16 +1479,21 @@ function slowTcs(parents, infoOf) {
       .map((x) => x.duration);
     if (past.length < 2) continue;
     const usual = median(past);
-    if (r.duration >= usual * SLOWER_RATIO && r.duration - usual >= SLOWER_MIN_S) slower.push({ id: r.tc, title: r.title, duration: r.duration, usual, runs: past.length });
+    if (r.duration >= usual * SLOWER_RATIO && r.duration - usual >= SLOWER_MIN_S) {
+      slower.push({ id: r.tc, title: r.title, duration: r.duration, usual, runs: past.length });
+    }
   }
   slower.sort((a, b) => b.duration - b.usual - (a.duration - a.usual));
   const times = parents.map((p) => secondsBetween(p.startedAt, p.finishedAt));
-  const before = times.slice(0, -1).filter((t) => t !== null).slice(-10);
+  const before = times
+    .slice(0, -1)
+    .filter((t) => t !== null)
+    .slice(-10);
   return {
     slowest,
     slower: slower.slice(0, 15),
     runTime: { latest: times[times.length - 1], usual: before.length ? median(before) : null, runs: before.length },
-    rules: { ratio: SLOWER_RATIO, minS: SLOWER_MIN_S },
+    rules: { ratio: SLOWER_RATIO, minS: SLOWER_MIN_S }
   };
 }
 
@@ -1218,7 +1509,14 @@ function errorHistory(parents, infoOf) {
       const e = s === 'Fail' ? info.errors.get(tc) : '';
       if (!e) continue;
       const key = errorKey(e);
-      const h = hist.get(key) || { key, firstAt: p.startedAt, firstRun: p.id, runs: new Set(), tcs: new Set(), category: '' };
+      const h = hist.get(key) || {
+        key,
+        firstAt: p.startedAt,
+        firstRun: p.id,
+        runs: new Set(),
+        tcs: new Set(),
+        category: ''
+      };
       if (h.lastRun !== p.id) h.tcs = new Set();
       h.runs.add(p.id);
       h.error = e;
@@ -1243,7 +1541,7 @@ function errorHistory(parents, infoOf) {
       since: parents.filter((p) => p.startedAt >= h.firstAt).length,
       open: h.lastRun === lastId,
       tcs: [...h.tcs].sort(),
-      category: h.category,
+      category: h.category
     }))
     .sort((a, b) => Number(b.open) - Number(a.open) || b.runs - a.runs || b.lastAt.localeCompare(a.lastAt));
 }
@@ -1292,14 +1590,30 @@ export function rcaSheet(repo, module, runId, env = process.env) {
       const t = typeOf(cat);
       const sh = bySheet.get(tc);
       // The TC ID has its own column: a title that starts with it ("TC-CMP-076 Verify …") is shown without it.
-      const title = String(sh?.title || info.first.get(tc)?.title || '').replace(new RegExp(`^\\s*${tc.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b\\s*[:\\-–]?\\s*`), '');
-      return [tc, [sh?.submodule, title].filter(Boolean).join(' - '), t?.type || '', t?.responsible || '', cat, info.errors.get(tc) || ''];
+      const title = String(sh?.title || info.first.get(tc)?.title || '').replace(
+        new RegExp(`^\\s*${tc.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b\\s*[:\\-–]?\\s*`),
+        ''
+      );
+      return [
+        tc,
+        [sh?.submodule, title].filter(Boolean).join(' - '),
+        t?.type || '',
+        t?.responsible || '',
+        cat,
+        info.errors.get(tc) || ''
+      ];
     });
   const notSet = rows.filter((r) => !r[2]).length;
   const c = info.finalCounts;
   const date = String(p.startedWritten || p.startedAt).slice(0, 10);
   const later = m.laterOf(p).length;
-  const what = [m.label(p), `${p.scope === 'partial' ? 'partial' : 'full'} run ${date}`, later ? `+ ${later} rerun(s)` : ''].filter(Boolean).join(', ');
+  const what = [
+    m.label(p),
+    `${p.scope === 'partial' ? 'partial' : 'full'} run ${date}`,
+    later ? `+ ${later} rerun(s)` : ''
+  ]
+    .filter(Boolean)
+    .join(', ');
   const lines = [
     ['RCA Type', 'Responsible', 'Failed cases'],
     ...types.map((t) => [t.type, t.responsible || '', rows.filter((r) => r[2] === t.type).length]),
@@ -1309,10 +1623,15 @@ export function rcaSheet(repo, module, runId, env = process.env) {
     [`Total executed (${what})`, '', c.Pass + c.Flaky + c.Fail],
     [],
     ['Test Case ID', 'Module / Feature', 'RCA Type', 'Responsible', 'RCA', `Details (run ${date})`],
-    ...rows,
+    ...rows
   ];
   const title = String(m.modCfg.title || m.mod).replace(/[\\/:*?"<>|]/g, '-');
-  return { name: `RCA ${title} - ${date}.csv`, csv: `${lines.map((l) => l.map(csvField).join(',')).join('\r\n')}\r\n`, failed: rows.length, notSet };
+  return {
+    name: `RCA ${title} - ${date}.csv`,
+    csv: `${lines.map((l) => l.map(csvField).join(',')).join('\r\n')}\r\n`,
+    failed: rows.length,
+    notSet
+  };
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -1336,7 +1655,12 @@ export function aiTriagePlan(repo, { module, runId, key } = {}, env = process.en
   });
   const prompt = [
     'Triage one group of failing Playwright tests in this repo. Read-only: do not edit files and do not run any tests.',
-    `Module: tests/${m.mod}. Run of ${String(p.startedWritten || p.startedAt).slice(0, 16).replace('T', ' ')} on branch ${p.branch || 'unknown'}${p.commit ? ` @ ${p.commit}` : ''}${p.env ? ` against ${p.env}` : ''}.`,
+    `Module: tests/${m.mod}. Run of ${String(p.startedWritten || p.startedAt)
+      .slice(0, 16)
+      .replace(
+        'T',
+        ' '
+      )} on branch ${p.branch || 'unknown'}${p.commit ? ` @ ${p.commit}` : ''}${p.env ? ` against ${p.env}` : ''}.`,
     `These ${g.tcs.length} TC(s) failed with the same error (first line; numbers may differ per TC):`,
     g.error,
     'TCs:',
@@ -1347,11 +1671,16 @@ export function aiTriagePlan(repo, { module, runId, key } = {}, env = process.en
     '2. The evidence: file and line, and what the error shows.',
     '3. What would confirm it, and the fix when it is on the test side.',
     m.catList.length ? `End with one line "Category: <one of: ${m.catList.join(' | ')}>".` : '',
-    `Keep it under 30 lines. ${AI_DATA_NOTE}`,
+    `Keep it under 30 lines. ${AI_DATA_NOTE}`
   ]
     .filter(Boolean)
     .join('\n');
-  return { prompt, label: `AI triage: ${g.tcs.length} TC(s) of ${m.modCfg.title || m.mod}`, module: m.mod, count: g.tcs.length };
+  return {
+    prompt,
+    label: `AI triage: ${g.tcs.length} TC(s) of ${m.modCfg.title || m.mod}`,
+    module: m.mod,
+    count: g.tcs.length
+  };
 }
 
 /**
@@ -1367,7 +1696,13 @@ export function aiCategoryPlan(repo, { module, runId } = {}, env = process.env) 
   const info = m.parentInfo.get(p.id);
   const groups = errorGroups(info, p.id).filter((g) => g.cats.every((c) => !c));
   if (!groups.length) return { error: 'every failure of this run already has a category or a suggestion' };
-  const list = groups.slice(0, 20).map((g, i) => ({ id: `g${i + 1}`, key: g.key, error: g.error, tcs: g.tcs, spec: info.first.get(g.tcs[0])?.spec || '' }));
+  const list = groups.slice(0, 20).map((g, i) => ({
+    id: `g${i + 1}`,
+    key: g.key,
+    error: g.error,
+    tcs: g.tcs,
+    spec: info.first.get(g.tcs[0])?.spec || ''
+  }));
   const prompt = [
     'Suggest a fail category for each group of failing Playwright tests below (this repo). Read-only: do not edit files and do not run any tests.',
     // No quotes or line structure the answer depends on: on Windows the prompt passes a .cmd shim that drops quotes
@@ -1375,16 +1710,19 @@ export function aiCategoryPlan(repo, { module, runId } = {}, env = process.env) 
     `Categories (use one of these, written exactly as here): ${m.catList.join(' ; ')}`,
     `You may read the spec files named to decide. ${AI_DATA_NOTE}`,
     'Groups (id, TCs, spec, then the error):',
-    ...list.map((g) => `${g.id} (${g.tcs.length} TC(s): ${g.tcs.slice(0, 5).join(', ')}${g.tcs.length > 5 ? ' …' : ''}${g.spec ? `; ${g.spec}` : ''}): ${g.error}`),
+    ...list.map(
+      (g) =>
+        `${g.id} (${g.tcs.length} TC(s): ${g.tcs.slice(0, 5).join(', ')}${g.tcs.length > 5 ? ' …' : ''}${g.spec ? `; ${g.spec}` : ''}): ${g.error}`
+    ),
     'End your answer with one line per group you can decide, each on its own line in exactly this form (leave out a group when unsure):',
     'SUGGEST <group id> :: <category> :: <one short sentence why>',
-    'For example: SUGGEST g1 :: <a category from the list> :: <why>',
+    'For example: SUGGEST g1 :: <a category from the list> :: <why>'
   ].join('\n');
   return {
     prompt,
     label: `AI fail categories: ${list.length} error group(s) of ${m.modCfg.title || m.mod}`,
     request: { module: m.mod, runId: p.id, groups: list.map(({ id, key }) => ({ id, key })) },
-    count: list.length,
+    count: list.length
   };
 }
 
@@ -1394,7 +1732,11 @@ export function saveAiCategories(repo, request, answer, env = process.env) {
   if (m.early || !Array.isArray(request?.groups)) return { saved: 0, of: 0 };
   const text = String(answer || '');
   // The asked form: one "SUGGEST g1 :: <category> :: <why>" line per group (markdown bullets or backticks tolerated).
-  let list = [...text.matchAll(/^[\s>*`-]*SUGGEST\s+(g\d+)\s*::\s*(.+?)\s*::\s*(.*?)[\s`]*$/gim)].map((x) => ({ id: x[1], category: x[2], why: x[3] }));
+  let list = [...text.matchAll(/^[\s>*`-]*SUGGEST\s+(g\d+)\s*::\s*(.+?)\s*::\s*(.*?)[\s`]*$/gim)].map((x) => ({
+    id: x[1],
+    category: x[2],
+    why: x[3]
+  }));
   if (!list.length) {
     // An answer in JSON instead ({"suggestions":[{"id","category","why"}]}), in a code block or bare.
     const tries = [...text.matchAll(/```(?:json)?\s*([\s\S]*?)```/g)].map((x) => x[1]).reverse();
@@ -1417,10 +1759,20 @@ export function saveAiCategories(repo, request, answer, env = process.env) {
   for (const s of list) {
     const key = keyOf.get(String(s?.id || '').toLowerCase());
     // Written exactly as in the config, apart from case and outer quotes.
-    const asked = String(s?.category || '').trim().replace(/^["'`]+|["'`]+$/g, '').toLowerCase();
+    const asked = String(s?.category || '')
+      .trim()
+      .replace(/^["'`]+|["'`]+$/g, '')
+      .toLowerCase();
     const value = m.catList.find((c) => c.toLowerCase() === asked) || '';
     if (!key || !value) continue;
-    byKey[key] = { value, why: String(s.why || '').replace(/[\u0000-\u001f]/g, ' ').slice(0, 300), at: new Date().toISOString() };
+    byKey[key] = {
+      value,
+      why: String(s.why || '')
+        // eslint-disable-next-line no-control-regex -- strips control characters on purpose
+        .replace(/[\u0000-\u001f]/g, ' ')
+        .slice(0, 300),
+      at: new Date().toISOString()
+    };
     saved++;
   }
   if (saved) writeJson(aiCategoriesFile(repo.name, m.mod, env), { version: 1, byKey });
@@ -1470,13 +1822,29 @@ export function rerunPlan(repo, { module, runId, tcs } = {}, env = process.env, 
   // Same rule as /qa rerun: a host that does not say it is a test environment is treated as production. The rerun
   // goes to the base URL the repo holds now, so an empty recorded host is only accepted when the repo's recorder checks
   // that host itself before it starts (rerunChecksHost in its config).
-  if (parent.env && looksLikeProd(parent.env)) return { error: `the run was recorded on ${parent.env}, which does not look like a test environment; re-run it from a terminal if that is intended` };
-  if (!parent.env && m.config.rerunChecksHost !== true) return { error: 'the run has no recorded host, and this repo’s recorder does not check the host before a rerun; re-run it from a terminal' };
+  if (parent.env && looksLikeProd(parent.env)) {
+    return {
+      error: `the run was recorded on ${parent.env}, which does not look like a test environment; re-run it from a terminal if that is intended`
+    };
+  }
+  if (!parent.env && m.config.rerunChecksHost !== true) {
+    return {
+      error:
+        'the run has no recorded host, and this repo’s recorder does not check the host before a rerun; re-run it from a terminal'
+    };
+  }
   const info = m.parentInfo.get(parent.id);
   const open = [...info.final].filter(([, s]) => s === 'Fail').map(([tc]) => tc);
   let some = null;
   if (tcs !== undefined && tcs !== null) {
-    if (!Array.isArray(tcs) || !tcs.length || tcs.length > 300 || tcs.some((t) => typeof t !== 'string' || !TC_OK.test(t))) return { error: 'the TC list is not valid' };
+    if (
+      !Array.isArray(tcs) ||
+      !tcs.length ||
+      tcs.length > 300 ||
+      tcs.some((t) => typeof t !== 'string' || !TC_OK.test(t))
+    ) {
+      return { error: 'the TC list is not valid' };
+    }
     some = [...new Set(tcs)];
     const closed = some.filter((t) => !open.includes(t));
     if (closed.length) return { error: `not failing in this run (any more): ${closed.slice(0, 5).join(', ')}` };
@@ -1489,12 +1857,18 @@ export function rerunPlan(repo, { module, runId, tcs } = {}, env = process.env, 
   const tpl = some ? c.rerunSome : c.rerunAll;
   if (!tpl) return { error: `the repo's run-history.config.json has no rerunCommand.${some ? 'some' : 'all'}` };
   const words = splitCommand(tpl);
-  if (!words || words.length < 2 || !/^node(\.exe)?$/i.test(words[0])) return { error: 'rerunCommand must start with: node <script in the repo, or {recorder}/<script>>' };
+  if (!words || words.length < 2 || !/^node(\.exe)?$/i.test(words[0])) {
+    return { error: 'rerunCommand must start with: node <script in the repo, or {recorder}/<script>>' };
+  }
   const sc = resolveScript(repo.path, words[1], 'rerunCommand');
   if (sc.error) return sc;
   const { full } = sc;
   const script = sc.shown;
-  const values = { run: parent.id, module: m.mod, tcs: some ? some.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') : '' };
+  const values = {
+    run: parent.id,
+    module: m.mod,
+    tcs: some ? some.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') : ''
+  };
   const args = [full, ...words.slice(2).map((w) => w.replace(/\{(run|module|tcs)\}/g, (_, k) => values[k]))];
   const count = some ? some.length : open.length;
   return {
@@ -1506,11 +1880,12 @@ export function rerunPlan(repo, { module, runId, tcs } = {}, env = process.env, 
     target: `${m.mod} · ${parent.id}`,
     module: m.mod,
     runId: parent.id,
-    count,
+    count
   };
 }
 
-const h = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const h = (s) =>
+  String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const COLOR = { Pass: '#2b8a3e', Fail: '#c92a2a', Flaky: '#e67700', Skipped: '#868e96' };
 /** Local date and time of an ISO stamp, e.g. 2026-12-10 20:40. */
 const localTime = (iso) => {
@@ -1522,28 +1897,41 @@ const localTime = (iso) => {
 
 /** A printable report of the screen (plain HTML, chart in SVG): print it to PDF from the browser. */
 export function runHistoryReport(v) {
-  if (!v.latestRun) return `<!doctype html><meta charset="utf-8"><title>Run history</title><p>No recorded runs for ${h(v.module || '')}.</p>`;
+  if (!v.latestRun) {
+    return `<!doctype html><meta charset="utf-8"><title>Run history</title><p>No recorded runs for ${h(v.module || '')}.</p>`;
+  }
   const W = 640;
   const H = 160;
   const pts = (k) =>
     v.trend
-      .map((t, i) => (t[k] == null ? null : `${(v.trend.length > 1 ? (i / (v.trend.length - 1)) * (W - 20) : 0) + 10},${H - 10 - (t[k] / 100) * (H - 20)}`))
+      .map((t, i) =>
+        t[k] === null || t[k] === undefined
+          ? null
+          : `${(v.trend.length > 1 ? (i / (v.trend.length - 1)) * (W - 20) : 0) + 10},${H - 10 - (t[k] / 100) * (H - 20)}`
+      )
       .filter(Boolean)
       .join(' ');
   const l = v.latestRun;
-  const att = (title, list) => `<h3>${h(title)} (${list.length})</h3><p>${list.length ? list.map(h).join(', ') : 'None'}</p>`;
+  const att = (title, list) =>
+    `<h3>${h(title)} (${list.length})</h3><p>${list.length ? list.map(h).join(', ') : 'None'}</p>`;
   return `<!doctype html><html><head><meta charset="utf-8"><title>Run history · ${h(v.moduleTitle)}</title>
 <style>body{font:13px/1.5 system-ui,Segoe UI,Arial;margin:28px;color:#1f2933}h1{margin:0 0 4px}h2{margin-top:24px;border-bottom:1px solid #ddd}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ddd;padding:4px 6px;text-align:left;font-size:12px}.k{display:inline-block;margin-right:18px}.k b{font-size:18px;display:block}</style></head><body>
 <h1>Run history · ${h(v.moduleTitle)}</h1><div>${h(v.repo)} · latest run ${h(l.id)} · ${h(localTime(l.at))} · ${h(l.branch)} · ${h(l.runner)}${l.label ? ` · ${h(l.label)}` : ''}</div>
-<h2>Latest run</h2>${['Pass', 'Fail', 'Flaky', 'Skipped'].map((s) => `<span class="k"><b style="color:${COLOR[s]}">${l.final[s]}</b>${s}</span>`).join('')}<span class="k"><b>${l.firstRate == null ? '—' : `${l.firstRate}%`}</b>first run</span><span class="k"><b>${l.finalRate == null ? '—' : `${l.finalRate}%`}</b>after ${l.reruns} rerun(s)</span>
+<h2>Latest run</h2>${['Pass', 'Fail', 'Flaky', 'Skipped'].map((s) => `<span class="k"><b style="color:${COLOR[s]}">${l.final[s]}</b>${s}</span>`).join('')}<span class="k"><b>${l.firstRate === null || l.firstRate === undefined ? '—' : `${l.firstRate}%`}</b>first run</span><span class="k"><b>${l.finalRate === null || l.finalRate === undefined ? '—' : `${l.finalRate}%`}</b>after ${l.reruns} rerun(s)</span>
 <h2>Pass rate, last ${v.trend.length} run(s)</h2><svg width="${W}" height="${H}" style="border:1px solid #eee"><polyline fill="none" stroke="#868e96" stroke-width="2" stroke-dasharray="4 3" points="${pts('firstRate')}"/><polyline fill="none" stroke="#3b5bdb" stroke-width="2" points="${pts('finalRate')}"/></svg><div><span style="color:#3b5bdb">━</span> final &nbsp; <span style="color:#868e96">┅</span> first run</div>
 ${v.failCategories?.length && l.final.Fail ? `<h2>Fail categories, latest run</h2>${l.categories.map(([c, n]) => `<span class="k"><b>${n}</b>${h(c)}</span>`).join('')}` : ''}
 <h2>Needs attention</h2>${att('New failures', v.attention.newFailures)}${att('Failing 3+ runs in a row', v.attention.failingStreak)}${att('Flaky', v.attention.flaky)}${att('Passed on rerun (latest run)', v.attention.passedOnRerun)}
 <h2>Runs</h2><table><tr><th>Started</th><th>Run</th><th>Label</th><th>Branch</th><th>Runner</th><th>Pass</th><th>Fail</th><th>Flaky</th><th>Skipped</th><th>First %</th><th>Final %</th><th>In</th></tr>${v.runs
-    .map((r) => `<tr><td>${h(localTime(r.startedAt))}</td><td>${h(r.type === 'rerun' ? `↳ rerun ${r.rerunNo}` : r.id)}</td><td>${h(r.label)}</td><td>${h(r.branch)}</td><td>${h(r.runner)}</td><td>${r.counts.Pass}</td><td>${r.counts.Fail}</td><td>${r.counts.Flaky}</td><td>${r.counts.Skipped}</td><td>${r.firstRate ?? ''}</td><td>${r.finalRate ?? ''}</td><td>${r.include ? 'yes' : 'no'}</td></tr>`)
+    .map(
+      (r) =>
+        `<tr><td>${h(localTime(r.startedAt))}</td><td>${h(r.type === 'rerun' ? `↳ rerun ${r.rerunNo}` : r.id)}</td><td>${h(r.label)}</td><td>${h(r.branch)}</td><td>${h(r.runner)}</td><td>${r.counts.Pass}</td><td>${r.counts.Fail}</td><td>${r.counts.Flaky}</td><td>${r.counts.Skipped}</td><td>${r.firstRate ?? ''}</td><td>${r.finalRate ?? ''}</td><td>${r.include ? 'yes' : 'no'}</td></tr>`
+    )
     .join('')}</table>
 <h2>TCs</h2><table><tr><th>TC</th><th>Title</th><th>Latest</th><th>Fail category</th><th>Previous</th><th>Streak</th><th>Flips</th>${v.sheet ? '<th>Computed status</th>' : ''}<th>Last error</th></tr>${v.tcs
-    .map((t) => `<tr><td>${h(t.id)}</td><td>${h(t.title)}</td><td style="color:${COLOR[t.latest] || '#555'}">${h(t.latest || '—')}${t.passedOnRerun ? ' (rerun)' : ''}</td><td>${h(t.category?.value ? `${t.category.value}${t.category.source === 'set' ? '' : t.category.source === 'ai' ? ' (AI suggestion)' : ' (suggested)'}` : '')}</td><td>${h(t.previous)}</td><td>${t.streak || ''}</td><td>${t.flips || ''}</td>${v.sheet ? `<td>${h(t.computedAb)}</td>` : ''}<td>${h(t.lastError?.error || '')}</td></tr>`)
+    .map(
+      (t) =>
+        `<tr><td>${h(t.id)}</td><td>${h(t.title)}</td><td style="color:${COLOR[t.latest] || '#555'}">${h(t.latest || '—')}${t.passedOnRerun ? ' (rerun)' : ''}</td><td>${h(t.category?.value ? `${t.category.value}${t.category.source === 'set' ? '' : t.category.source === 'ai' ? ' (AI suggestion)' : ' (suggested)'}` : '')}</td><td>${h(t.previous)}</td><td>${t.streak || ''}</td><td>${t.flips || ''}</td>${v.sheet ? `<td>${h(t.computedAb)}</td>` : ''}<td>${h(t.lastError?.error || '')}</td></tr>`
+    )
     .join('')}</table>
 <p style="color:#868e96">Recorded runs use one retry: a TC that passes only on the retry is Flaky, never Pass. Generated ${h(localTime(new Date().toISOString()))}.</p></body></html>`;
 }

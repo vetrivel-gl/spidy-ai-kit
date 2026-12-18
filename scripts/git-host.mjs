@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Git host helpers shared by /ship and the PR review-comment script.
  * GitHub only (test automation hosts its repos on GitHub). Tokens come from env only.
  */
@@ -44,4 +44,3 @@ export function githubToken() {
 export function githubApiBase(host) {
   return normalizeGitHubApiBase(process.env.GITHUB_API_URL || host);
 }
-

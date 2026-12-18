@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Read-only repo inspection helpers for the hybrid scripts (run-context, check-rules, run-doctor, ...).
  * Zero dependencies. Never reads env VALUES for display, never writes to the target repo, never uses the network.
  */
@@ -12,7 +12,7 @@ import { hostOf } from './redact.mjs';
 import { loadProject } from './project.mjs';
 
 const LIB_DIR = path.dirname(fileURLToPath(import.meta.url));
-/** The kit checkout this script lives in (scripts/lib â†’ kit root). */
+/** The kit checkout this script lives in (scripts/lib → kit root). */
 export const KIT_ROOT = path.resolve(LIB_DIR, '..', '..');
 
 export const norm = (p) => String(p).replace(/\\/g, '/');
@@ -169,7 +169,7 @@ export function resolveRulesDir(env = process.env) {
   if (env.AI_KIT_HOME) candidates.push({ dir: path.join(env.AI_KIT_HOME, 'rules'), source: 'AI_KIT_HOME' });
   candidates.push({ dir: path.join(os.homedir(), '.ai-kit', 'rules'), source: 'home' });
   candidates.push({ dir: path.join(KIT_ROOT, 'rules'), source: 'kit' });
-  const core = loadProject(env).rules.core;
+  const { core } = loadProject(env).rules;
   for (const c of candidates) if (exists(path.join(c.dir, core))) return { ...c, dir: norm(path.resolve(c.dir)) };
   return null;
 }
@@ -361,4 +361,3 @@ export function kitVersion() {
 export function cap(list, n) {
   return { items: list.slice(0, n), more: Math.max(0, list.length - n) };
 }
-

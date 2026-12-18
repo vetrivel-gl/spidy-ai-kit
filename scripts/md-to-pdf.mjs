@@ -13,7 +13,7 @@ import path from 'node:path';
 
 const input = process.argv[2];
 if (!input || input === '--help' || input === '-h') {
-  console.log(`Usage: node <ai-kit>/scripts/md-to-pdf.mjs <file.md>`);
+  console.log('Usage: node <ai-kit>/scripts/md-to-pdf.mjs <file.md>');
   process.exit(input ? 0 : 1);
 }
 

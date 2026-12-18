@@ -87,16 +87,17 @@ export function formatHistory(runs) {
   ];
   runs.forEach((r, i) =>
     lines.push(
-      `| ${i + 1} · ${String(r.at).slice(0, 10)} | ${r.report} | ${r.counts?.total ?? '—'} | ${r.counts?.failed ?? '—'} | ${r.counts?.flaky ?? '—'} | ${r.passRate == null ? '—' : `${r.passRate}%`} |`
+      `| ${i + 1} · ${String(r.at).slice(0, 10)} | ${r.report} | ${r.counts?.total ?? '—'} | ${r.counts?.failed ?? '—'} | ${r.counts?.flaky ?? '—'} | ${r.passRate === null || r.passRate === undefined ? '—' : `${r.passRate}%`} |`
     )
   );
-  const first = runs.find((r) => r.passRate != null);
-  const last = [...runs].reverse().find((r) => r.passRate != null);
-  if (first && last && first !== last)
+  const first = runs.find((r) => r.passRate !== null && r.passRate !== undefined);
+  const last = [...runs].reverse().find((r) => r.passRate !== null && r.passRate !== undefined);
+  if (first && last && first !== last) {
     lines.push(
       '',
       `Pass rate ${first.passRate}% → ${last.passRate}% (${last.passRate >= first.passRate ? '+' : ''}${Math.round((last.passRate - first.passRate) * 10) / 10} points).`
     );
+  }
   lines.push(
     '',
     `## Flaky candidates (${a.flakyCandidates.length})`,
@@ -106,8 +107,9 @@ export function formatHistory(runs) {
   );
   if (a.flakyCandidates.length) {
     lines.push('| Test | Timeline (P pass · F fail · ~ flaky · - not in run) | Flips |', '|---|---|---|');
-    for (const t of a.flakyCandidates.slice(0, 15))
+    for (const t of a.flakyCandidates.slice(0, 15)) {
       lines.push(`| ${name(t.key).replace(/\|/g, '/')} | ${t.runsSeen.join(' ')} | ${t.flips} |`);
+    }
   } else lines.push('None yet.');
   lines.push('', `## Failing in every run (${a.alwaysFailing.length})`, '');
   lines.push(
@@ -121,15 +123,17 @@ export function formatHistory(runs) {
   lines.push('', `## Groups that keep coming back (${a.recurring.length})`, '');
   if (a.recurring.length) {
     lines.push('| Type | Seen in runs | Tests last time | Error |', '|---|---|---|---|');
-    for (const g of a.recurring.slice(0, 10))
+    for (const g of a.recurring.slice(0, 10)) {
       lines.push(
         `| ${g.kind} | ${g.runs}/${runs.length} | ${g.lastTests} | ${String(g.error).replace(/\|/g, '/').slice(0, 100)} |`
       );
+    }
   } else lines.push('None.');
   lines.push('', 'What next?');
   const opts = [];
-  if (a.alwaysFailing.length)
+  if (a.alwaysFailing.length) {
     opts.push('`/qa triage` then `/qa rerun group <n> yes` — start with tests failing every run');
+  }
   if (a.flakyCandidates.length) opts.push('`/qa rerun "<test title>" yes` with `x5` — confirm a flaky candidate');
   opts.push('`/qa locators` — fragile locators across the suite');
   opts.push('`stop`');

@@ -16,7 +16,7 @@ import { stripHtmlReport } from '../dashboard/html-report.mjs';
 import { isMain, parseArgs, usageError } from './lib/args.mjs';
 
 const TOOL = 'strip-html-report';
-const USAGE = `Usage: node <ai-kit>/scripts/strip-html-report.mjs <report folder> <copy folder> [--force] [--json]`;
+const USAGE = 'Usage: node <ai-kit>/scripts/strip-html-report.mjs <report folder> <copy folder> [--force] [--json]';
 const mb = (n) => `${(n / 1048576).toFixed(n < 10 * 1048576 ? 1 : 0)} MB`;
 
 export function main(argv = process.argv.slice(2)) {
@@ -42,7 +42,7 @@ export function main(argv = process.argv.slice(2)) {
   const d = r.dropped;
   process.stdout.write(
     `HTML-only copy written: ${rest[1]} (${mb(r.bytesBefore)} → ${mb(r.bytesAfter)}).\n` +
-      `${r.tests} tests; left out ${d.screenshots} screenshot(s), ${d.videos} video(s), ${d.traces} trace(s)${d.other ? `, ${d.other} other file(s)` : ''}; kept ${r.kept} text attachment(s).\n`,
+      `${r.tests} tests; left out ${d.screenshots} screenshot(s), ${d.videos} video(s), ${d.traces} trace(s)${d.other ? `, ${d.other} other file(s)` : ''}; kept ${r.kept} text attachment(s).\n`
   );
   return 0;
 }

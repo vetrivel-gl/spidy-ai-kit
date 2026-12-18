@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env node
+#!/usr/bin/env node
 /**
  * Rule drift: keeps the repo's AGENTS.md and the global test automation rules from becoming two sources of truth.
  *
@@ -6,7 +6,7 @@
  *   node scripts/check-rule-drift.mjs --rules-a <dir> --rules-b <dir> [--json]      (kit maintainers: compare two rule sets)
  *
  * Repo mode reports (a) missing pointer to the global rules, (b) verbatim / near-duplicate overlap that should be a
- * pointer instead, (c) repo rules that contradict the global ones. Exit: 0 no findings Â· 1 findings Â· 2 usage/path.
+ * pointer instead, (c) repo rules that contradict the global ones. Exit: 0 no findings · 1 findings · 2 usage/path.
  * Severity: contradiction = fail; missing pointer / overlap = warn.
  */
 import fs from 'node:fs';
@@ -101,21 +101,27 @@ function contradictions(text, kind) {
       /\b(allow(?:ed)?|ok|fine|may use|can use|use)\b[^.\n]*\b(waitForTimeout|fixed (?:sleep|wait)s?|sleeps?)\b/i.test(
         l
       )
-    )
+    ) {
       add('C-2.1', 'allows sleeps / waitForTimeout; the global rule bans them');
-    if (/process\.env\.\w+\s*\|\|\s*['"`]/.test(l))
+    }
+    if (/process\.env\.\w+\s*\|\|\s*['"`]/.test(l)) {
       add('C-3.1', "shows process.env.X || 'fallback' as acceptable; a missing secret must throw");
+    }
     if (
       kind !== 'api' &&
       /\b(skip|test\.skip)\b[^.\n]*\b(missing|no)\b[^.\n]*\b(credential|data|role|fixture|env)/i.test(l)
-    )
+    ) {
       add('C-5.1', 'skips a test when data/role/env is missing; the global rule is to throw a clear error');
-    if (/\b(add|raise|increase|bump)\b[^.\n]*\b(retries|timeouts?)\b[^.\n]*\b(flak|hide|green|pass)/i.test(l))
+    }
+    if (/\b(add|raise|increase|bump)\b[^.\n]*\b(retries|timeouts?)\b[^.\n]*\b(flak|hide|green|pass)/i.test(l)) {
       add('C-2.4', 'raises retries/timeouts to hide a flake; the global rule bans it');
-    if (/\b(weaken|loosen|remove|relax)\b[^.\n]*\b(assert|expect)/i.test(l))
+    }
+    if (/\b(weaken|loosen|remove|relax)\b[^.\n]*\b(assert|expect)/i.test(l)) {
       add('C-1.5', 'weakens or removes an assertion to turn a run green');
-    if (/\b(page objects?|pages?)\b[^.\n]*\b(may|can|should)\b[^.\n]*\bexpect\b/i.test(l))
+    }
+    if (/\b(page objects?|pages?)\b[^.\n]*\b(may|can|should)\b[^.\n]*\bexpect\b/i.test(l)) {
       add('C-3', 'lets page objects assert; specs own every assertion');
+    }
   });
   return found;
 }
@@ -213,7 +219,7 @@ export function checkDrift({
     if ([...Array(p.end - p.line + 1).keys()].some((o) => covered.has(p.line + o))) continue;
     const sh = shingles(p.text);
     const hit = gparas.find((g) => jaccard(sh, g.sh) >= 0.8);
-    if (hit)
+    if (hit) {
       res.findings.push({
         type: 'overlap',
         severity: 'warn',
@@ -221,6 +227,7 @@ export function checkDrift({
         endLine: p.end,
         detail: `paragraph at AGENTS.md ${p.line}-${p.end} is a near-duplicate of ${hit.file}:${hit.line}. Point to the rule instead.`
       });
+    }
   }
   res.findings.push(...contradictions(text, k).slice(0, 20));
   res.findings = res.findings.slice(0, 40);
@@ -250,19 +257,22 @@ export function compareRules(dirA, dirB) {
   const b = ruleMap(dirB);
   const findings = [];
   for (const [id, t] of a) {
-    if (!b.has(id))
+    if (!b.has(id)) {
       findings.push({ type: 'only-in-a', severity: 'warn', ruleId: id, detail: `${id} exists only in ${dirA}` });
-    else if (b.get(id) !== t)
+    } else if (b.get(id) !== t) {
       findings.push({
         type: 'changed',
         severity: 'warn',
         ruleId: id,
         detail: `${id} text differs between the two sets`
       });
+    }
   }
-  for (const id of b.keys())
-    if (!a.has(id))
+  for (const id of b.keys()) {
+    if (!a.has(id)) {
       findings.push({ type: 'only-in-b', severity: 'warn', ruleId: id, detail: `${id} exists only in ${dirB}` });
+    }
+  }
   return {
     tool: 'check-rule-drift',
     version: 1,
@@ -285,8 +295,9 @@ function main() {
     return;
   }
   if (Boolean(flags['rules-a']) !== Boolean(flags['rules-b'])) errors.push('--rules-a and --rules-b go together');
-  if (flags.kind && !['ui', 'api', 'generic', 'auto'].includes(flags.kind))
+  if (flags.kind && !['ui', 'api', 'generic', 'auto'].includes(flags.kind)) {
     errors.push('--kind must be ui, api, generic or auto');
+  }
   if (errors.length) {
     process.exitCode = usageError('check-rule-drift', errors, USAGE);
     return;
@@ -321,17 +332,17 @@ function main() {
   }
   if (flags.json) console.log(JSON.stringify(res, null, 2));
   else {
-    if (res.mode === 'compare') console.log(`rule sets: A ${res.rulesA} rule(s) Â· B ${res.rulesB} rule(s)`);
-    else console.log(`rule drift Â· ${res.repo} Â· kind ${res.kind} Â· AGENTS.md ${res.agentsMd || 'none'}`);
+    if (res.mode === 'compare') console.log(`rule sets: A ${res.rulesA} rule(s) · B ${res.rulesB} rule(s)`);
+    else console.log(`rule drift · ${res.repo} · kind ${res.kind} · AGENTS.md ${res.agentsMd || 'none'}`);
     for (const n of res.notes || []) console.log(`note: ${n}`);
-    for (const f of res.findings)
+    for (const f of res.findings) {
       console.log(
         `${f.severity === 'fail' ? 'FAIL' : 'warn'}  ${f.type}${f.ruleId ? ` ${f.ruleId}` : ''}${f.line ? ` @${f.line}` : ''}: ${f.detail}`
       );
+    }
     if (!res.findings.length) console.log('no drift');
   }
   process.exitCode = res.findings.length ? 1 : 0;
 }
 
 if (isMain(import.meta.url)) main();
-

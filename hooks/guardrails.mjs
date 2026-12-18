@@ -1,6 +1,6 @@
-﻿#!/usr/bin/env node
+#!/usr/bin/env node
 /**
- * your project AI kit â€” guardrails. A PreToolUse hook for Claude Code (and, opt-in, Cursor's before-shell / before-read
+ * your project AI kit — guardrails. A PreToolUse hook for Claude Code (and, opt-in, Cursor's before-shell / before-read
  * hooks). It reads one tool call on stdin and blocks it, asks the user, or stays silent (the normal permission flow).
  * It never answers "allow", so it can only make the agent safer, never skip a prompt. No network, no model.
  *
@@ -292,7 +292,7 @@ const WRAPPERS = new Set(['sudo', 'env', 'command', 'exec', 'time', 'nohup', 'ca
 /** Name of the program (lower case, no path, no .exe), leading VAR=value assignments and wrappers removed. */
 export function normalize(seg) {
   const envs = {};
-  let w = [...seg.words];
+  const w = [...seg.words];
   while (w.length && /^[A-Za-z_][A-Za-z0-9_]*=/.test(w[0])) {
     const k = w[0].slice(0, w[0].indexOf('='));
     envs[k] = w[0].slice(k.length + 1);
@@ -370,8 +370,9 @@ export function hostKind(host, cfg, env = process.env) {
   const list = (v) =>
     (Array.isArray(v) ? v : String(v || '').split(',')).map((x) => String(x).trim().toLowerCase()).filter(Boolean);
   const under = (d) => h === d || h.endsWith(`.${d}`);
-  if (list(cfg.nonProductionHosts).some(under) || list(env.KC_NONPROD_HOSTS).some((x) => h.includes(x)))
+  if (list(cfg.nonProductionHosts).some(under) || list(env.KC_NONPROD_HOSTS).some((x) => h.includes(x))) {
     return 'nonprod';
+  }
   if (list(env.KC_PROD_HOSTS).some((x) => h.includes(x))) return 'prod';
   if (NONPROD.test(h)) return 'nonprod';
   if (list(cfg.productionHosts).some(under) || PROD.test(h)) return 'prod';
@@ -551,7 +552,7 @@ function hit(rule, level, reason, fix) {
 /** Values an agent may pass that make a process load a secret file without printing it. */
 function secretArgs(n) {
   const out = [];
-  const args = n.args;
+  const { args } = n;
   for (let i = 0; i < args.length; i++) {
     const a = args[i];
     if (/^--(env-file|save-storage|load-storage|storage-state)(=|$)/i.test(a)) {
@@ -626,8 +627,9 @@ function checkSecretRead(n, ctx, hits) {
       'where',
       'which'
     ].includes(name)
-  )
+  ) {
     return;
+  }
 
   let args = secretArgs(n);
   if (GREPS.has(name)) {
@@ -664,7 +666,7 @@ function checkSecretRead(n, ctx, hits) {
 function checkGit(n, ctx, hits) {
   const g = gitParts(n.args, ctx.cwd);
   const { sub, args } = g;
-  const cfg = ctx.cfg;
+  const { cfg } = ctx;
   const skipHooksEnv = n.envs.HUSKY === '0' || n.envs.SKIP_REVIEW_HOOK === '1' || ctx.skipHooksEnv;
   const hooksPath = g.config.some((c) => /^core\.hookspath=/i.test(c));
 
@@ -693,16 +695,16 @@ function checkGit(n, ctx, hits) {
         i++;
         continue;
       }
-      if (/^--(force|force-with-lease|force-if-includes)(=|$)/.test(a) || (/^-[A-Za-z]+$/.test(a) && a.includes('f')))
+      if (/^--(force|force-with-lease|force-if-includes)(=|$)/.test(a) || (/^-[A-Za-z]+$/.test(a) && a.includes('f'))) {
         force = true;
-      else if (a === '--delete' || (/^-[A-Za-z]+$/.test(a) && a.includes('d'))) del = true;
+      } else if (a === '--delete' || (/^-[A-Za-z]+$/.test(a) && a.includes('d'))) del = true;
       else if (a === '--all' || a === '--mirror' || a === '--branches') all = true;
       else if (!a.startsWith('-')) positional.push(a);
     }
     const refspecs = positional.slice(1);
     if (refspecs.some((r) => r.startsWith('+'))) force = true;
     if (refspecs.some((r) => r.startsWith(':'))) del = true;
-    if (force)
+    if (force) {
       hits.push(
         hit(
           'M1',
@@ -711,15 +713,18 @@ function checkGit(n, ctx, hits) {
           'Push a new commit instead, or ask a lead to do it by hand.'
         )
       );
-    if (del)
+    }
+    if (del) {
       hits.push(hit('M1', 'deny', 'Deleting a remote branch.', 'Delete branches in GitHub after the PR is merged.'));
+    }
     if (all) hits.push(hit('M1', 'deny', 'Pushing every branch (--all / --mirror).', 'Push only your feature branch.'));
     let current = null;
     const branchOf = () => {
-      if (current === null)
+      if (current === null) {
         current = (
           runGit(g.cwd, ['symbolic-ref', '--short', 'HEAD']) || runGit(g.cwd, ['rev-parse', '--abbrev-ref', 'HEAD'])
         ).trim();
+      }
       return current;
     };
     const targets = refspecs.length
@@ -757,8 +762,9 @@ function checkGit(n, ctx, hits) {
     }
   }
 
-  if (sub === 'reset' && args.includes('--hard'))
+  if (sub === 'reset' && args.includes('--hard')) {
     hits.push(hit('R1', 'ask', 'git reset --hard throws away uncommitted work.', 'Confirm, or stash first.'));
+  }
   if (
     sub === 'clean' &&
     args.some((a) => a === '--force' || (/^-[A-Za-z]+$/.test(a) && a.includes('f'))) &&
@@ -772,7 +778,7 @@ function checkGit(n, ctx, hits) {
     const forceDel =
       args.includes('-D') ||
       ((args.includes('-d') || args.includes('--delete')) && (args.includes('-f') || args.includes('--force')));
-    if (forceDel)
+    if (forceDel) {
       hits.push(
         hit(
           'R1',
@@ -781,13 +787,15 @@ function checkGit(n, ctx, hits) {
           'Confirm the branch is not needed.'
         )
       );
+    }
   }
   if (sub === 'add') {
     const secrets = args.filter((a) => isSecretPath(a));
-    if (secrets.length)
+    if (secrets.length) {
       hits.push(
         hit('M4', 'deny', `Staging the secret file ${secrets[0]}.`, 'Keep it out of git (add it to .gitignore).')
       );
+    }
   }
   if (sub === 'commit') checkCommit(g, ctx, hits);
 }
@@ -853,7 +861,7 @@ export function addedLines(diff) {
 export function commitHits(names, added, cfg) {
   const hits = [];
   const secretFiles = names.filter((f) => isSecretPath(f));
-  if (secretFiles.length)
+  if (secretFiles.length) {
     hits.push(
       hit(
         'M4',
@@ -862,6 +870,7 @@ export function commitHits(names, added, cfg) {
         'git rm --cached it and add it to .gitignore.'
       )
     );
+  }
   let asked = false;
   for (const [file, info] of Object.entries(added)) {
     for (const { n, text } of info.lines) {
@@ -893,36 +902,38 @@ export function commitHits(names, added, cfg) {
     }
   }
   const evidence = names.filter((f) => EVIDENCE.some((re) => re.test(f)));
-  if (evidence.length)
+  if (evidence.length) {
     hits.push(
       hit(
         'R2',
         'ask',
-        `The commit contains test evidence or results: ${evidence.slice(0, 3).join(', ')}${evidence.length > 3 ? ', â€¦' : ''}.`,
+        `The commit contains test evidence or results: ${evidence.slice(0, 3).join(', ')}${evidence.length > 3 ? ', …' : ''}.`,
         'Evidence, traces and result JSON stay out of git.'
       )
     );
+  }
   const max = Number(cfg.fixtureMaxLines) || 500;
   const big = Object.entries(added).filter(
     ([f, info]) =>
       (FIXTURE_DIR.test(f) && info.added > max) || (/\.(json|xml|csv|har)$/i.test(f) && info.added > max * 4)
   );
-  if (big.length)
+  if (big.length) {
     hits.push(
       hit(
         'R2',
         'ask',
         `${big[0][0]} adds ${big[0][1].added} lines (limit ${max} for fixtures).`,
-        'Keep a short stub (20â€“50 lines) in fixtures/.'
+        'Keep a short stub (20–50 lines) in fixtures/.'
       )
     );
+  }
   return hits;
 }
 
 function checkCommit(g, ctx, hits) {
   const top = gitRoot(g.cwd);
   if (!top) return;
-  const args = g.args;
+  const { args } = g;
   const all = args.includes('--all') || shortFlag(args, 'a');
   const dd = args.indexOf('--');
   const pathspec = dd === -1 ? [] : args.slice(dd + 1);
@@ -930,8 +941,9 @@ function checkCommit(g, ctx, hits) {
   const names = new Set(list(runGit(top, ['diff', '--cached', '--name-only', '-z', '--diff-filter=ACMR'])));
   let diff = runGit(top, ['diff', '--cached', '-U0', '--no-color', '--no-ext-diff', '--diff-filter=ACMR']);
   if (all || pathspec.length) {
-    for (const f of list(runGit(top, ['diff', '--name-only', '-z', '--diff-filter=ACMR', '--', ...pathspec])))
+    for (const f of list(runGit(top, ['diff', '--name-only', '-z', '--diff-filter=ACMR', '--', ...pathspec]))) {
       names.add(f);
+    }
     diff += `\n${runGit(top, ['diff', '-U0', '--no-color', '--no-ext-diff', '--diff-filter=ACMR', '--', ...pathspec])}`;
   }
   hits.push(...commitHits([...names], addedLines(diff), ctx.cfg));
@@ -941,34 +953,18 @@ function checkCommit(g, ctx, hits) {
 // M5: production hosts
 // ---------------------------------------------------------------------------------------------------------------
 
-const HTTP_TOOLS = new Set([
-  'curl',
-  'wget',
-  'http',
-  'https',
-  'xh',
-  'httpie',
-  'invoke-webrequest',
-  'iwr',
-  'invoke-restmethod',
-  'irm',
-  'newman',
-  'k6',
-  'artillery',
-  'ab',
-  'hey'
-]);
-
 function isTestRun(n) {
   const a = n.args.map((x) => x.toLowerCase());
   if (n.name === 'playwright') return a[0] === 'test' || a.length === 0;
   if (['npx', 'bunx', 'pnpx'].includes(n.name)) return a.includes('playwright') && a.includes('test');
   if (['npm', 'pnpm', 'yarn', 'bun'].includes(n.name)) {
     if (a[0] === 'test' || a[0] === 't') return true;
-    if (a[0] === 'run' || a[0] === 'run-script')
+    if (a[0] === 'run' || a[0] === 'run-script') {
       return /test|e2e|regression|smoke|api|playwright|sanity/.test(a[1] || '');
-    if (n.name === 'yarn' || n.name === 'pnpm')
+    }
+    if (n.name === 'yarn' || n.name === 'pnpm') {
       return /^(test|e2e|regression|smoke)/.test(a[0] || '') || (a[0] === 'playwright' && a[1] === 'test');
+    }
   }
   return false;
 }
@@ -997,15 +993,16 @@ function checkProduction(n, ctx, hits) {
   for (const [k, v] of Object.entries(ctx.env)) {
     if (URL_KEY.test(k) && /^(BASE_?URL|.*_BASE_URL|TEST_URL|APP_URL|API_URL)$/i.test(k)) {
       const h = hostOf(v);
-      if (h && hostKind(h, ctx.cfg, ctx.env) === 'prod') prod.push(`${k} â†’ ${h}`);
+      if (h && hostKind(h, ctx.cfg, ctx.env) === 'prod') prod.push(`${k} → ${h}`);
     }
     if (ENV_KEY.test(k) && k !== 'NODE_ENV' && PROD_ENV.test(String(v))) prod.push(`${k}=${v}`);
   }
   const root = gitRoot(ctx.cwd) || ctx.cwd;
   const repoHost = root ? baseUrlHost(root) : null;
-  if (repoHost && hostKind(repoHost.host, ctx.cfg, ctx.env) === 'prod')
-    prod.push(`${repoHost.source} â†’ ${repoHost.host}`);
-  if (prod.length)
+  if (repoHost && hostKind(repoHost.host, ctx.cfg, ctx.env) === 'prod') {
+    prod.push(`${repoHost.source} → ${repoHost.host}`);
+  }
+  if (prod.length) {
     hits.push(
       hit(
         'M5',
@@ -1014,6 +1011,7 @@ function checkProduction(n, ctx, hits) {
         'Point baseURL / BASE_URL at stage before running tests.'
       )
     );
+  }
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -1032,9 +1030,9 @@ function checkRecursiveDelete(n, ctx, hits) {
   const psRecurse = (x) => /^-r(e(c(u(r(s(e)?)?)?)?)?)?$/i.test(x);
   const winSlashS = (x) => /^\/s$/i.test(x);
   let recursive = false;
-  if (n.name === 'rm')
+  if (n.name === 'rm') {
     recursive = a.some((x) => x === '--recursive' || psRecurse(x) || (/^-[A-Za-z]+$/.test(x) && /r/i.test(x)));
-  else if (['rmdir', 'rd', 'del', 'erase'].includes(n.name)) recursive = a.some((x) => winSlashS(x) || psRecurse(x));
+  } else if (['rmdir', 'rd', 'del', 'erase'].includes(n.name)) recursive = a.some((x) => winSlashS(x) || psRecurse(x));
   else if (['remove-item', 'ri'].includes(n.name)) recursive = a.some(psRecurse);
   else if (n.name === 'rimraf' || (['npx', 'pnpx', 'bunx'].includes(n.name) && a.includes('rimraf'))) recursive = true;
   if (!recursive) return;
@@ -1117,7 +1115,8 @@ const FILE_WRITE = new Set([
 function reviewWriteRoots(ctx) {
   const roots = [os.tmpdir(), ctx.scratch];
   try {
-    const conf = JSON.parse(fs.readFileSync(path.join(os.homedir(), '.code-review-kit.json'), 'utf8'));
+    const userHome = ctx.env?.AI_KIT_USER_HOME || os.homedir();
+    const conf = JSON.parse(fs.readFileSync(path.join(userHome, '.code-review-kit.json'), 'utf8'));
     if (conf.reportsDir) roots.push(conf.reportsDir);
   } catch {
     /* no central reports folder */
@@ -1152,12 +1151,15 @@ function checkReviewAgent(n, ctx, hits) {
     const a = g.args;
     if (GIT_WRITE.has(g.sub)) return deny(`run git ${g.sub}`);
     if (g.sub === 'stash' && !['list', 'show'].includes(a[0])) return deny('run git stash');
-    if (g.sub === 'branch' && a.some((x) => /^-(d|D|m|M|c|C)$|^--(delete|move|copy)$/.test(x) || !x.startsWith('-')))
+    if (g.sub === 'branch' && a.some((x) => /^-(d|D|m|M|c|C)$|^--(delete|move|copy)$/.test(x) || !x.startsWith('-'))) {
       return deny('change branches');
-    if (g.sub === 'tag' && a.some((x) => !x.startsWith('-')) && !a.includes('-l') && !a.includes('--list'))
+    }
+    if (g.sub === 'tag' && a.some((x) => !x.startsWith('-')) && !a.includes('-l') && !a.includes('--list')) {
       return deny('create a tag');
-    if (g.sub === 'config' && !a.some((x) => /^(--get|--get-all|--list|-l|--get-regexp)$/.test(x)))
+    }
+    if (g.sub === 'config' && !a.some((x) => /^(--get|--get-all|--list|-l|--get-regexp)$/.test(x))) {
       return deny('change git config');
+    }
   }
   if (n.name === 'gh') {
     const [area, action] = n.args;
@@ -1175,16 +1177,19 @@ function checkReviewAgent(n, ctx, hits) {
           (/^(-X|--method)$/.test(x) && !/^get$/i.test(n.args[i + 1] || '')) ||
           /^(-f|-F|--field|--raw-field|--input)$/.test(x)
       )
-    )
+    ) {
       return deny('write to the GitHub API');
+    }
   }
   if (
     ['npm', 'pnpm', 'yarn', 'bun'].includes(n.name) &&
     /^(i|install|add|ci|uninstall|remove|rm|update|up|upgrade)$/.test(n.args[0] || '')
-  )
+  ) {
     return deny(`run ${n.name} ${n.args[0]}`);
-  if (/^(prettier|eslint)$/.test(n.name) && n.args.some((x) => x === '--write' || x === '--fix'))
+  }
+  if (/^(prettier|eslint)$/.test(n.name) && n.args.some((x) => x === '--write' || x === '--fix')) {
     return deny(`run ${n.name} ${n.args.includes('--fix') ? '--fix' : '--write'}`);
+  }
   if (n.name === 'sed' && n.args.some((x) => /^-[a-zA-Z]*i/.test(x))) return deny('edit files with sed -i');
   if (FILE_WRITE.has(n.name)) {
     const targets = n.args.filter((x) => !x.startsWith('-') && !/^\/[a-z]$/i.test(x));
@@ -1237,15 +1242,17 @@ function checkNoPush(n, ctx, hits) {
         'filter-branch',
         'update-ref'
       ].includes(g.sub)
-    )
+    ) {
       return deny(`run git ${g.sub}`);
+    }
     if (
       g.sub === 'tag' &&
       g.args.some((x) => !x.startsWith('-')) &&
       !g.args.includes('-l') &&
       !g.args.includes('--list')
-    )
+    ) {
       return deny('create a tag');
+    }
   }
   if (n.name === 'gh') {
     const [area, action] = n.args;
@@ -1259,15 +1266,17 @@ function checkNoPush(n, ctx, hits) {
           /^-X(?!get$)\w+$/i.test(x) ||
           /^(-f|-F|--field|--raw-field|--input)$/.test(x)
       )
-    )
+    ) {
       return deny('write to the GitHub API');
+    }
   }
   if (
     n.name === 'node' &&
     n.args.some((x) => /post-review-comments\.mjs$/.test(fwd(x))) &&
     !n.args.includes('--dry-run')
-  )
+  ) {
     return deny('post review comments on GitHub (--dry-run is fine)');
+  }
 }
 
 const GUARD_FILES =
@@ -1310,7 +1319,7 @@ function checkTamper(n, ctx, hits) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// Token rules (T1â€“T3): stop reads that put a lot of text into the chat for little value. Each block says what to
+// Token rules (T1–T3): stop reads that put a lot of text into the chat for little value. Each block says what to
 // do instead (a line range, Grep, the review brief). Reading part of a file is never blocked.
 // ---------------------------------------------------------------------------------------------------------------
 
@@ -1347,12 +1356,13 @@ export function fileLines(abs, minBytes = 50_000) {
 export function wastefulWholeRead(file, ctx) {
   const rel = fwd(file);
   if (!rel || BRIEF.test(rel) || NO_TEXT.test(rel)) return null;
-  if (LOCKFILE.test(rel))
+  if (LOCKFILE.test(rel)) {
     return {
       rule: 'T2',
       reason: `${rel} is a lockfile (thousands of generated lines).`,
       fix: 'Grep it for the package you need, or read package.json.'
     };
+  }
   if (REVIEW_ARTEFACT.test(rel)) {
     return {
       rule: 'T2',
@@ -1360,12 +1370,13 @@ export function wastefulWholeRead(file, ctx) {
       fix: 'Read the review brief beside it (<scan>-brief.md); for other diff lines run review-slices.mjs --show <path>:<from>-<to>.'
     };
   }
-  if (GENERATED.test(`/${rel}`))
+  if (GENERATED.test(`/${rel}`)) {
     return {
       rule: 'T2',
       reason: `${rel} is generated or vendored output.`,
       fix: 'Read the source file instead, or Grep for the symbol.'
     };
+  }
   const max = Number(ctx.cfg.largeFileLines) || 1500;
   const lines = fileLines(path.resolve(ctx.cwd || '.', file));
   if (lines > max) {
@@ -1417,8 +1428,8 @@ function checkTokenCommand(n, ctx, hits) {
 /** All hits for one shell command line. */
 /**
  * Your own guardrails: "customRules" in ~/.ai-kit/guardrails.json, each
- *   { "id": "U1", "title": "â€¦", "on": "command" | "file", "match": "<regular expression>", "level": "deny" | "ask",
- *     "reason": "â€¦", "fix": "â€¦", "tools": "write" | "read" | "any" (files only) }
+ *   { "id": "U1", "title": "…", "on": "command" | "file", "match": "<regular expression>", "level": "deny" | "ask",
+ *     "reason": "…", "fix": "…", "tools": "write" | "read" | "any" (files only) }
  * A broken pattern is skipped, never fatal. They only ever add blocks or questions.
  */
 export function customHits(cfg, on, value, tool = '') {
@@ -1436,7 +1447,7 @@ export function customHits(cfg, on, value, tool = '') {
       if (r.tools === 'write' && !writes) continue;
       if (r.tools === 'read' && writes) continue;
     }
-    if (re.test(String(value || '')))
+    if (re.test(String(value || ''))) {
       out.push(
         hit(
           String(r.id || 'U'),
@@ -1445,6 +1456,7 @@ export function customHits(cfg, on, value, tool = '') {
           r.fix || ''
         )
       );
+    }
   }
   return out;
 }
@@ -1466,10 +1478,11 @@ export function checkCommand(command, ctx, depth = 0) {
     if (flags && depth < 3) {
       const i = n.args.findIndex((a) => flags.includes(a) || flags.includes(a.toLowerCase()));
       if (i !== -1) hits.push(...checkCommand(n.args.slice(i + 1).join(' '), c, depth + 1));
-      if (n.args.some((a) => /^-(e|enc|encodedcommand)$/i.test(a)))
+      if (n.args.some((a) => /^-(e|enc|encodedcommand)$/i.test(a))) {
         hits.push(
           hit('M7', 'ask', 'An encoded PowerShell command cannot be checked.', 'Run the plain command instead.')
         );
+      }
     }
     if (depth < 3) {
       for (const w of n.words) {
@@ -1488,8 +1501,9 @@ export function checkCommand(command, ctx, depth = 0) {
       }
     }
     if (n.name === 'git') checkGit(n, c, hits);
-    if (n.name === 'gh' && n.args[0] === 'pr' && n.args[1] === 'merge')
+    if (n.name === 'gh' && n.args[0] === 'pr' && n.args[1] === 'merge') {
       hits.push(hit('R1', 'ask', 'gh pr merge changes the base branch.', "Merging is the reviewer's call; confirm."));
+    }
     checkSecretRead(n, c, hits);
     checkProduction(n, c, hits);
     checkRecursiveDelete(n, c, hits);
@@ -1508,8 +1522,9 @@ export function checkFileTool(tool, input, ctx) {
   const hits = customHits(ctx.cfg, 'file', fwd(file), t);
   if (t === 'WebFetch') {
     const h = hostOf(input.url);
-    if (h && hostKind(h, ctx.cfg, ctx.env) === 'prod')
+    if (h && hostKind(h, ctx.cfg, ctx.env) === 'prod') {
       hits.push(hit('M5', 'deny', `Fetching a production page (${h}).`, 'Use stage or a public docs page.'));
+    }
     return hits;
   }
   const reads = t === 'Read' || t === 'Grep';
@@ -1525,14 +1540,15 @@ export function checkFileTool(tool, input, ctx) {
     );
   }
   // T1/T2: a whole-file Read (no limit) of a huge, generated or raw review file.
-  if (t === 'Read' && file && input.limit == null && !input.pages) {
+  if (t === 'Read' && file && (input.limit === null || input.limit === undefined) && !input.pages) {
     const w = wastefulWholeRead(file, ctx);
     if (w) hits.push(hit(w.rule, 'deny', w.reason, w.fix));
   }
   const writes = ['Edit', 'Write', 'MultiEdit', 'NotebookEdit'].includes(t);
-  if (writes && isSecretPath(file))
+  if (writes && isSecretPath(file)) {
     hits.push(hit('M3', 'ask', `Writing the secret file ${fwd(file)}.`, 'Confirm you want this file changed.'));
-  if (writes && GUARD_FILES.test(fwd(path.resolve(ctx.cwd || '.', file))))
+  }
+  if (writes && GUARD_FILES.test(fwd(path.resolve(ctx.cwd || '.', file)))) {
     hits.push(
       hit(
         'M7',
@@ -1541,6 +1557,7 @@ export function checkFileTool(tool, input, ctx) {
         'Only change guardrails on purpose.'
       )
     );
+  }
   if (writes && ctx.reviewAgent && !underAny(file, reviewWriteRoots(ctx), ctx.cwd)) {
     hits.push(
       hit(
@@ -1609,7 +1626,7 @@ export function evaluate(input, env = process.env) {
 
 export function message(result) {
   const lines = result.hits.map((h) =>
-    `[ai-kit guardrail ${h.rule}${RULE_TITLES[h.rule] ? ` Â· ${RULE_TITLES[h.rule]}` : ''}] ${h.reason} ${h.fix || ''}`.trim()
+    `[ai-kit guardrail ${h.rule}${RULE_TITLES[h.rule] ? ` · ${RULE_TITLES[h.rule]}` : ''}] ${h.reason} ${h.fix || ''}`.trim()
   );
   return lines.join('\n');
 }
@@ -1695,4 +1712,3 @@ function main() {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();
-

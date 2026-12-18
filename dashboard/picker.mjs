@@ -88,6 +88,7 @@ export function nativePickerAvailable() {
 
 const asText = (v) =>
   String(v || '')
+    // eslint-disable-next-line no-control-regex -- strips control characters on purpose
     .replace(/[\u0000-\u001f"\\]/g, ' ')
     .slice(0, 200);
 
@@ -118,8 +119,9 @@ function command(kind, { title, start, md }) {
 }
 
 export function pickNative({ kind = 'folder', title = 'Pick', start = '', md = false } = {}) {
-  if (!nativePickerAvailable())
+  if (!nativePickerAvailable()) {
     return Promise.resolve({ error: 'this computer has no file dialog the dashboard can open', unsupported: true });
+  }
   if (open) return Promise.resolve({ error: 'a file dialog is already open: look for it behind the browser window' });
   open = true;
   const c = command(kind === 'file' ? 'file' : 'folder', { title, start, md });

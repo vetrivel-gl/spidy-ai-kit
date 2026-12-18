@@ -34,7 +34,9 @@ function historyFolder(root, env = process.env) {
   if (String(env.KCT_HISTORY_HOME || '').trim()) return path.resolve(root, env.KCT_HISTORY_HOME.trim());
   const name = path.basename(path.resolve(root));
   try {
-    const chosen = JSON.parse(fs.readFileSync(path.join(aiHome(env), 'run-history', 'choices.json'), 'utf8')).repos?.[name]?.folder;
+    const chosen = JSON.parse(fs.readFileSync(path.join(aiHome(env), 'run-history', 'choices.json'), 'utf8')).repos?.[
+      name
+    ]?.folder;
     if (typeof chosen === 'string' && chosen.trim()) return path.resolve(root, chosen.trim());
   } catch {
     /* no choices yet */
@@ -67,7 +69,7 @@ const COLUMNS = [
   'status',
   'attempts',
   'duration_s',
-  'error',
+  'error'
 ];
 const STATUSES = ['Pass', 'Fail', 'Flaky', 'Skipped'];
 // At the start of the title only: SEED / CLEANUP helpers name the TCs they serve later in their title and must not
@@ -248,8 +250,7 @@ function parseRunFile(text) {
     .replace(/^./u, (c) => (c.charCodeAt(0) === 0xfeff ? '' : c))
     .split(/\r?\n/)
     .filter((l) => l.length);
-  if (lines[0] !== FORMAT_TAG)
-    return { rows: [], complete: false, error: 'not a run-history file' };
+  if (lines[0] !== FORMAT_TAG) return { rows: [], complete: false, error: 'not a run-history file' };
   const head = splitCsvLine(lines[1] || '');
   const rows = [];
   let end = null;
@@ -289,6 +290,67 @@ const MODULE_NAME = /^(?!\.+$)[\w.-]{1,120}$/;
 const TEST_TITLE = /\b(?:test|it)(?:\.(?:only|skip|fixme|fail|slow))?\s*\(\s*['"`]([^'"`\n]{0,80})/g;
 
 /**
+ * The TCs a module has in the code now: the distinct TC IDs that start a test() title in the spec files of
+ * <root>/tests/<module> (up to 6 folders down), sorted. Empty when the folder is missing or has none.
+ */
+function moduleTcIds(root, module, pattern = DEFAULT_TC_PATTERN) {
+  if (!MODULE_NAME.test(String(module))) return [];
+  let tcRe;
+  try {
+    tcRe = new RegExp(pattern || DEFAULT_TC_PATTERN);
+  } catch {
+    tcRe = new RegExp(DEFAULT_TC_PATTERN);
+  }
+  const ids = new Set();
+  const walk = (dir, depth) => {
+    let entries = [];
+    try {
+      entries = fs.readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const e of entries) {
+      const full = path.join(dir, e.name);
+      if (e.isDirectory()) {
+        if (depth < 6 && !e.name.startsWith('.') && e.name !== 'node_modules') walk(full, depth + 1);
+      } else if (SPEC_FILE.test(e.name)) {
+        let text = '';
+        try {
+          text = fs.readFileSync(full, 'utf8');
+        } catch {
+          continue;
+        }
+        for (const m of text.matchAll(TEST_TITLE)) {
+          const id = m[1].match(tcRe);
+          if (id) ids.add(id[1] || id[0]);
+        }
+      }
+    }
+  };
+  walk(path.join(root, 'tests', String(module)), 1);
+  return [...ids].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
+}
+
+/** How many TCs a module has in the code now (moduleTcIds). */
+const moduleTcCount = (root, module, pattern) => moduleTcIds(root, module, pattern).length;
+
+/**
+ * The run-history hooks of the repo's parallel runner (scripts/run-parallel.mts), which a recorded parallel run needs:
+ * stop (it reads KCT_STOP_FILE, so "Stop after current tests" works) and progress (it adds KCT_EXTRA_REPORTERS to every
+ * shard, so the live counts are written). A branch whose runner predates them runs to the end with no live counts.
+ * { found, stop, progress }.
+ */
+function parallelHooks(root) {
+  let text;
+  try {
+    text = fs.readFileSync(path.join(root, 'scripts', 'run-parallel.mts'), 'utf8');
+  } catch {
+    return { found: false, stop: false, progress: false };
+  }
+  return { found: true, stop: text.includes('KCT_STOP_FILE'), progress: text.includes('KCT_EXTRA_REPORTERS') };
+}
+
+/**
  * The modules of a test repo: the folders under <root>/tests with a spec file that has a test whose title starts with
  * a TC ID (tcPattern; at any depth, up to 6 folders down). A new tests/<folder> of TCs is a module without any
  * setting; a folder of helpers, data or tests without TC IDs (clean-up sweeps, a smoke check) is not, since nothing of
@@ -321,8 +383,11 @@ function testModules(root, pattern = DEFAULT_TC_PATTERN) {
     }
     return entries.some((e) =>
       e.isDirectory()
-        ? depth < 6 && !e.name.startsWith('.') && e.name !== 'node_modules' && hasTcSpec(path.join(dir, e.name), depth + 1)
-        : SPEC_FILE.test(e.name) && hasTc(path.join(dir, e.name)),
+        ? depth < 6 &&
+          !e.name.startsWith('.') &&
+          e.name !== 'node_modules' &&
+          hasTcSpec(path.join(dir, e.name), depth + 1)
+        : SPEC_FILE.test(e.name) && hasTc(path.join(dir, e.name))
     );
   };
   let dirs = [];
@@ -333,7 +398,9 @@ function testModules(root, pattern = DEFAULT_TC_PATTERN) {
   }
   return dirs
     .map((e) => e.name)
-    .filter((n) => !n.startsWith('.') && n !== 'node_modules' && MODULE_NAME.test(n) && hasTcSpec(path.join(base, n), 1))
+    .filter(
+      (n) => !n.startsWith('.') && n !== 'node_modules' && MODULE_NAME.test(n) && hasTcSpec(path.join(base, n), 1)
+    )
     .sort();
 }
 
@@ -362,12 +429,9 @@ function runFileInfo(file) {
       parent: r.parent_run_id || '',
       startedAt: r.run_started_at || '',
       // Files written before run_scope existed: a stopped run is partial, anything else full.
-      scope:
-        r.run_scope === 'partial' || (r.run_status && r.run_status !== 'complete')
-          ? 'partial'
-          : 'full',
+      scope: r.run_scope === 'partial' || (r.run_status && r.run_status !== 'complete') ? 'partial' : 'full',
       rows,
-      complete,
+      complete
     };
   } catch {
     return null;
@@ -399,9 +463,7 @@ function pruneRuns(dir, keep) {
   const keptFull = full.slice(-Math.max(1, keep));
   const since = keptFull.length ? keptFull[0].startedAt : '';
   const kept = new Set(
-    parents
-      .filter((f) => (f.scope === 'partial' ? f.startedAt >= since : keptFull.includes(f)))
-      .map((f) => f.runId),
+    parents.filter((f) => (f.scope === 'partial' ? f.startedAt >= since : keptFull.includes(f))).map((f) => f.runId)
   );
   const moved = [];
   for (const f of files) {
@@ -444,6 +506,9 @@ module.exports = {
   maskError,
   moduleOf,
   testModules,
+  moduleTcCount,
+  moduleTcIds,
+  parallelHooks,
   parseRunFile,
   pruneRuns,
   runFileInfo,
@@ -452,5 +517,5 @@ module.exports = {
   splitCsvLine,
   statusOf,
   tcIdOf,
-  tcPattern,
+  tcPattern
 };

@@ -91,15 +91,6 @@ function helpTopic(rest) {
   return [topic];
 }
 
-function leftoverPath(rest) {
-  const text = String(rest || '')
-    .trim()
-    .replace(/\s+(yes|y|run it|yes run|go ahead and run|address|done)$/i, '')
-    .trim();
-  if (!text || RUN_CONFIRM.test(text) || /^(address|done)$/i.test(text)) return null;
-  return text.split(/\s+/)[0];
-}
-
 function scriptArgsFor(command, mode, prompt) {
   if (TEST_RUN.has(command)) return TEST_RUN_ARGS;
   const spec = SCRIPT_COMMANDS[command];
@@ -107,7 +98,6 @@ function scriptArgsFor(command, mode, prompt) {
   const args = [...(mode === 'run' ? spec.run : spec.show)];
   const rest = remainder(prompt, command);
   if (command === '/help' || command === '/kit-help') args.push(...helpTopic(rest));
-  const extra = leftoverPath(rest);
   if (command === '/check' && mode === 'run' && /(continue anyway|waive)/i.test(rest)) args.push('--waive-gate');
   return args;
 }

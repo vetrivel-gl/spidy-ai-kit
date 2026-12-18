@@ -1,4 +1,4 @@
-﻿import assert from 'node:assert/strict';
+import assert from 'node:assert/strict';
 import path from 'node:path';
 import test from 'node:test';
 import { manifestCheck, runDoctor, tokenMeterCheck } from '../scripts/run-doctor.mjs';
@@ -50,8 +50,9 @@ test('healthy UI repo: every check passes (gh may only warn) and the run is ok',
       'Env names',
       'Target host',
       'Rule drift'
-    ])
+    ]) {
       assert.equal(status(r, check), 'PASS', check);
+    }
     assert.ok(['PASS', 'WARN'].includes(status(r, 'GitHub CLI')));
     assert.equal(r.kind, 'ui');
   } finally {
@@ -113,13 +114,13 @@ test('rule drift: a contradicting AGENTS.md FAILs the doctor, a missing pointer 
   }
 });
 
-test('repo kind and rules: api resolves example-org-api, a generic repo warns that only core applies', () => {
+test('repo kind and rules: api resolves api.md, a generic repo warns that only core applies', () => {
   const home = makeKitHome({ manifest: { version: kitVersion() } });
   const api = makeApiRepo();
   const gen = makeGenericRepo();
   try {
     const a = runDoctor({ repo: api, env: envFor(home) });
-    assert.match(a.rows.find((r) => r.check === 'Rules').detail, /example-org-core\.md \+ example-org-api\.md/);
+    assert.match(a.rows.find((r) => r.check === 'Rules').detail, /\bcore\.md \+ api\.md/);
     assert.equal(status(a, 'Repo kind'), 'PASS');
     const g = runDoctor({ repo: gen, env: envFor(home) });
     assert.equal(status(g, 'Repo kind'), 'WARN');
@@ -176,5 +177,3 @@ test('token meter: WARN when the hook is missing, PASS with the number of logged
     cleanup(home);
   }
 });
-
-

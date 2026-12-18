@@ -11,6 +11,7 @@
  *   node $HOME/.ai-kit/recorder/record.mjs --parallel --modules company-tenancy       parallel run
  *   node $HOME/.ai-kit/recorder/record.mjs --flush                                    move pending files
  *   node $HOME/.ai-kit/recorder/record.mjs --stop                 stop the running run after its current tests
+ *   node $HOME/.ai-kit/recorder/record.mjs --clear-auth           remove the saved logins (runCommand.authFiles)
  *
  * Nothing of the recorder is in the test repo. Its config, .env and run files are in the repo's run-history folder
  * (lib.historyFolder: by default <AI kit home>/run-history/repos/<repo folder name>). The test framework is not
@@ -67,11 +68,12 @@ export function parseArgs(argv) {
     parallel: false,
     flush: false,
     stop: false,
+    clearAuth: false,
     setup: false,
     config: '',
     from: '',
     help: false,
-    rest: [],
+    rest: []
   };
   // --module belongs to --failed; with --parallel, run-parallel's own --module(s) pass through.
   const rerun = argv.includes('--failed');
@@ -86,6 +88,7 @@ export function parseArgs(argv) {
     else if (a === '--parallel') o.parallel = true;
     else if (a === '--flush') o.flush = true;
     else if (a === '--stop') o.stop = true;
+    else if (a === '--clear-auth') o.clearAuth = true;
     else if (a === '--setup') o.setup = true;
     else if (a === '--config' && argv.includes('--setup')) o.config = argv[++i] || '';
     else if (a === '--from' && argv.includes('--setup')) o.from = argv[++i] || '';
@@ -118,7 +121,7 @@ const VALUE_FLAGS = new Set([
   '--browser',
   '--modules',
   '--module',
-  '--accounts',
+  '--accounts'
 ]);
 const SNAPSHOT_MODES = new Set(['all', 'changed', 'missing', 'none']);
 // Options that make a run cover less than its modules (the config shows grep and shard itself). --project is
@@ -131,7 +134,7 @@ const NARROWING = [
   '--only-changed',
   '-x',
   '--max-failures',
-  '--shard',
+  '--shard'
 ];
 
 /**
@@ -172,7 +175,7 @@ function listedProjects(folders) {
     cwd: ROOT,
     encoding: 'utf8',
     maxBuffer: 256 * 1024 * 1024,
-    env: { ...process.env, DOTENV_CONFIG_QUIET: 'true' },
+    env: { ...process.env, DOTENV_CONFIG_QUIET: 'true' }
   });
   const out = String(r.stdout || '');
   const at = out.search(/^\{\s*$/m);
@@ -180,9 +183,11 @@ function listedProjects(folders) {
   try {
     const found = [];
     const walk = (s) => {
-      for (const spec of s.specs || [])
-        for (const t of spec.tests || [])
+      for (const spec of s.specs || []) {
+        for (const t of spec.tests || []) {
           found.push({ module: String(spec.file || '').split(/[\\/]/)[0], project: t.projectName });
+        }
+      }
       for (const c of s.suites || []) walk(c);
     };
     for (const s of JSON.parse(out.slice(at)).suites || []) walk(s);
@@ -219,9 +224,7 @@ export function projectLeavesOut(args, modules, list = listedProjects) {
     .flatMap((c) => c.split(','))
     .map((c) => c.trim())
     .filter(Boolean)
-    .map(
-      (c) => new RegExp(`^${c.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*')}$`, 'i'),
-    );
+    .map((c) => new RegExp(`^${c.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*')}$`, 'i'));
   const found = list(scope.map((m) => `tests/${m}`));
   if (!found) return true;
   return found.some((t) => scope.includes(t.module) && !names.some((n) => n.test(t.project)));
@@ -279,7 +282,12 @@ export function modulesSetting(value, configFile = CONFIG, root = ROOT) {
     .map((s) => s.trim())
     .filter(Boolean);
   if (list.length === 1 && list[0].toLowerCase() === 'all') {
-    return [...new Set([...Object.keys(readJson(configFile, {}).modules || {}), ...lib.testModules(root, lib.tcPattern(configFile))])].sort();
+    return [
+      ...new Set([
+        ...Object.keys(readJson(configFile, {}).modules || {}),
+        ...lib.testModules(root, lib.tcPattern(configFile))
+      ])
+    ].sort();
   }
   return list;
 }
@@ -300,10 +308,8 @@ function settings() {
     runner,
     modules: modulesSetting(e.KCT_HISTORY_MODULES),
     retries: /^\d+$/.test(String(e.KCT_HISTORY_RETRIES || '')) ? Number(e.KCT_HISTORY_RETRIES) : 1,
-    keep: /^\d+$/.test(String(e.KCT_HISTORY_KEEP || ''))
-      ? Math.max(1, Number(e.KCT_HISTORY_KEEP))
-      : 30,
-    outDir,
+    keep: /^\d+$/.test(String(e.KCT_HISTORY_KEEP || '')) ? Math.max(1, Number(e.KCT_HISTORY_KEEP)) : 50,
+    outDir
   };
 }
 
@@ -364,8 +370,7 @@ function node(args, env) {
 function newestMtime(dir) {
   let newest = 0;
   try {
-    for (const n of fs.readdirSync(dir))
-      newest = Math.max(newest, fs.statSync(path.join(dir, n)).mtimeMs);
+    for (const n of fs.readdirSync(dir)) newest = Math.max(newest, fs.statSync(path.join(dir, n)).mtimeMs);
   } catch {
     return 0;
   }
@@ -405,10 +410,11 @@ function flush(s) {
 /** Which TCs to re-run, and the run they belong to. */
 export function rerunPlan(o, s) {
   const mod = o.module || (s.modules.length === 1 ? s.modules[0] : '');
-  if (!mod)
+  if (!mod) {
     return {
-      error: `more than one module is recorded (${s.modules.join(', ')}): add --module <name>`,
+      error: `more than one module is recorded (${s.modules.join(', ')}): add --module <name>`
     };
+  }
   const dir = path.join(s.outDir, mod);
   let failed;
   let parent;
@@ -419,9 +425,7 @@ export function rerunPlan(o, s) {
     if (!f) return { error: `run ${o.of} not found in ${dir}` };
     parent = f.parent || f.runId;
     // Failures still open: the original run's failures, updated by each of its reruns in order.
-    const fails = (x) => [
-      ...new Set(x.rows.filter((r) => r.status === 'Fail').map((r) => r.tc_id)),
-    ];
+    const fails = (x) => [...new Set(x.rows.filter((r) => r.status === 'Fail').map((r) => r.tc_id))];
     const original = files.find((x) => x.runId === parent);
     failed = original ? fails(original) : fails(f);
     const family = files.filter((x) => x.type === 'rerun' && x.parent === parent);
@@ -431,7 +435,7 @@ export function rerunPlan(o, s) {
         failed,
         rr.rows.map((r) => r.tc_id),
         fails(rr),
-        rr.rows.filter((r) => r.status === 'Skipped').map((r) => r.tc_id),
+        rr.rows.filter((r) => r.status === 'Skipped').map((r) => r.tc_id)
       );
     }
     if (o.exact) {
@@ -445,7 +449,7 @@ export function rerunPlan(o, s) {
     const st = readJson(STATE, {}).modules?.[mod];
     if (!st) return { error: `no recorded run of ${mod} yet` };
     failed = st.failed || [];
-    parent = st.parent;
+    ({ parent } = st);
   }
   const open = failed;
   // --only narrows the failures to re-run (Playwright's own --grep would replace the failure filter).
@@ -459,7 +463,7 @@ export function rerunPlan(o, s) {
     failed = (exactFrom || failed).filter((t) => re.test(t));
   }
   const reruns = [...lib.listRunFiles(dir), ...lib.listRunFiles(path.join(dir, '_older'))].filter(
-    (x) => x.type === 'rerun' && x.parent === parent,
+    (x) => x.type === 'rerun' && x.parent === parent
   ).length;
   return { mod, failed, open, parent, rerunNo: reruns + 1 };
 }
@@ -474,9 +478,7 @@ export function rerunGrep(failed) {
  * module with the same filter (its shards use their own accounts; the merged results are recorded as the rerun).
  */
 export function rerunArgs(plan, rest, parallel) {
-  return parallel
-    ? ['--modules', plan.mod, '--grep', rerunGrep(plan.failed), ...rest]
-    : [`tests/${plan.mod}`, ...rest];
+  return parallel ? ['--modules', plan.mod, '--grep', rerunGrep(plan.failed), ...rest] : [`tests/${plan.mod}`, ...rest];
 }
 
 /**
@@ -498,7 +500,7 @@ function afterRun(s, runType, plan) {
         ...before,
         lastRun: res.runId,
         failed: lib.nextFailed(before.failed || [], m.ran, failed),
-        at: new Date().toISOString(),
+        at: new Date().toISOString()
       };
       say(`partial run: the saved failures of ${before.parent} were updated, not replaced`);
     } else if (runType !== 'rerun') {
@@ -506,21 +508,20 @@ function afterRun(s, runType, plan) {
         parent: res.runId,
         lastRun: res.runId,
         failed,
-        at: new Date().toISOString(),
+        at: new Date().toISOString()
       };
     } else if (!before || before.parent === plan.parent) {
       state.modules[mod] = {
         parent: plan.parent,
         lastRun: res.runId,
         failed: lib.nextFailed(plan.open, m.ran, failed),
-        at: new Date().toISOString(),
+        at: new Date().toISOString()
       };
     } else {
       say(`rerun of an older run: the saved failures of ${before.parent} are unchanged`);
     }
     const moved = lib.pruneRuns(path.dirname(m.file), s.keep);
-    if (moved.length)
-      say(`kept the newest ${s.keep} runs; moved ${moved.length} older file(s) to _older/`);
+    if (moved.length) say(`kept the newest ${s.keep} runs; moved ${moved.length} older file(s) to _older/`);
   }
   writeJson(STATE, state);
 }
@@ -600,16 +601,101 @@ export function takeLock(info, file = LOCK) {
   return { busy: readJson(file, null) || justNow };
 }
 
+// A saved-login pattern: a folder in the repo, then a file name where * stands for any characters (auth/*.json).
+const AUTH_PATTERN = /^(?:[\w-][\w.-]*\/)+[\w.*-]+$/;
+
+/**
+ * The saved-login files to remove before a fresh login: files in the repo that match one of the patterns
+ * (runCommand.authFiles, e.g. "auth/*.json": a folder, then a file name with *) and that git ignores, so a tracked or
+ * new file is never removed. No pattern reaches outside the repo or into node_modules or .git. Returns
+ * { files: [repo-relative paths], skipped: [bad patterns] }.
+ */
+export function authFilesToClear(root, patterns, ignored = gitIgnored) {
+  const files = [];
+  const skipped = [];
+  for (const p of Array.isArray(patterns) ? patterns.map(String) : []) {
+    const parts = p.split('/');
+    if (!AUTH_PATTERN.test(p) || parts.some((x) => x === '.' || x === '..' || x === '.git' || x === 'node_modules')) {
+      skipped.push(p);
+      continue;
+    }
+    const name = parts.pop();
+    const dir = path.join(root, ...parts);
+    const re = new RegExp(`^${name.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*')}$`);
+    let names = [];
+    try {
+      names = fs.readdirSync(dir, { withFileTypes: true });
+    } catch {
+      continue;
+    }
+    for (const d of names) if (d.isFile() && re.test(d.name)) files.push([...parts, d.name].join('/'));
+  }
+  const keep = new Set(ignored(root, [...new Set(files)]));
+  return { files: [...new Set(files)].filter((f) => keep.has(f)).sort(), skipped };
+}
+
+/** The ones of `files` (repo-relative) that git ignores; tracked files are never listed. None without git. */
+function gitIgnored(root, files) {
+  if (!files.length) return [];
+  const r = spawnSync('git', ['check-ignore', '--stdin'], { cwd: root, input: files.join('\n'), encoding: 'utf8' });
+  // 0: some are ignored, 1: none; anything else (no git, not a repo) removes nothing.
+  return r.status === 0
+    ? r.stdout
+        .split(/\r?\n/)
+        .map((l) => l.trim().replace(/\\/g, '/'))
+        .filter(Boolean)
+    : [];
+}
+
+/**
+ * --clear-auth: removes the saved logins so the next run logs in again. Not while a recorded run is going (it is
+ * using them): the lock is taken for the time it takes.
+ */
+function clearAuth() {
+  const patterns = readJson(CONFIG, {}).runCommand?.authFiles;
+  if (!Array.isArray(patterns) || !patterns.length) {
+    say('this repo has no saved-login files set (runCommand.authFiles in run-history.config.json); nothing removed');
+    return 1;
+  }
+  const release = takeLock({ args: '--clear-auth' });
+  if (release.busy) {
+    say(
+      `a recorded run is running in this repo (pid ${release.busy.pid}, started ${release.busy.startedAt}) and uses the saved logins: nothing removed`
+    );
+    return 1;
+  }
+  try {
+    const r = authFilesToClear(ROOT, patterns);
+    for (const p of r.skipped) {
+      say(`skipped the pattern ${p}: a folder in the repo, then a file name with * (e.g. auth/*.json)`);
+    }
+    let removed = 0;
+    for (const f of r.files) {
+      try {
+        fs.rmSync(path.join(ROOT, f));
+        removed++;
+      } catch (e) {
+        say(`could not remove ${f}: ${e.code || e.message}`);
+        return 1;
+      }
+    }
+    say(
+      removed
+        ? `removed ${removed} saved login file(s), the run logs in again: ${r.files.join(', ')}`
+        : `no saved login files to remove (${patterns.join(', ')}, git-ignored only)`
+    );
+    return 0;
+  } finally {
+    release();
+  }
+}
+
 /**
  * Can a parallel run of this repo stop after its current tests? Only when its scripts/run-parallel.mts reads the stop
  * file (KCT_STOP_FILE) and so adds the stop watcher to each shard; without that hook it goes on to the end.
  */
 export function parallelCanStop(root = ROOT) {
-  try {
-    return fs.readFileSync(path.join(root, 'scripts', 'run-parallel.mts'), 'utf8').includes('KCT_STOP_FILE');
-  } catch {
-    return false;
-  }
+  return lib.parallelHooks(root).stop;
 }
 
 /**
@@ -620,10 +706,7 @@ export function requestStop(lockFile = LOCK, stopFile = STOP) {
   const held = readJson(lockFile, null);
   if (!held || !(Number(held.pid) > 0) || !alive(Number(held.pid))) return { running: false };
   fs.mkdirSync(path.dirname(stopFile), { recursive: true });
-  fs.writeFileSync(
-    stopFile,
-    `${JSON.stringify({ askedAt: new Date().toISOString(), run: held.args || '' })}\n`,
-  );
+  fs.writeFileSync(stopFile, `${JSON.stringify({ askedAt: new Date().toISOString(), run: held.args || '' })}\n`);
   return { running: true, held };
 }
 
@@ -646,14 +729,27 @@ export function configTemplates(dir = path.join(HERE, 'configs')) {
  * temporary config's line in .git/info/exclude. `--from <old folder>` also copies an earlier folder's .env and run
  * data (.local/runs, state.json, sweep), never over files that are there already. Nothing in the repo is changed.
  */
-export function setupFolder({ root = ROOT, folder = FOLDER, config = '', from = '', templates = path.join(HERE, 'configs'), exclude = excludeTempConfig } = {}) {
+export function setupFolder({
+  root = ROOT,
+  folder = FOLDER,
+  config = '',
+  from = '',
+  templates = path.join(HERE, 'configs'),
+  exclude = excludeTempConfig
+} = {}) {
   const src = from ? path.resolve(root, from) : '';
   if (src && !fs.existsSync(src)) return { error: `--from: ${src} not found` };
   const names = configTemplates(templates);
   const pkgName = String(readJson(path.join(root, 'package.json'), {}).name || '');
   const name = config || (names.includes(pkgName) ? pkgName : '');
-  if (!name) return { error: `no config template for this repo${pkgName ? ` (package ${pkgName})` : ''}: add --config <name> (one of: ${names.join(', ') || 'none'}), or write ${path.join(folder, 'run-history.config.json')} yourself` };
-  if (!names.includes(name)) return { error: `no config template named ${name} (there are: ${names.join(', ') || 'none'})` };
+  if (!name) {
+    return {
+      error: `no config template for this repo${pkgName ? ` (package ${pkgName})` : ''}: add --config <name> (one of: ${names.join(', ') || 'none'}), or write ${path.join(folder, 'run-history.config.json')} yourself`
+    };
+  }
+  if (!names.includes(name)) {
+    return { error: `no config template named ${name} (there are: ${names.join(', ') || 'none'})` };
+  }
   const done = [];
   fs.mkdirSync(folder, { recursive: true });
   const target = path.join(folder, 'run-history.config.json');
@@ -663,7 +759,11 @@ export function setupFolder({ root = ROOT, folder = FOLDER, config = '', from = 
   else {
     if (before !== null) fs.copyFileSync(target, `${target}.bak`);
     fs.writeFileSync(target, text);
-    done.push(before === null ? `config written from the kit's ${name} template` : `config refreshed from the kit's ${name} template (the old one is run-history.config.json.bak)`);
+    done.push(
+      before === null
+        ? `config written from the kit's ${name} template`
+        : `config refreshed from the kit's ${name} template (the old one is run-history.config.json.bak)`
+    );
   }
   const envFile = path.join(folder, '.env');
   if (fs.existsSync(envFile)) done.push('.env kept');
@@ -686,8 +786,12 @@ export function setupFolder({ root = ROOT, folder = FOLDER, config = '', from = 
         copied++;
       }
     };
-    for (const part of ['runs', 'state.json', 'sweep']) copy(path.join(src, '.local', part), path.join(folder, '.local', part));
-    done.push(`${copied} run data file(s) copied from ${path.join(src, '.local')} (files already here kept; the old folder is not changed)`);
+    for (const part of ['runs', 'state.json', 'sweep']) {
+      copy(path.join(src, '.local', part), path.join(folder, '.local', part));
+    }
+    done.push(
+      `${copied} run data file(s) copied from ${path.join(src, '.local')} (files already here kept; the old folder is not changed)`
+    );
   }
   if (exclude(root)) done.push('/.run-history.config.ts added to .git/info/exclude (local to this clone)');
   return { folder, done };
@@ -731,7 +835,7 @@ function main() {
   }
   if (!fs.existsSync(CONFIG)) {
     say(
-      `no run-history.config.json in ${FOLDER}. Set up this repo once, from its root: node ${path.join(HERE, 'record.mjs')} --setup`,
+      `no run-history.config.json in ${FOLDER}. Set up this repo once, from its root: node ${path.join(HERE, 'record.mjs')} --setup`
     );
     return 1;
   }
@@ -750,10 +854,11 @@ function main() {
         ? 'no recorded run is going on in this repo; nothing to stop'
         : parallel && !parallelCanStop()
           ? `stop asked for the parallel run started ${r.held.startedAt || 'earlier'} (process ${r.held.pid}), but this repo's scripts/run-parallel.mts has no stop hook (KCT_STOP_FILE): the run goes on to the end and is recorded in full (on the dashboard, only the steps after it are cancelled)`
-          : `stop asked for the run started ${r.held.startedAt || 'earlier'} (process ${r.held.pid}): the TCs running now finish, a TC that starts meanwhile is interrupted (its clean-up runs), and the results so far are recorded as a partial run`,
+          : `stop asked for the run started ${r.held.startedAt || 'earlier'} (process ${r.held.pid}): the TCs running now finish, a TC that starts meanwhile is interrupted (its clean-up runs), and the results so far are recorded as a partial run`
     );
     return r.running ? 0 : 1;
   }
+  if (o.clearAuth) return clearAuth();
   if (!fs.existsSync(PW_CLI)) {
     console.error('Run history: @playwright/test is not installed here (run npm ci first).');
     return 1;
@@ -761,7 +866,7 @@ function main() {
   const release = takeLock({ args: process.argv.slice(2).join(' ').slice(0, 300) });
   if (release.busy) {
     say(
-      `another recorded run is still running in this repo (pid ${release.busy.pid}, started ${release.busy.startedAt}): test runs go one at a time. If it is not running, delete ${LOCK}`,
+      `another recorded run is still running in this repo (pid ${release.busy.pid}, started ${release.busy.startedAt}): test runs go one at a time. If it is not running, delete ${LOCK}`
     );
     return 1;
   }
@@ -781,14 +886,14 @@ function recordRun(o, s) {
   if (process.env.AI_KIT_DASHBOARD === '1') {
     if (!s.enabled) {
       say(
-        `not running from the dashboard: recording is off (KCT_HISTORY_ENABLED is not true in ${path.join(FOLDER, '.env')})`,
+        `not running from the dashboard: recording is off (KCT_HISTORY_ENABLED is not true in ${path.join(FOLDER, '.env')})`
       );
       return 1;
     }
     const host = baseUrlHost();
     if (!host || looksLikeProd(host)) {
       say(
-        `not running from the dashboard: the base URL host (${host || 'unknown'}) does not look like a test environment. Run from a terminal if that is intended`,
+        `not running from the dashboard: the base URL host (${host || 'unknown'}) does not look like a test environment. Run from a terminal if that is intended`
       );
       return 1;
     }
@@ -796,9 +901,7 @@ function recordRun(o, s) {
 
   if (!s.enabled) {
     if (o.failed) {
-      say(
-        `disabled (KCT_HISTORY_ENABLED is not true in ${path.join(FOLDER, '.env')}); nothing to re-run from`,
-      );
+      say(`disabled (KCT_HISTORY_ENABLED is not true in ${path.join(FOLDER, '.env')}); nothing to re-run from`);
       return 1;
     }
     say('disabled (KCT_HISTORY_ENABLED is not true); running the tests without recording');
@@ -832,8 +935,7 @@ function recordRun(o, s) {
     // A run of a few TCs or files is partial: it does not replace the saved failures or become the latest run.
     KCT_HISTORY_NARROWED_BY: o.failed
       ? ''
-      : narrowedBy(o.rest, () => projectLeavesOut(o.rest, s.modules)) ||
-        (o.parallel ? parallelEnvFilter() : ''),
+      : narrowedBy(o.rest, () => projectLeavesOut(o.rest, s.modules)) || (o.parallel ? parallelEnvFilter() : '')
   };
   let args = o.rest;
   let plan = null;
@@ -847,7 +949,7 @@ function recordRun(o, s) {
       say(
         plan.open.length
           ? `nothing to re-run: none of the ${plan.open.length} open failure(s) of ${plan.parent} matches --only`
-          : `nothing to re-run: no failed TC in the last ${plan.mod} run`,
+          : `nothing to re-run: no failed TC in the last ${plan.mod} run`
       );
       return 0;
     }
@@ -858,11 +960,11 @@ function recordRun(o, s) {
       KCT_HISTORY_MODULES: plan.mod,
       PW_GREP: rerunGrep(plan.failed),
       STLC_ONE_CASE: '',
-      STLC_CASE_GREP: '',
+      STLC_CASE_GREP: ''
     });
     args = rerunArgs(plan, o.rest, o.parallel);
     say(
-      `re-running ${plan.failed.length} failed TC(s) of ${plan.parent} (rerun ${plan.rerunNo})${o.parallel ? ' in parallel' : ''}`,
+      `re-running ${plan.failed.length} failed TC(s) of ${plan.parent} (rerun ${plan.rerunNo})${o.parallel ? ' in parallel' : ''}`
     );
   }
   fs.rmSync(RESULT, { force: true });
@@ -873,31 +975,33 @@ function recordRun(o, s) {
   if (o.parallel) {
     // run-parallel.mts makes its own config per shard; record from its merged blobs afterwards.
     // KCT_EXTRA_REPORTERS: the repo's run-parallel adds these to every shard (stop after current tests, live counts).
+    const hooks = lib.parallelHooks(ROOT);
+    if (!hooks.stop || !hooks.progress) {
+      say(
+        `this branch's scripts/run-parallel.mts has no ${[!hooks.progress && 'KCT_EXTRA_REPORTERS (live counts)', !hooks.stop && 'KCT_STOP_FILE (stop after current tests)'].filter(Boolean).join(' or ')} hook: the run goes to the end and is recorded then`
+      );
+    }
     code = node([TSX_CLI, 'scripts/run-parallel.mts', ...args], {
       ...env,
       PW_RETRIES: String(s.retries),
-      KCT_EXTRA_REPORTERS: [STOP_WATCHER, PROGRESS_REPORTER].join(path.delimiter),
+      KCT_EXTRA_REPORTERS: [STOP_WATCHER, PROGRESS_REPORTER].join(path.delimiter)
     });
     // Only results written by this run: an early stop must not record the blobs of an earlier run.
     if (newestMtime(BLOBS) >= started.getTime() - 1000) {
       // A stop that kept a phase from starting: the merged results can look complete, so say it was stopped.
-      const stopped =
-        (fs.statSync(STOPPED_MARK, { throwIfNoEntry: false })?.mtimeMs ?? 0) >= started.getTime();
+      const stopped = (fs.statSync(STOPPED_MARK, { throwIfNoEntry: false })?.mtimeMs ?? 0) >= started.getTime();
       node([PW_CLI, 'merge-reports', `--reporter=${REPORTER}`, BLOBS], {
         ...env,
         KCT_HISTORY_ENV: baseUrlHost(),
         KCT_HISTORY_MERGE: '1',
-        KCT_HISTORY_STOPPED: stopped ? '1' : '',
+        KCT_HISTORY_STOPPED: stopped ? '1' : ''
       });
     } else say('no results of this run in .parallel-run/all-blobs; nothing recorded');
   } else {
     excludeTempConfig();
     fs.writeFileSync(TEMP_CONFIG, TEMP_CONFIG_TEXT);
     try {
-      code = node(
-        [PW_CLI, 'test', '--config', TEMP_CONFIG, `--retries=${s.retries}`, ...args],
-        env,
-      );
+      code = node([PW_CLI, 'test', '--config', TEMP_CONFIG, `--retries=${s.retries}`, ...args], env);
     } finally {
       fs.rmSync(TEMP_CONFIG, { force: true });
     }
@@ -907,12 +1011,13 @@ function recordRun(o, s) {
     // whose run-parallel has no stop hook, leaves a full run.
     const res = readJson(RESULT, null);
     if (!res) say('stop asked: no results of this run were recorded');
-    else if (res.runStatus === 'interrupted')
+    else if (res.runStatus === 'interrupted') {
       say('stopped on request: the TCs that finished are recorded; the run is partial');
-    else
+    } else {
       say(
-        `stop asked, but the run went to the end (${o.parallel && !parallelCanStop() ? "this repo's scripts/run-parallel.mts has no stop hook" : 'the stop came after its last tests'}): recorded as a ${res.runScope === 'partial' ? 'partial' : 'full'} run`,
+        `stop asked, but the run went to the end (${o.parallel && !parallelCanStop() ? "this repo's scripts/run-parallel.mts has no stop hook" : 'the stop came after its last tests'}): recorded as a ${res.runScope === 'partial' ? 'partial' : 'full'} run`
       );
+    }
     fs.rmSync(STOP, { force: true });
   }
   afterRun(s, env.KCT_HISTORY_RUN_TYPE, plan);

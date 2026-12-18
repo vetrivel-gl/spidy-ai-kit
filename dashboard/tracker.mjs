@@ -15,7 +15,12 @@ import zlib from 'node:zlib';
 const aiHome = (env) => env.AI_KIT_HOME || path.join(os.homedir(), '.ai-kit');
 const id = (p) => `${p}${Date.now().toString(36)}${crypto.randomBytes(3).toString('hex')}`;
 const now = () => new Date().toISOString();
-const text = (v, max = 200) => String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max);
+const text = (v, max = 200) =>
+  String(v ?? '')
+    // eslint-disable-next-line no-control-regex -- strips control characters on purpose
+    .replace(/[\u0000-\u001f\u007f]/g, ' ')
+    .trim()
+    .slice(0, max);
 const int = (v) => {
   const n = Number(String(v ?? '').replace(/[, ]/g, ''));
   return Number.isFinite(n) && n >= 0 ? Math.round(n) : 0;
@@ -89,14 +94,23 @@ const colIndex = (ref) => {
 
 /** Every sheet of an .xlsx as rows of cell texts. */
 export function readXlsx(buf) {
-  const files = unzip(buf, (n) => /^xl\/(workbook\.xml|sharedStrings\.xml|_rels\/workbook\.xml\.rels|worksheets\/[^/]+\.xml)$/.test(n));
+  const files = unzip(buf, (n) =>
+    /^xl\/(workbook\.xml|sharedStrings\.xml|_rels\/workbook\.xml\.rels|worksheets\/[^/]+\.xml)$/.test(n)
+  );
   const shared = [];
   const ss = files.get('xl/sharedStrings.xml')?.toString('utf8') || '';
-  for (const m of ss.matchAll(/<si>([\s\S]*?)<\/si>/g)) shared.push(xmlText((m[1].match(/<t[^>]*>[\s\S]*?<\/t>/g) || []).join('')));
+  for (const m of ss.matchAll(/<si>([\s\S]*?)<\/si>/g)) {
+    shared.push(xmlText((m[1].match(/<t[^>]*>[\s\S]*?<\/t>/g) || []).join('')));
+  }
   const wb = files.get('xl/workbook.xml')?.toString('utf8') || '';
   const rels = files.get('xl/_rels/workbook.xml.rels')?.toString('utf8') || '';
   const attr = (tag, name) => new RegExp(`\\b${name}="([^"]*)"`).exec(tag)?.[1] || '';
-  const target = new Map([...rels.matchAll(/<Relationship\b[^>]*>/g)].map((m) => [attr(m[0], 'Id'), attr(m[0], 'Target').replace(/^\/?xl\//, '')]));
+  const target = new Map(
+    [...rels.matchAll(/<Relationship\b[^>]*>/g)].map((m) => [
+      attr(m[0], 'Id'),
+      attr(m[0], 'Target').replace(/^\/?xl\//, '')
+    ])
+  );
   const sheets = [];
   for (const m of wb.matchAll(/<sheet\b[^>]*>/g)) {
     const file = `xl/${target.get(attr(m[0], 'r:id')) || ''}`;
@@ -125,7 +139,7 @@ export function readXlsx(buf) {
 
 /** CSV (comma, semicolon or tab) with quoted fields. */
 export function readCsv(textIn) {
-  const t = String(textIn).replace(/^﻿/, '');
+  const t = String(textIn).replace(/^\uFEFF/, '');
   const first = t.split(/\r?\n/, 1)[0] || '';
   const sep = [',', ';', '\t'].sort((a, b) => first.split(b).length - first.split(a).length)[0];
   const rows = [];
@@ -135,11 +149,11 @@ export function readCsv(textIn) {
   for (let i = 0; i < t.length; i++) {
     const ch = t[i];
     if (q) {
-      if (ch === '"' && t[i + 1] === '"') (f += '"'), i++;
+      if (ch === '"' && t[i + 1] === '"') ((f += '"'), i++);
       else if (ch === '"') q = false;
       else f += ch;
     } else if (ch === '"') q = true;
-    else if (ch === sep) row.push(f), (f = '');
+    else if (ch === sep) (row.push(f), (f = ''));
     else if (ch === '\n' || ch === '\r') {
       if (ch === '\r' && t[i + 1] === '\n') i++;
       row.push(f);
@@ -148,7 +162,7 @@ export function readCsv(textIn) {
       f = '';
     } else f += ch;
   }
-  if (f || row.length) row.push(f), rows.push(row);
+  if (f || row.length) (row.push(f), rows.push(row));
   return [{ name: 'CSV', rows: rows.filter((r) => r.some((c) => String(c).trim())) }];
 }
 
@@ -171,29 +185,36 @@ export const FIELDS = {
   start: ['start', 'started', 'from'],
   due: ['due', 'end', 'eta', 'target', 'deadline', 'merge due'],
   prs: ['pr', 'pull request', 'link'],
-  notes: ['comment', 'remark', 'notes', 'note'],
+  notes: ['comment', 'remark', 'notes', 'note']
 };
 
 /** The header row (the first row with at least 2 known words) and a guess of which column holds which field. */
 export function guessMapping(rows) {
   let best = { row: 0, score: -1 };
   rows.slice(0, 10).forEach((r, i) => {
-    const score = r.filter((c) => Object.values(FIELDS).some((ws) => ws.some((w) => String(c).toLowerCase().includes(w)))).length;
+    const score = r.filter((c) =>
+      Object.values(FIELDS).some((ws) => ws.some((w) => String(c).toLowerCase().includes(w)))
+    ).length;
     if (score > best.score) best = { row: i, score };
   });
   const head = (rows[best.row] || []).map((c) => String(c).toLowerCase().trim());
   const map = {};
   const used = new Set();
   for (const [field, words] of Object.entries(FIELDS)) {
-    const k = head.findIndex((h, i) => !used.has(i) && h && words.some((w) => (w.length <= 3 ? h === w || h.split(/\W+/).includes(w) : h.includes(w))));
-    if (k >= 0) (map[field] = k), used.add(k);
+    const k = head.findIndex(
+      (h, i) =>
+        !used.has(i) && h && words.some((w) => (w.length <= 3 ? h === w || h.split(/\W+/).includes(w) : h.includes(w)))
+    );
+    if (k >= 0) ((map[field] = k), used.add(k));
   }
   return { headerRow: best.row, headers: rows[best.row] || [], map };
 }
 
 const excelDate = (v) => {
   const n = Number(v);
-  if (Number.isFinite(n) && n > 30000 && n < 60000) return new Date(Math.round((n - 25569) * 864e5)).toISOString().slice(0, 10);
+  if (Number.isFinite(n) && n > 30000 && n < 60000) {
+    return new Date(Math.round((n - 25569) * 864e5)).toISOString().slice(0, 10);
+  }
   const d = Date.parse(v);
   return Number.isFinite(d) ? new Date(d).toISOString().slice(0, 10) : text(v, 20);
 };
@@ -213,7 +234,7 @@ export function normStatus(v) {
 
 /** Rows of a sheet → modules, with the mapping chosen in the page. */
 export function rowsToModules(rows, { headerRow = 0, map = {} }) {
-  const get = (r, f) => (map[f] === undefined || map[f] === null || map[f] === '' ? '' : r[Number(map[f])] ?? '');
+  const get = (r, f) => (map[f] === undefined || map[f] === null || map[f] === '' ? '' : (r[Number(map[f])] ?? ''));
   const out = [];
   for (const r of rows.slice(headerRow + 1)) {
     const name = text(get(r, 'name'), 120);
@@ -229,7 +250,7 @@ export function rowsToModules(rows, { headerRow = 0, map = {} }) {
       start: get(r, 'start') ? excelDate(get(r, 'start')) : '',
       due: get(r, 'due') ? excelDate(get(r, 'due')) : '',
       prs: String(get(r, 'prs')).match(/https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+/g) || [],
-      notes: text(get(r, 'notes'), 400),
+      notes: text(get(r, 'notes'), 400)
     };
     if (!m.total) m.total = m.passed + m.failed + m.blocked;
     if (!m.status) m.status = autoStatus(m);
@@ -238,7 +259,14 @@ export function rowsToModules(rows, { headerRow = 0, map = {} }) {
   return out;
 }
 
-const autoStatus = (m) => (!m.total && !m.passed ? 'Not started' : m.total && m.passed >= m.total ? 'Done' : m.passed || m.failed ? 'In progress' : 'Not started');
+const autoStatus = (m) =>
+  !m.total && !m.passed
+    ? 'Not started'
+    : m.total && m.passed >= m.total
+      ? 'Done'
+      : m.passed || m.failed
+        ? 'In progress'
+        : 'Not started';
 
 // ---------------------------------------------------------------------------------------------------------------
 // Test folders → modules
@@ -263,7 +291,9 @@ const SPEC_RE = /\.(spec|test)\.[cm]?[jt]sx?$/;
  * Flaky results count as blocked (neither passed nor failed).
  */
 export function modulesFromTests(repoPath, recorded = null) {
-  const root = ['tests', 'e2e', 'specs', 'test'].map((d) => path.join(repoPath, d)).find((d) => fs.existsSync(d) && fs.statSync(d).isDirectory());
+  const root = ['tests', 'e2e', 'specs', 'test']
+    .map((d) => path.join(repoPath, d))
+    .find((d) => fs.existsSync(d) && fs.statSync(d).isDirectory());
   const recordedNames = Object.keys(recorded || {});
   // Module names match whatever their case (a folder api and a recorded API are one module, named as the folder is).
   const canon = new Map();
@@ -272,7 +302,9 @@ export function modulesFromTests(repoPath, recorded = null) {
     if (!canon.has(k)) canon.set(k, n);
     return canon.get(k);
   };
-  if (!root && !recordedNames.length) return { error: 'no tests/, e2e/ or specs/ folder in this repo, and no Run history', modules: [] };
+  if (!root && !recordedNames.length) {
+    return { error: 'no tests/, e2e/ or specs/ folder in this repo, and no Run history', modules: [] };
+  }
   const counts = new Map();
   const walk = (dir, mod, depth) => {
     if (depth > 6) return;
@@ -293,7 +325,10 @@ export function modulesFromTests(repoPath, recorded = null) {
         try {
           const text = fs.readFileSync(p, 'utf8');
           c.tests += (text.match(TEST_RE) || []).length;
-          const code = text.split(/\r?\n/).filter((l) => !COMMENT_LINE.test(l)).join('\n');
+          const code = text
+            .split(/\r?\n/)
+            .filter((l) => !COMMENT_LINE.test(l))
+            .join('\n');
           for (const t of code.matchAll(TITLE_RE)) c.titles.push(t[1]);
         } catch {
           /* unreadable */
@@ -316,18 +351,28 @@ export function modulesFromTests(repoPath, recorded = null) {
   // The newest run /qa triage saw: test keys are "project::file::title".
   let run = null;
   try {
-    const lines = fs.readFileSync(path.join(repoPath, '.cursor', 'last-run', 'qa-history.jsonl'), 'utf8').split(/\r?\n/).filter(Boolean);
+    const lines = fs
+      .readFileSync(path.join(repoPath, '.cursor', 'last-run', 'qa-history.jsonl'), 'utf8')
+      .split(/\r?\n/)
+      .filter(Boolean);
     run = JSON.parse(lines[lines.length - 1]);
   } catch {
     /* no run yet */
   }
   const modOf = (key) => {
     const file = String(key).split('::')[1] || '';
-    const parts = file.replace(/\\/g, '/').replace(new RegExp(`^(.*/)?${path.basename(root || 'tests')}/`), '').split('/');
+    const parts = file
+      .replace(/\\/g, '/')
+      .replace(new RegExp(`^(.*/)?${path.basename(root || 'tests')}/`), '')
+      .split('/');
     return parts.length > 1 ? nameOf(parts[0]) : '(top level)';
   };
   const res = new Map();
-  for (const [kind, list] of [['passed', run?.passed], ['failed', run?.failed], ['blocked', run?.flaky]]) {
+  for (const [kind, list] of [
+    ['passed', run?.passed],
+    ['failed', run?.failed],
+    ['blocked', run?.flaky]
+  ]) {
     for (const k of list || []) {
       const m = modOf(k);
       const r = res.get(m) || { passed: 0, failed: 0, blocked: 0 };
@@ -357,20 +402,46 @@ export function modulesFromTests(repoPath, recorded = null) {
       const done = r.passed + r.failed + r.blocked;
       const tcRe = resultsFrom === 'run-history' ? tcRegex(h.tcIdPattern) : null;
       // Each TC ID once, as Run history records it (two tests may share one: a variant per project or account).
-      const tcIds = tcRe ? new Set(c.titles.map((t) => t.match(tcRe)).filter(Boolean).map((m) => m[1] || m[0])) : null;
+      const tcIds = tcRe
+        ? new Set(
+            c.titles
+              .map((t) => t.match(tcRe))
+              .filter(Boolean)
+              .map((m) => m[1] || m[0])
+          )
+        : null;
       const specTests = tcIds ? tcIds.size : c.tests;
       const total = Math.max(specTests, h?.total || 0, done);
-      const m = { name, total, passed: r.passed, failed: r.failed, blocked: r.blocked, specFiles: c.files, resultsFrom, resultsAt };
+      const m = {
+        name,
+        total,
+        passed: r.passed,
+        failed: r.failed,
+        blocked: r.blocked,
+        specFiles: c.files,
+        resultsFrom,
+        resultsAt
+      };
       return { ...m, status: autoStatus(m) };
     });
-  return { modules, folder: root ? path.relative(repoPath, root) : '', lastRun: run?.at || null, fromHistory, recordedOnly };
+  return {
+    modules,
+    folder: root ? path.relative(repoPath, root) : '',
+    lastRun: run?.at || null,
+    fromHistory,
+    recordedOnly
+  };
 }
 
 // ---------------------------------------------------------------------------------------------------------------
 // Progress store
 // ---------------------------------------------------------------------------------------------------------------
 
-const slugOf = (project) => String(project || 'default').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'default';
+const slugOf = (project) =>
+  String(project || 'default')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '') || 'default';
 export const trackerDir = (env = process.env) => path.join(aiHome(env), 'tracker');
 const trackerFile = (project, env) => path.join(trackerDir(env), `${slugOf(project)}.json`);
 
@@ -389,7 +460,15 @@ function saveProgress(project, d, env) {
 const logIt = (d, what) => (d.log = [{ at: now(), what }, ...d.log].slice(0, 100));
 
 export function progressSummary(d) {
-  const t = { modules: d.modules.length, total: 0, passed: 0, failed: 0, blocked: 0, byStatus: Object.fromEntries(STATUSES.map((s) => [s, 0])), overdue: 0 };
+  const t = {
+    modules: d.modules.length,
+    total: 0,
+    passed: 0,
+    failed: 0,
+    blocked: 0,
+    byStatus: Object.fromEntries(STATUSES.map((s) => [s, 0])),
+    overdue: 0
+  };
   const today = new Date().toISOString().slice(0, 10);
   for (const m of d.modules) {
     t.total += m.total || 0;
@@ -410,11 +489,23 @@ function cleanModule(input, old = {}) {
   for (const k of ['total', 'passed', 'failed', 'blocked']) if (input[k] !== undefined) m[k] = int(input[k]);
   if (input.status !== undefined) m.status = STATUSES.includes(input.status) ? input.status : autoStatus(m);
   for (const k of ['owner', 'repo']) if (input[k] !== undefined) m[k] = text(input[k], 80);
-  for (const k of ['start', 'due']) if (input[k] !== undefined) m[k] = /^\d{4}-\d{2}-\d{2}$/.test(input[k]) ? input[k] : '';
+  for (const k of ['start', 'due']) {
+    if (input[k] !== undefined) m[k] = /^\d{4}-\d{2}-\d{2}$/.test(input[k]) ? input[k] : '';
+  }
   if (input.notes !== undefined) m.notes = text(input.notes, 1000);
-  if (input.prs !== undefined) m.prs = [...new Set(String(Array.isArray(input.prs) ? input.prs.join(' ') : input.prs).match(/https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+/g) || [])].slice(0, 20);
+  if (input.prs !== undefined) {
+    m.prs = [
+      ...new Set(
+        String(Array.isArray(input.prs) ? input.prs.join(' ') : input.prs).match(
+          /https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+/g
+        ) || []
+      )
+    ].slice(0, 20);
+  }
   if (!m.name) return { error: 'give the module a name' };
-  if (m.total && m.passed + m.failed + (m.blocked || 0) > m.total) return { error: 'passed + failed + blocked is more than the total' };
+  if (m.total && m.passed + m.failed + (m.blocked || 0) > m.total) {
+    return { error: 'passed + failed + blocked is more than the total' };
+  }
   m.status ||= autoStatus(m);
   return { module: m };
 }
@@ -423,9 +514,31 @@ export function saveModule(project, input, env = process.env) {
   const d = loadProgress(project, env);
   const i = input.id ? d.modules.findIndex((m) => m.id === input.id) : -1;
   if (input.id && i < 0) return { error: 'module not found' };
-  const r = cleanModule(input, i >= 0 ? d.modules[i] : { id: id('m'), total: 0, passed: 0, failed: 0, blocked: 0, owner: '', start: '', due: '', prs: [], notes: '', comments: [], attachments: [], created: now(), source: 'manual' });
+  const r = cleanModule(
+    input,
+    i >= 0
+      ? d.modules[i]
+      : {
+          id: id('m'),
+          total: 0,
+          passed: 0,
+          failed: 0,
+          blocked: 0,
+          owner: '',
+          start: '',
+          due: '',
+          prs: [],
+          notes: '',
+          comments: [],
+          attachments: [],
+          created: now(),
+          source: 'manual'
+        }
+  );
   if (r.error) return r;
-  if (i < 0 && d.modules.some((m) => m.name.toLowerCase() === r.module.name.toLowerCase())) return { error: 'a module with that name exists' };
+  if (i < 0 && d.modules.some((m) => m.name.toLowerCase() === r.module.name.toLowerCase())) {
+    return { error: 'a module with that name exists' };
+  }
   r.module.updated = now();
   if (i >= 0) {
     const before = d.modules[i];
@@ -467,8 +580,14 @@ export function attachFile(project, mid, { name, data }, env = process.env) {
   const d = loadProgress(project, env);
   const m = d.modules.find((x) => x.id === mid);
   if (!m) return { error: 'module not found' };
-  const n = String(name || '').replace(/[\\/]/g, '_').trim();
-  if (!FILE_NAME.test(n)) return { error: `${n || 'that file'}: use a report, image, sheet or document (pdf, png, jpg, csv, xlsx, docx, txt, md, html, json, zip)` };
+  const n = String(name || '')
+    .replace(/[\\/]/g, '_')
+    .trim();
+  if (!FILE_NAME.test(n)) {
+    return {
+      error: `${n || 'that file'}: use a report, image, sheet or document (pdf, png, jpg, csv, xlsx, docx, txt, md, html, json, zip)`
+    };
+  }
   const buf = Buffer.from(String(data || ''), 'base64');
   if (!buf.length || buf.length > 15 * 1024 * 1024) return { error: 'the file is empty or larger than 15 MB' };
   const dir = path.join(trackerDir(env), 'files', mid);
@@ -497,7 +616,9 @@ export function removeAttachment(project, mid, name, env = process.env) {
 
 /** Keep an uploaded sheet (to look at in the page) and return what it holds. */
 export function importSheet(project, { name, data }, env = process.env) {
-  const n = String(name || 'sheet').replace(/[\\/]/g, '_').slice(0, 120);
+  const n = String(name || 'sheet')
+    .replace(/[\\/]/g, '_')
+    .slice(0, 120);
   let sheets;
   try {
     sheets = readSheet(n, Buffer.from(String(data || ''), 'base64'));
@@ -508,10 +629,30 @@ export function importSheet(project, { name, data }, env = process.env) {
   if (!sheets.length) return { error: 'the file has no rows' };
   const d = loadProgress(project, env);
   const same = d.sheets.find((s) => s.file === n);
-  const sheet = { id: same?.id || id('s'), file: n, at: now(), sheets: sheets.map((s) => ({ name: s.name, rows: s.rows.slice(0, 2000).map((r) => r.slice(0, 40).map((c) => text(c, 300))) })) };
+  const sheet = {
+    id: same?.id || id('s'),
+    file: n,
+    at: now(),
+    sheets: sheets.map((s) => ({
+      name: s.name,
+      rows: s.rows.slice(0, 2000).map((r) => r.slice(0, 40).map((c) => text(c, 300)))
+    }))
+  };
   d.sheets = [sheet, ...d.sheets.filter((s) => s.file !== n)].slice(0, 10);
   saveProgress(project, d, env);
-  return { ok: true, sheet: { id: sheet.id, file: n, sheets: sheet.sheets.map((s) => ({ name: s.name, rows: s.rows.length, preview: s.rows.slice(0, 12), guess: guessMapping(s.rows) })) } };
+  return {
+    ok: true,
+    sheet: {
+      id: sheet.id,
+      file: n,
+      sheets: sheet.sheets.map((s) => ({
+        name: s.name,
+        rows: s.rows.length,
+        preview: s.rows.slice(0, 12),
+        guess: guessMapping(s.rows)
+      }))
+    }
+  };
 }
 
 /** Which group a module is listed under: the file it was imported from, the repo its tests came from, or added by hand. */
@@ -528,10 +669,15 @@ export function removeSheet(project, sheetId, { keepModules = false } = {}, env 
   if (!sh) return { error: 'sheet not found' };
   d.sheets = d.sheets.filter((s) => s.id !== sheetId);
   const before = d.modules.length;
-  if (!keepModules) d.modules = d.modules.filter((m) => !(m.source === 'sheet' && (m.sheetId === sheetId || m.sourceFile === sh.file)));
+  if (!keepModules) {
+    d.modules = d.modules.filter((m) => !(m.source === 'sheet' && (m.sheetId === sheetId || m.sourceFile === sh.file)));
+  }
   const removed = before - d.modules.length;
   if (!d.modules.length) delete d.syncedFrom;
-  logIt(d, `Removed ${sh.file}${keepModules ? ' (modules kept)' : `, with its ${removed} module${removed === 1 ? '' : 's'}`}`);
+  logIt(
+    d,
+    `Removed ${sh.file}${keepModules ? ' (modules kept)' : `, with its ${removed} module${removed === 1 ? '' : 's'}`}`
+  );
   saveProgress(project, d, env);
   return { ok: true, removed };
 }
@@ -547,7 +693,10 @@ export function removeGroup(project, key, env = process.env) {
   const removed = before - d.modules.length;
   if (!removed) return { error: 'nothing in that group' };
   if (!d.modules.length) delete d.syncedFrom;
-  logIt(d, `Removed ${removed} module${removed === 1 ? '' : 's'} (${k === 'manual' ? 'added by hand' : k.replace(/^file:/, '').replace(/^tests:/, 'tests of ') || 'older import'})`);
+  logIt(
+    d,
+    `Removed ${removed} module${removed === 1 ? '' : 's'} (${k === 'manual' ? 'added by hand' : k.replace(/^file:/, '').replace(/^tests:/, 'tests of ') || 'older import'})`
+  );
   saveProgress(project, d, env);
   return { ok: true, removed };
 }
@@ -566,7 +715,19 @@ export function resetProgress(project, env = process.env) {
 export function sheetForImport(project, sheetId, env = process.env) {
   const sh = loadProgress(project, env).sheets.find((s) => s.id === sheetId);
   if (!sh) return { error: 'sheet not found' };
-  return { ok: true, sheet: { id: sh.id, file: sh.file, sheets: sh.sheets.map((s) => ({ name: s.name, rows: s.rows.length, preview: s.rows.slice(0, 12), guess: guessMapping(s.rows) })) } };
+  return {
+    ok: true,
+    sheet: {
+      id: sh.id,
+      file: sh.file,
+      sheets: sh.sheets.map((s) => ({
+        name: s.name,
+        rows: s.rows.length,
+        preview: s.rows.slice(0, 12),
+        guess: guessMapping(s.rows)
+      }))
+    }
+  };
 }
 
 export function applySheet(project, { sheetId, sheetName, headerRow, map, mode = 'merge' }, env = process.env) {
@@ -585,12 +746,34 @@ export function applySheet(project, { sheetId, sheetName, headerRow, map, mode =
     if (old) {
       // The sheet owns the results now: no resultsFrom, so the automatic refresh from test results leaves them alone
       // (From test folders takes them back).
-      const merged = { ...old, ...m, prs: [...new Set([...(old.prs || []), ...m.prs])], comments: old.comments || [], attachments: old.attachments || [], source: 'sheet', sheetId: imp.id, sourceFile: imp.file, resultsFrom: '', resultsAt: '', updated: now() };
+      const merged = {
+        ...old,
+        ...m,
+        prs: [...new Set([...(old.prs || []), ...m.prs])],
+        comments: old.comments || [],
+        attachments: old.attachments || [],
+        source: 'sheet',
+        sheetId: imp.id,
+        sourceFile: imp.file,
+        resultsFrom: '',
+        resultsAt: '',
+        updated: now()
+      };
       if (mode === 'replace') next.push(merged);
       else next[next.indexOf(old)] = merged;
       updated++;
     } else {
-      next.push({ ...m, id: id('m'), comments: [], attachments: [], created: now(), updated: now(), source: 'sheet', sheetId: imp.id, sourceFile: imp.file });
+      next.push({
+        ...m,
+        id: id('m'),
+        comments: [],
+        attachments: [],
+        created: now(),
+        updated: now(),
+        source: 'sheet',
+        sheetId: imp.id,
+        sourceFile: imp.file
+      });
       added++;
     }
   }
@@ -606,8 +789,20 @@ const RESULT_KEYS = ['total', 'passed', 'failed', 'blocked', 'specFiles', 'resul
 
 /** Counts and results of a module from the test folders; the status follows unless a person set a final one. */
 function applyResults(old, m, repo) {
-  Object.assign(old, { total: m.total, passed: m.passed, failed: m.failed, blocked: m.blocked, repo: repo.name, specFiles: m.specFiles, resultsFrom: m.resultsFrom, resultsAt: m.resultsAt, updated: now() });
-  if (!['Merged', 'Done', 'Blocked', 'In review'].includes(old.status) || (old.status === 'Done' && m.failed)) old.status = autoStatus(old);
+  Object.assign(old, {
+    total: m.total,
+    passed: m.passed,
+    failed: m.failed,
+    blocked: m.blocked,
+    repo: repo.name,
+    specFiles: m.specFiles,
+    resultsFrom: m.resultsFrom,
+    resultsAt: m.resultsAt,
+    updated: now()
+  });
+  if (!['Merged', 'Done', 'Blocked', 'In review'].includes(old.status) || (old.status === 'Done' && m.failed)) {
+    old.status = autoStatus(old);
+  }
 }
 
 /**
@@ -660,24 +855,60 @@ export function syncFromTests(project, repo, env = process.env, recorded = null)
       applyResults(old, m, repo);
       updated++;
     } else {
-      d.modules.push({ id: id('m'), name, repo: repo.name, total: m.total, passed: m.passed, failed: m.failed, blocked: m.blocked, specFiles: m.specFiles, resultsFrom: m.resultsFrom, resultsAt: m.resultsAt, status: m.status, owner: '', start: '', due: '', prs: [], notes: '', comments: [], attachments: [], created: now(), updated: now(), source: 'tests' });
+      d.modules.push({
+        id: id('m'),
+        name,
+        repo: repo.name,
+        total: m.total,
+        passed: m.passed,
+        failed: m.failed,
+        blocked: m.blocked,
+        specFiles: m.specFiles,
+        resultsFrom: m.resultsFrom,
+        resultsAt: m.resultsAt,
+        status: m.status,
+        owner: '',
+        start: '',
+        due: '',
+        prs: [],
+        notes: '',
+        comments: [],
+        attachments: [],
+        created: now(),
+        updated: now(),
+        source: 'tests'
+      });
       added++;
     }
   }
   d.syncedAt = now();
-  const results = [r.lastRun ? `/qa triage run ${r.lastRun.slice(0, 16).replace('T', ' ')}` : '', r.fromHistory.length ? `Run history (${r.fromHistory.join(', ')})` : ''].filter(Boolean);
+  const results = [
+    r.lastRun ? `/qa triage run ${r.lastRun.slice(0, 16).replace('T', ' ')}` : '',
+    r.fromHistory.length ? `Run history (${r.fromHistory.join(', ')})` : ''
+  ].filter(Boolean);
   d.syncedFrom = `${repo.name}${r.folder ? `/${r.folder}` : ''} · ${results.length ? `results from ${results.join(' and ')}` : 'no test run yet'}`;
-  logIt(d, `Synced from ${repo.name}: ${added} added, ${updated} updated${r.fromHistory.length ? `; recorded results for ${r.fromHistory.join(', ')}` : ''}`);
+  logIt(
+    d,
+    `Synced from ${repo.name}: ${added} added, ${updated} updated${r.fromHistory.length ? `; recorded results for ${r.fromHistory.join(', ')}` : ''}`
+  );
   saveProgress(project, d, env);
   return { ok: true, added, updated, lastRun: r.lastRun, fromHistory: r.fromHistory, recordedOnly: r.recordedOnly };
 }
 
-const h = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const h = (s) =>
+  String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 /** A printable progress report (HTML), with the chart drawn in plain SVG. */
 export function progressHtml(project, d) {
   const s = progressSummary(d);
-  const colors = { 'Not started': '#94a3b8', 'In progress': '#3b5bdb', 'In review': '#7048e8', Blocked: '#c92a2a', Merged: '#0ca678', Done: '#2b8a3e' };
+  const colors = {
+    'Not started': '#94a3b8',
+    'In progress': '#3b5bdb',
+    'In review': '#7048e8',
+    Blocked: '#c92a2a',
+    Merged: '#0ca678',
+    Done: '#2b8a3e'
+  };
   let x = 0;
   const bar = STATUSES.map((st) => {
     const w = s.modules ? (s.byStatus[st] / s.modules) * 600 : 0;
@@ -688,7 +919,12 @@ export function progressHtml(project, d) {
   const rows = d.modules
     .map((m) => {
       const rate = m.passed + m.failed ? Math.round((m.passed / (m.passed + m.failed)) * 100) : null;
-      return `<tr><td><b>${h(m.name)}</b>${m.repo ? `<br><small>${h(m.repo)}</small>` : ''}</td><td><span class="st" style="background:${colors[m.status] || '#999'}">${h(m.status)}</span></td><td class="n">${m.total}</td><td class="n">${m.passed}</td><td class="n">${m.failed}</td><td class="n">${m.blocked || 0}</td><td class="n">${rate === null ? '–' : `${rate}%`}</td><td>${h(m.owner || '')}</td><td>${h(m.start || '')}</td><td>${h(m.due || '')}</td><td>${(m.comments || []).slice(0, 2).map((c) => `<div><small>${h(c.at.slice(0, 10))}</small> ${h(c.text)}</div>`).join('')}</td></tr>`;
+      return `<tr><td><b>${h(m.name)}</b>${m.repo ? `<br><small>${h(m.repo)}</small>` : ''}</td><td><span class="st" style="background:${colors[m.status] || '#999'}">${h(m.status)}</span></td><td class="n">${m.total}</td><td class="n">${m.passed}</td><td class="n">${m.failed}</td><td class="n">${m.blocked || 0}</td><td class="n">${rate === null ? '–' : `${rate}%`}</td><td>${h(m.owner || '')}</td><td>${h(m.start || '')}</td><td>${h(m.due || '')}</td><td>${(
+        m.comments || []
+      )
+        .slice(0, 2)
+        .map((c) => `<div><small>${h(c.at.slice(0, 10))}</small> ${h(c.text)}</div>`)
+        .join('')}</td></tr>`;
     })
     .join('');
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${h(project)} progress</title><style>
@@ -737,13 +973,22 @@ export function saveQueueItem(input, { allowedActions = [] } = {}, env = process
   if (input.kind !== undefined) it.kind = KINDS.includes(input.kind) ? input.kind : 'task';
   it.kind ||= 'task';
   if (input.notes !== undefined) it.notes = text(input.notes, 1500);
-  if (input.due !== undefined) it.due = input.due && Number.isFinite(Date.parse(input.due)) ? new Date(input.due).toISOString() : null;
+  if (input.due !== undefined) {
+    it.due = input.due && Number.isFinite(Date.parse(input.due)) ? new Date(input.due).toISOString() : null;
+  }
   if (input.repeat !== undefined) it.repeat = REPEATS.includes(input.repeat) ? input.repeat : 'none';
   it.repeat ||= 'none';
-  if (input.priority !== undefined) it.priority = ['high', 'normal', 'low'].includes(input.priority) ? input.priority : 'normal';
+  if (input.priority !== undefined) {
+    it.priority = ['high', 'normal', 'low'].includes(input.priority) ? input.priority : 'normal';
+  }
   if (input.project !== undefined) it.project = text(input.project, 60);
   if (input.link !== undefined) it.link = /^https?:\/\/|^#\//.test(String(input.link)) ? text(input.link, 300) : '';
-  if (input.checklist !== undefined) it.checklist = (Array.isArray(input.checklist) ? input.checklist : []).map((c) => ({ text: text(c.text ?? c, 200), done: !!c.done })).filter((c) => c.text).slice(0, 50);
+  if (input.checklist !== undefined) {
+    it.checklist = (Array.isArray(input.checklist) ? input.checklist : [])
+      .map((c) => ({ text: text(c.text ?? c, 200), done: !!c.done }))
+      .filter((c) => c.text)
+      .slice(0, 50);
+  }
   if (input.workflow !== undefined) {
     const w = input.workflow || {};
     if (!allowedActions.includes(w.action)) return { error: 'pick one of the listed workflows' };
@@ -779,7 +1024,9 @@ export function removeQueueItem(qid, env = process.env) {
 
 /** Workflows whose time has come; the caller starts them and reports back with markRan. */
 export function dueWorkflows(env = process.env, at = Date.now()) {
-  return loadQueue(env).items.filter((x) => x.kind === 'workflow' && !x.done && x.due && Date.parse(x.due) <= at && !x.running);
+  return loadQueue(env).items.filter(
+    (x) => x.kind === 'workflow' && !x.done && x.due && Date.parse(x.due) <= at && !x.running
+  );
 }
 export function markRan(qid, result, env = process.env) {
   const q = loadQueue(env);
@@ -798,7 +1045,21 @@ export function markRan(qid, result, env = process.env) {
 const DOC_RE = /\.(pdf|html|md|json|csv|xlsx|txt)$/i;
 const NAME_OK = /^[A-Za-z0-9][A-Za-z0-9._-]{0,160}$/;
 const kindOf = (n) =>
-  /\.pdf$/i.test(n) ? 'PDF' : /\.html$/i.test(n) ? 'Web report' : /summary\.md$/i.test(n) ? 'PR summary' : /findings\.json$/i.test(n) ? 'Findings' : /scan\.json$/i.test(n) ? 'Scan' : /\.md$/i.test(n) ? 'Notes' : /\.(csv|xlsx)$/i.test(n) ? 'Sheet' : 'File';
+  /\.pdf$/i.test(n)
+    ? 'PDF'
+    : /\.html$/i.test(n)
+      ? 'Web report'
+      : /summary\.md$/i.test(n)
+        ? 'PR summary'
+        : /findings\.json$/i.test(n)
+          ? 'Findings'
+          : /scan\.json$/i.test(n)
+            ? 'Scan'
+            : /\.md$/i.test(n)
+              ? 'Notes'
+              : /\.(csv|xlsx)$/i.test(n)
+                ? 'Sheet'
+                : 'File';
 
 /** Report files: the central reports folder (repo / pr-n / run-n / file, and other kit records), and each repo's docs/reports. */
 export function listDocs({ reportsDir, repos = [], trackerExports = null }) {
@@ -824,7 +1085,16 @@ export function listDocs({ reportsDir, repos = [], trackerExports = null }) {
         }
         if (/\.json$/i.test(e.name) && !/findings\.json$/i.test(e.name)) continue; // scans and raw JSON stay out of the list
         if (/^latest\.txt$/i.test(e.name)) continue; // a pointer file, not a document
-        out.push({ source, parts: [...parts, e.name], name: e.name, kind: kindOf(e.name), size: st.size, mtime: st.mtime.toISOString(), repo: source === 'reports' ? parts[0] || '' : source.replace(/^repo:/, ''), pr: (parts.find((x) => /^pr-\d+$/.test(x)) || '').replace('pr-', '') });
+        out.push({
+          source,
+          parts: [...parts, e.name],
+          name: e.name,
+          kind: kindOf(e.name),
+          size: st.size,
+          mtime: st.mtime.toISOString(),
+          repo: source === 'reports' ? parts[0] || '' : source.replace(/^repo:/, ''),
+          pr: (parts.find((x) => /^pr-\d+$/.test(x)) || '').replace('pr-', '')
+        });
       }
     }
   };

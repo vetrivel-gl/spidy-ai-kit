@@ -1,4 +1,4 @@
-﻿# Setup integrations (Jira / Confluence / GitHub)
+# Setup integrations (Jira / Confluence / GitHub)
 
 One interactive script stores **tokens on your machine** (`~/.ai-kit/`, never in a repo) and records **REST vs MCP** per service. Slash commands follow that config.
 
@@ -30,4 +30,3 @@ Details and the full env list: [integrations-transport.md](./integrations-transp
 ```powershell
 node <ai-kit>/scripts/ensure-integration-gitignore.mjs --repo C:yourapp-repo
 ```
-

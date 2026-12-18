@@ -1,0 +1,65 @@
+{
+  "kind": "re-review",
+  "title": "PR #8 re-review",
+  "prUrl": "https://github.com/org/repo/pull/8",
+  "headCommit": "8a9549d",
+  "mergeRecommendation": "MERGE WITH WAIVERS",
+  "verdict": "COMMENT ONLY",
+  "score": {
+    "total": 60,
+    "max": 100,
+    "target": 85,
+    "meetsTarget": false,
+    "formula": "100 − 40×C − 10×H − 3×M (max −10) − 1×L (max −5)"
+  },
+  "summary": "Previous High items still open on this head. No Critical. MERGE WITH WAIVERS if High is left with a reason. Score 60/100.",
+  "residualRisk": "DO NOT MERGE only if Critical remains. High left intentionally still deducts score.",
+  "scanNotes": "Mechanical hits reviewed; tautology-style expect().toBeDefined() still present.",
+  "previousFindings": [
+    {
+      "location": "playwright.config.ts:40",
+      "title": "Admin specs misrouted to website project",
+      "severity": "High",
+      "fixGate": "mandatory",
+      "status": "STILL_OPEN",
+      "evidence": "filename still matches admin|journey only"
+    }
+  ],
+  "checklist": [
+    {
+      "id": "SEC-1",
+      "gate": "mandatory",
+      "group": "Security",
+      "item": "No MFA/password/token fallbacks in git",
+      "result": "PASS",
+      "evidence": "No secret-fallback on added lines"
+    },
+    {
+      "id": "ASSERT-1",
+      "gate": "mandatory",
+      "group": "Assertions",
+      "item": "No tautologies / weak length / empty tests",
+      "result": "FAIL",
+      "evidence": "13-admin-country-restriction.spec.ts still uses expect(locator).toBeDefined()"
+    },
+    {
+      "id": "POM-2",
+      "gate": "optional",
+      "group": "POM",
+      "item": "Locator priority: getByRole > getByLabel > getByTestId > CSS/text",
+      "result": "N/A",
+      "evidence": "No new locator style in this head vs previous review"
+    }
+  ],
+  "findings": [
+    {
+      "severity": "High",
+      "fixGate": "mandatory",
+      "location": "playwright.config.ts:40",
+      "rule": "project-filename-split",
+      "problem": "Admin specs still run under chromium-website",
+      "recommendation": "Match tests/settings and admin cases in 06-reports",
+      "confidence": "high"
+    }
+  ]
+}

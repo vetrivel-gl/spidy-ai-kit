@@ -43,12 +43,12 @@ try {
         cache_write_tokens: fromTx.cache_write_tokens,
         total_tokens: fromTx.total_tokens
       };
-      if (fromTx.subagent_total_tokens != null) {
+      if (fromTx.subagent_total_tokens !== null && fromTx.subagent_total_tokens !== undefined) {
         tokens.subagent_input_tokens = fromTx.subagent_input_tokens;
         tokens.subagent_output_tokens = fromTx.subagent_output_tokens;
         tokens.subagent_total_tokens = fromTx.subagent_total_tokens;
       }
-      if (fromTx.model) model = fromTx.model;
+      if (fromTx.model) ({ model } = fromTx);
       tokenSource = 'transcript';
     }
   }
@@ -65,7 +65,7 @@ try {
         cache_write_tokens: fromSession.cache_write_tokens,
         total_tokens: fromSession.total_tokens
       };
-      if (fromSession.model) model = fromSession.model;
+      if (fromSession.model) ({ model } = fromSession);
       tokenSource = 'copilot-chat-session';
     }
   }
@@ -82,7 +82,7 @@ try {
         cache_write_tokens: fromDbg.cache_write_tokens,
         total_tokens: fromDbg.total_tokens
       };
-      if (fromDbg.model) model = fromDbg.model;
+      if (fromDbg.model) ({ model } = fromDbg);
       tokenSource = 'copilot-debug-log';
     } else if (resolveCopilotChatSessionPath(transcriptPath)) {
       omitReason =

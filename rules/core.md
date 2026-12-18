@@ -1,4 +1,4 @@
-﻿# Core test rules (UI + API)
+# Core test rules (UI + API)
 
 Universal laws for every test-automation repo. Stack rules extend them: [ui.md](ui.md) (Playwright UI / e2e) and [api.md](api.md) (API). A repo's own `AGENTS.md` wins on a local detail. **A test that cannot fail is not a test.**
 
@@ -50,14 +50,13 @@ Rule ids (`C-n`) are cited by `/pr-code-review`, `/verify-code` and the review o
 
 ### Skips and product mismatches
 
-- **C-5.1** Never use `test.skip` / `fixme` to hide a missing role, missing control, missing data or an unmet product check. Missing role / env / fixture: **throw** a clear `[Account gap]` or `[Security Error]` naming what is missing. (Documented API exceptions: [api.md](api.md) Â§Data, writes and cleanup.)
+- **C-5.1** Never use `test.skip` / `fixme` to hide a missing role, missing control, missing data or an unmet product check. Missing role / env / fixture: **throw** a clear `[Account gap]` or `[Security Error]` naming what is missing. (Documented API exceptions: [api.md](api.md) §Data, writes and cleanup.)
 - **C-5.2** Stage behaviour differs from the Excel / RCA sheet or TC: **record the mismatch and fail** (UI: `recordSettingsProductRca` + `throw`; API: `known-defects.ts` entry). Never turn it into a pass.
-- **C-5.3** Do not mark the known stage mismatches as passes unless the product or account actually changed: settings TC-SET-005, 032, 042, 044, 045â€“049, 051; location LOC-024, 025, 034, 035; plus logout session, tooltip, payload vs table, narrow alignment, CSV vs on-screen sort.
+- **C-5.3** Do not mark the known stage mismatches as passes unless the product or account actually changed: settings TC-SET-005, 032, 042, 044, 045–049, 051; location LOC-024, 025, 034, 035; plus logout session, tooltip, payload vs table, narrow alignment, CSV vs on-screen sort.
 
 ### Suite and PR gates
 
 - **C-6.1** One Playwright process at a time, `workers: 1` for suite runs (API: one run per checkout, `.run.lock`). Clear `STLC_ONE_CASE` and `STLC_CASE_GREP` before a full run. On PowerShell pass `cmd /c` a single-quoted command so `|` in `--grep` is not a pipe.
 - **C-6.2** Do not edit repo-wide configuration (`playwright.config.ts`, env module, `package.json`, `.env.example`, lint/CI scripts, hooks) to work around one failing test, a local quirk or a one-off timeout. Config changes are in scope only when the task needs them, and are called out in the PR.
-- **C-6.3** Before a PR: the repo's gate passes (UI: `npm run lint:changed`, `check:locators`; API: `npm run check`, `npm run test:unit`), no `.only`, no unused imports/locals, Prettier-formatted, no secrets, no tautology, no conditional skip, no oversized fixture (fixtures are 20â€“50 line stubs).
+- **C-6.3** Before a PR: the repo's gate passes (UI: `npm run lint:changed`, `check:locators`; API: `npm run check`, `npm run test:unit`), no `.only`, no unused imports/locals, Prettier-formatted, no secrets, no tautology, no conditional skip, no oversized fixture (fixtures are 20–50 line stubs).
 - **C-6.4** Dismiss tool findings with evidence; never weaken hooks or skip checks to green a PR.
-

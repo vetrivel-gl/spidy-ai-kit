@@ -1,0 +1,23 @@
+# Unit / component testing lens
+
+Read when `meta.surfaces` contains **`unit-tests`** (Jest, Vitest, Mocha, Jasmine/Karma, Testing Library, PHPUnit / Pest, pytest, JUnit, NUnit / xUnit, RSpec, Go `testing`). Applies to the unit-test files in the diff, in any repo kind. Playwright / Cypress / Selenium suites use their own lenses.
+
+| Id    | Gate        | Check                         | Flag when                                                                                                                                                                                          | Scan                                   |
+| ----- | ----------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| UT-1  | Mandatory   | Nothing focused or skipped    | `fit`, `fdescribe`, `.only`, `xit`, `.skip`, `@Disabled`, `@Ignore`, `@pytest.mark.skip`, `markTestSkipped` without a ticket.                                                                      | `unit-test-focus-or-skip`, `test-only` |
+| UT-2  | Mandatory   | Every test asserts            | A test with no `expect` / `assert`; an assert inside a callback that never runs; `expect(x)` with no matcher.                                                                                      | `test-without-assertion`               |
+| UT-3  | Mandatory   | Asserts can fail              | `expect(true).toBe(true)`, asserting the mock returned what the test told it to return, `toBeTruthy()` on an object that always exists.                                                            | `tautology-*`, `weak-*`                |
+| UT-4  | Mandatory   | Deterministic                 | Real clock (`Date.now`, `new Date()`, `datetime.now`), random values without a seed, real network / DB / file system, real sleeps. Use fake timers, injected clocks, seeded data, in-memory fakes. | `real-time-in-unit-test`               |
+| UT-5  | Mandatory   | Async awaited                 | An async test does not `await` / return the promise; `done` never called; rejected promise not asserted with `rejects`.                                                                            | —                                      |
+| UT-6  | Mandatory   | Isolation                     | Shared module state between tests, mocks not reset (`restoreAllMocks`, `clearAllMocks`), order-dependent tests, env vars changed and not restored.                                                 | —                                      |
+| UT-7  | Recommended | Mock at the boundary          | Mocking the unit under test, mocking internals instead of HTTP / DB / clock boundaries, a test that only checks a mock was called.                                                                 | —                                      |
+| UT-8  | Recommended | Snapshots used with care      | Snapshot is the only assert; huge snapshots nobody reads; snapshot updated in the same PR without a reason.                                                                                        | `snapshot-only-assert`                 |
+| UT-9  | Recommended | Changed branches covered      | A new `if` / error path / validation in this PR has no test that reaches it. Coverage % alone is not the goal.                                                                                     | —                                      |
+| UT-10 | Recommended | Behaviour, not implementation | Component tests query by test id / class when a role / label exists; tests assert internal state instead of what the user sees.                                                                    | —                                      |
+| UT-11 | Recommended | Readable tests                | Name says the condition and the expected result; one behaviour per test; Arrange / Act / Assert visible; no logic (loops / ifs) deciding what to assert.                                           | —                                      |
+| UT-12 | Optional    | Speed                         | A unit test that takes seconds (real timers, large fixtures, full app boot).                                                                                                                       | —                                      |
+
+## Do not invent
+
+- Coverage thresholds the repo does not configure.
+- A "missing unit test" on a test-suite repo (that is GEN-T1 in [general.md](general.md) and applies to app code only).

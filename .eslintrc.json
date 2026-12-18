@@ -8,9 +8,10 @@
     "sourceType": "module"
   },
   "extends": "eslint:recommended",
+  "ignorePatterns": ["node_modules/"],
   "overrides": [
     {
-      "files": ["src/dashboard/public/**/*.js", "dashboard/public/**/*.js"],
+      "files": ["dashboard/public/**/*.js"],
       "env": {
         "browser": true,
         "es2022": true,
@@ -30,14 +31,14 @@
   ],
   "rules": {
     "no-console": ["warn", { "allow": ["log", "warn", "error"] }],
-    "no-unused-vars": ["error", { "argsIgnorePattern": "^_" }],
+    "no-unused-vars": ["error", { "argsIgnorePattern": "^_", "ignoreRestSiblings": true }],
     "no-var": "error",
     "prefer-const": "error",
     "eqeqeq": ["error", "always"],
     "curly": ["error", "multi-line"],
     "semi": ["error", "always"],
     "quotes": ["error", "single", { "avoidEscape": true }],
-    "indent": ["error", 2],
+    "indent": "off",
     "comma-dangle": ["error", "never"],
     "no-multiple-empty-lines": ["error", { "max": 1 }],
     "no-trailing-spaces": "error",

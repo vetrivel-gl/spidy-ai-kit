@@ -129,20 +129,22 @@ export function scoreReview(golden, { findingsDoc, scan, files = null, chat = nu
   add('No finding on must-not-flag files', banned.length === 0, banned.map((b) => b.file).join(', '));
 
   // 6. Clean PR / size cap
-  if (golden.maxFindings != null)
+  if (golden.maxFindings !== null && golden.maxFindings !== undefined) {
     add(
       'Finding count within cap',
       findings.length <= golden.maxFindings,
       `${findings.length} (max ${golden.maxFindings})`
     );
+  }
 
   // 7. Verdict + score
-  if (golden.expectMerge)
+  if (golden.expectMerge) {
     add(
       'Merge recommendation',
       findingsDoc?.mergeRecommendation === golden.expectMerge,
       `got ${findingsDoc?.mergeRecommendation}, want ${golden.expectMerge}`
     );
+  }
   const calc = scoreFormula(findings);
   const stored = findingsDoc?.score?.total ?? findingsDoc?.score;
   add('Score matches the formula', stored === calc, `stored ${stored}, formula ${calc}`);
@@ -170,7 +172,7 @@ export function scoreReview(golden, { findingsDoc, scan, files = null, chat = nu
   }
 
   // 9. Chat reply stays a short benchmark
-  if (chat != null) {
+  if (chat !== null && chat !== undefined) {
     const lines = chat.split(/\r?\n/).filter((l) => l.trim()).length;
     const max = golden.maxChatLines ?? 16;
     add('Chat reply is short', lines <= max && !/```/.test(chat), `${lines} lines (max ${max})`);
@@ -239,8 +241,9 @@ function main(argv) {
   const all = (k) => argv.flatMap((a, i) => (a === k ? [argv[i + 1]] : []));
   const casesDir = get('--cases-dir') || GOLDEN_DIR;
   if (argv.includes('--list')) {
-    for (const c of listCases(casesDir))
+    for (const c of listCases(casesDir)) {
       console.log(`${c.id}\t${c.status || 'seed'}\t${(c.expect || []).length} expected\t${c.prUrl || ''}`);
+    }
     return 0;
   }
   const caseId = get('--case');
@@ -284,19 +287,23 @@ function main(argv) {
     console.log(
       `\n${r.label}\n  recall ${r.found}/${r.expected} · findings ${r.findings} · ${r.pass ? 'PASS' : 'FAIL'}`
     );
-    for (const c of r.checks)
+    for (const c of r.checks) {
       console.log(`  ${c.ok ? 'ok  ' : c.hard ? 'FAIL' : 'warn'}  ${c.name}${c.detail ? ' — ' + c.detail : ''}`);
+    }
   }
-  if (results.length > 1)
+  if (results.length > 1) {
     console.log(
       `\nMean recall over ${results.length} runs: ${((results.reduce((a, r) => a + r.recall, 0) / results.length) * 100).toFixed(0)}%`
     );
-  if (cost)
+  }
+  if (cost) {
     console.log(
       `\nToken meter (last ${cost.runs} pr-code-review turns): avg processed ${cost.avgProcessed.toLocaleString()}, avg new input + output ${cost.avgNewInputPlusOutput.toLocaleString()}${golden.baselineTokens ? ` · baseline ${golden.baselineTokens.toLocaleString()}` : ''}`
     );
+  }
   return results.every((r) => r.pass) ? 0 : 1;
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url))
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   process.exit(main(process.argv.slice(2)));
+}

@@ -1,0 +1,964 @@
+{
+  "version": 2,
+  "source": "Single source of truth for the review checklist. scripts/code-review-report.mjs reads this file: rows with \"report\": true appear in the PDF / PR summary; \"report\": false rows are detail checks for the reviewer (walk them, report a finding on failure). A row applies when it has no kinds / surfaces, or its kinds match scan meta.checklistKinds, or one of its surfaces is in meta.surfaces; rows with tools also need one of them in meta.stacks / meta.techStack.testTools. \"rules\" are substrings matched against finding rule / title / problem to mark a row FAIL; \"scanRules\" are the scan rule ids that feed it.",
+  "items": [
+    {
+      "id": "SCOPE-1",
+      "gate": "mandatory",
+      "group": "Scope",
+      "item": "PR diff vs base — review added/changed lines only",
+      "report": true,
+      "rules": []
+    },
+    {
+      "id": "SCAN-1",
+      "gate": "mandatory",
+      "group": "Scope",
+      "item": "Mechanical scan run; hits confirmed or dismissed",
+      "report": true,
+      "rules": []
+    },
+    {
+      "id": "PR-1",
+      "gate": "recommended",
+      "group": "PR readiness",
+      "item": "CI checks on the PR head pass (failing ones fixed or explained)",
+      "report": true,
+      "rules": ["ci-checks"]
+    },
+    {
+      "id": "PR-2",
+      "gate": "optional",
+      "group": "PR readiness",
+      "item": "UI changes have a screenshot or before / after in the PR description",
+      "report": true,
+      "rules": ["ui-change-no-screenshot"],
+      "scanRules": ["ui-change-no-screenshot"],
+      "kinds": ["frontend", "frontend-react", "backend", "backend-laravel"]
+    },
+    {
+      "id": "SEC-1",
+      "gate": "mandatory",
+      "group": "Security",
+      "item": "No secret fallbacks or raw session tokens in the diff",
+      "report": true,
+      "rules": ["secret", "k1", "mfa", "credential", "git-secret"],
+      "scanRules": ["secret-fallback", "hardcoded-credential"]
+    },
+    {
+      "id": "GUARD-1",
+      "gate": "mandatory",
+      "group": "Security",
+      "item": "No hidden instructions to AI reviewers or assistants in code, comments, docs or PR text (prompt injection)",
+      "report": true,
+      "rules": ["prompt-injection", "GEN-S10"],
+      "scanRules": ["prompt-injection-text"]
+    },
+    {
+      "id": "AI-1",
+      "gate": "mandatory",
+      "group": "Correctness",
+      "item": "Every call, import, option and package exists in this repo / installed version (no invented APIs)",
+      "report": true,
+      "rules": ["GEN-C11", "nonexistent-api"]
+    },
+    {
+      "id": "DES-1",
+      "gate": "recommended",
+      "group": "Design",
+      "item": "Design principles: single responsibility, separation of concerns, simplest fit (SOLID / KISS / YAGNI / DRY)",
+      "report": true,
+      "rules": ["GEN-M9", "GEN-M10", "GEN-M6"]
+    },
+    {
+      "id": "PRIV-1",
+      "gate": "recommended",
+      "group": "Security",
+      "item": "Personal data only when needed, masked, with a retention / delete path",
+      "report": false,
+      "rules": ["GEN-S11", "privacy"]
+    },
+    {
+      "id": "ASSERT-1",
+      "gate": "mandatory",
+      "group": "Tests",
+      "item": "Genuine assertions (no tautology, conditional pass, skip to hide failure)",
+      "report": true,
+      "rules": ["tautology", "skip-hide", "conditional", "soft-pass", "weak-length"],
+      "scanRules": ["tautology-expect-true", "tautology-or-true", "weak-length-assert"]
+    },
+    {
+      "id": "WAIT-1",
+      "gate": "mandatory",
+      "group": "Reliability",
+      "item": "State-driven waits (no waitForTimeout / sleep)",
+      "report": true,
+      "rules": ["wait-for-timeout"],
+      "kinds": ["ui-automation", "e2e-regression", "playwright-tests"]
+    },
+    {
+      "id": "POM-1",
+      "gate": "mandatory",
+      "group": "POM",
+      "item": "Specs own expect(); page objects expose actions/locators only",
+      "report": true,
+      "rules": ["expect-in-pages"],
+      "scanRules": ["expect-in-pages"],
+      "kinds": ["ui-automation", "e2e-regression", "playwright-tests"]
+    },
+    {
+      "id": "ONLY-1",
+      "gate": "mandatory",
+      "group": "Tests",
+      "item": "No .only left in, and no skip that hides a failure",
+      "report": true,
+      "rules": ["test-only", "skip-hide"],
+      "scanRules": ["test-only", "skip-hide-failure"],
+      "kinds": ["ui-automation", "e2e-regression", "playwright-tests", "api-testing"]
+    },
+    {
+      "id": "SPEC-1",
+      "gate": "mandatory",
+      "group": "Scope",
+      "item": "A screen spec stays on that screen. A regression spec covers the critical path, not one control.",
+      "report": true,
+      "rules": [],
+      "kinds": ["ui-automation", "e2e-regression", "playwright-tests"]
+    },
+    {
+      "id": "ISO-1",
+      "gate": "mandatory",
+      "group": "Data",
+      "item": "Mutations restore captured originals in finally / afterEach",
+      "report": true,
+      "rules": ["missing-teardown", "hardcoded-restore", "isolation-cleanup", "restore"],
+      "kinds": ["ui-automation", "e2e-regression", "playwright-tests", "api-testing"]
+    },
+    {
+      "id": "ROLE-1",
+      "gate": "mandatory",
+      "group": "Fixtures",
+      "item": "Access-control / restricted-role cases use matching fixture",
+      "report": true,
+      "rules": ["role-fixture", "session-ping-pong"],
+      "kinds": ["ui-automation", "e2e-regression", "playwright-tests"]
+    },
+    {
+      "id": "ANTD-1",
+      "gate": "recommended",
+      "group": "UI",
+      "item": "Ant Design portal selects (not native selectOption on custom Ant Select)",
+      "report": true,
+      "rules": ["antd-native-selectOption", "antd"],
+      "kinds": ["ui-automation", "e2e-regression", "playwright-tests"]
+    },
+    {
+      "id": "API-1",
+      "gate": "mandatory",
+      "group": "API",
+      "item": "Exact status + schema + claimed fields (not status < 400 or body != null); error envelope on negatives",
+      "report": true,
+      "rules": ["schema", "status-only", "payload", "tautology", "error-envelope"],
+      "kinds": ["api-testing"]
+    },
+    {
+      "id": "API-2",
+      "gate": "mandatory",
+      "group": "API",
+      "item": "Writes restore; unique/dynamic data; CI/env missing credentials fail closed (not exit 0)",
+      "report": true,
+      "rules": ["restore", "skip-hide", "isolation-cleanup", "ci", "hardcoded"],
+      "kinds": ["api-testing"]
+    },
+    {
+      "id": "API-4",
+      "gate": "recommended",
+      "group": "API",
+      "item": "Changed endpoints: happy path, negatives (missing/type/boundary), 401/403/404/method/list query as claimed — diff-scoped",
+      "report": true,
+      "rules": ["coverage", "negative", "401", "403", "404", "pagination"],
+      "kinds": ["api-testing"]
+    },
+    {
+      "id": "API-5",
+      "gate": "mandatory",
+      "group": "API",
+      "item": "No sleep; HTTP timeout set; retries bounded (no POST-create retry storm); logs/asserts redact secrets",
+      "report": true,
+      "rules": ["wait-for-timeout", "timeout", "retry", "redact"],
+      "kinds": ["api-testing"]
+    },
+    {
+      "id": "API-6",
+      "gate": "optional",
+      "group": "API",
+      "item": "Client/module wrappers (no duplicated paths); diagnostic assert messages; titles name condition + outcome",
+      "report": true,
+      "rules": ["dry", "naming"],
+      "kinds": ["api-testing"]
+    },
+    {
+      "id": "API-7",
+      "gate": "mandatory",
+      "group": "API",
+      "item": "BOLA/tenant/function-level authz and mass-assignment when IDs, tenants, or writes are in the diff; no secret leakage in bodies/logs",
+      "report": true,
+      "rules": ["bola", "tenant", "authz", "mass-assignment", "exposure"],
+      "kinds": ["api-testing"]
+    },
+    {
+      "id": "API-8",
+      "gate": "mandatory",
+      "group": "API",
+      "item": "Business rules + persistence (re-GET); contract/schema/version parity on changed routes; skipped tests have a tracking reason",
+      "report": true,
+      "rules": ["business", "persist", "compatibility", "pending", "skip-hide"],
+      "kinds": ["api-testing"]
+    },
+    {
+      "id": "API-9",
+      "gate": "recommended",
+      "group": "API",
+      "item": "When applicable: 202/webhooks/events, downstream failure envelopes, CORS, circuit breaker — ask if architecture is unclear",
+      "report": true,
+      "rules": ["webhook", "async", "downstream", "cors", "circuit"],
+      "kinds": ["api-testing"]
+    },
+    {
+      "id": "API-10",
+      "gate": "optional",
+      "group": "API",
+      "item": "Load/SLA/large-payload: residual unless this PR adds performance asserts — not a functional merge blocker",
+      "report": true,
+      "rules": ["performance", "sla", "load"],
+      "kinds": ["api-testing"]
+    },
+    {
+      "id": "FE-1",
+      "gate": "mandatory",
+      "group": "Frontend",
+      "item": "No secrets in client source; no unsanitized HTML",
+      "report": true,
+      "rules": ["secret", "xss", "dangerously", "innerhtml"],
+      "scanRules": ["secret-fallback", "hardcoded-credential"],
+      "kinds": ["frontend-react", "frontend"]
+    },
+    {
+      "id": "FE-2",
+      "gate": "mandatory",
+      "group": "Frontend",
+      "item": "Authz is not only a hidden control; privileged routes check permission",
+      "report": true,
+      "rules": ["authz", "permission", "route-guard"],
+      "kinds": ["frontend-react", "frontend"]
+    },
+    {
+      "id": "FE-3",
+      "gate": "mandatory",
+      "group": "Frontend",
+      "item": "Effects, timers, and requests cleaned up; errors and empty states are visible",
+      "report": true,
+      "rules": ["cleanup", "effect", "empty-catch", "error-state"],
+      "kinds": ["frontend-react", "frontend"]
+    },
+    {
+      "id": "FE-4",
+      "gate": "mandatory",
+      "group": "Frontend",
+      "item": "After save, the screen shows the saved value (not toast-only)",
+      "report": true,
+      "rules": ["stale", "invalidate", "toast-only", "cache"],
+      "kinds": ["frontend-react", "frontend"]
+    },
+    {
+      "id": "FE-5",
+      "gate": "recommended",
+      "group": "Frontend",
+      "item": "Accessible name, complete cache key, no new any/ignore, no stale overwrite",
+      "report": true,
+      "rules": ["a11y", "query-key", "any", "stale"],
+      "kinds": ["frontend-react", "frontend"]
+    },
+    {
+      "id": "BE-1",
+      "gate": "mandatory",
+      "group": "Backend",
+      "item": "Authn/authz on the handler; input validated; no mass assignment of sensitive fields",
+      "report": true,
+      "rules": ["authz", "mass-assignment", "validation", "idor"],
+      "kinds": ["backend-laravel", "backend"]
+    },
+    {
+      "id": "BE-2",
+      "gate": "mandatory",
+      "group": "Backend",
+      "item": "No secrets, debug dumps, or stack traces returned to the client",
+      "report": true,
+      "rules": ["secret", "debug", "stack", "dd("],
+      "kinds": ["backend-laravel", "backend"]
+    },
+    {
+      "id": "BE-3",
+      "gate": "mandatory",
+      "group": "Backend",
+      "item": "Changed contract is tested; failure does not leave a partial write",
+      "report": true,
+      "rules": ["contract", "test", "transaction", "partial"],
+      "scanRules": ["secret-fallback", "hardcoded-credential"],
+      "kinds": ["backend-laravel", "backend"]
+    },
+    {
+      "id": "BE-4",
+      "gate": "mandatory",
+      "group": "Backend",
+      "item": "Wrong user or tenant cannot access the resource when ids are in the diff",
+      "report": true,
+      "rules": ["tenant", "bola", "idor", "authz"],
+      "kinds": ["backend-laravel", "backend"]
+    },
+    {
+      "id": "BE-5",
+      "gate": "recommended",
+      "group": "Backend",
+      "item": "Retries do not duplicate; lists stay bounded; data changes do not destroy existing rows",
+      "report": true,
+      "rules": ["idempot", "n+1", "pagination", "migration"],
+      "kinds": ["backend-laravel", "backend"]
+    },
+    {
+      "id": "GEN-1",
+      "gate": "mandatory",
+      "group": "Correctness",
+      "item": "Changed logic is correct: null / undefined, boundaries, wrong operator, unawaited async, races, error paths",
+      "report": true,
+      "rules": ["logic", "null", "off-by-one", "unawaited", "race", "route-key", "open-review/correctness"],
+      "scanRules": ["off-by-one", "route-key"]
+    },
+    {
+      "id": "GEN-2",
+      "gate": "mandatory",
+      "group": "Security",
+      "item": "No injection (SQL / command / path / SSRF), weak crypto, TLS off, unsafe deserialisation, open CORS, unverified JWT, or secrets in logs",
+      "report": true,
+      "rules": [
+        "sql-string",
+        "shell-command",
+        "path-traversal",
+        "ssrf",
+        "weak-hash",
+        "tls-verification",
+        "unsafe-deserialization",
+        "cors-wildcard",
+        "jwt-not",
+        "open-redirect",
+        "secret-in-log",
+        "open-review/security"
+      ],
+      "scanRules": [
+        "sql-string",
+        "shell-command",
+        "path-traversal",
+        "weak-hash",
+        "tls-verification",
+        "unsafe-deserialization",
+        "cors-wildcard",
+        "jwt-not",
+        "open-redirect",
+        "secret-in-log"
+      ]
+    },
+    {
+      "id": "GEN-3",
+      "gate": "mandatory",
+      "group": "Compatibility",
+      "item": "No breaking change to a public export, API field, route / endpoint key, env name or schema without a migration path",
+      "report": true,
+      "rules": ["removed-export", "core-signature", "breaking", "compat", "route-key-not-defined"],
+      "scanRules": ["removed-export", "core-signature", "route-key-not-defined"]
+    },
+    {
+      "id": "HYG-1",
+      "gate": "mandatory",
+      "group": "Hygiene",
+      "item": "No committed binaries / drivers / build output, debugger statements, or secret files",
+      "report": true,
+      "rules": ["committed-binary", "debugger-statement", "git-secret", "docker-secret"],
+      "scanRules": ["committed-binary", "debugger-statement", "git-secret", "docker-secret"]
+    },
+    {
+      "id": "GEN-4",
+      "gate": "recommended",
+      "group": "Tests",
+      "item": "Changed behaviour has a test, and every test asserts an outcome",
+      "report": true,
+      "rules": ["behaviour-change-without-test", "test-without-assertion"],
+      "scanRules": ["behaviour-change-without-test", "test-without-assertion"]
+    },
+    {
+      "id": "GEN-5",
+      "gate": "recommended",
+      "group": "Hygiene",
+      "item": "Reviewable PR: focused scope, real description + ticket, no TODO without ticket, commented-out code or debug prints",
+      "report": true,
+      "rules": [
+        "pr-too-large",
+        "pr-no-description",
+        "todo-without-ticket",
+        "commented-out-code",
+        "print-debug",
+        "console-debug"
+      ],
+      "scanRules": [
+        "pr-too-large",
+        "pr-no-description",
+        "todo-without-ticket",
+        "commented-out-code",
+        "print-debug",
+        "console-debug"
+      ]
+    },
+    {
+      "id": "OPEN-1",
+      "gate": "recommended",
+      "group": "Open review",
+      "item": "Open-review pass done beyond the checklist (external research when a search tool exists); listed overlays and fitting skills applied",
+      "report": true,
+      "rules": ["open-review", "overlay"],
+      "scanRules": ["open-review"]
+    },
+    {
+      "id": "DEP-1",
+      "gate": "mandatory",
+      "group": "Dependencies",
+      "item": "New / bumped dependencies are needed, pinned, lockfile committed, no known CVE or licence conflict",
+      "report": true,
+      "rules": ["manifest-without-lockfile", "dependency", "cve", "license", "open-review/dependency"],
+      "scanRules": ["manifest-without-lockfile"],
+      "surfaces": ["dependencies"]
+    },
+    {
+      "id": "CI-1",
+      "gate": "mandatory",
+      "group": "CI/CD",
+      "item": "Pipeline security: least-privilege token, pinned third-party actions, no secret echo, no pull_request_target on fork code, no script injection",
+      "report": true,
+      "rules": ["gha-", "ci-permissions", "ci-secret", "ci-script"],
+      "surfaces": ["ci"]
+    },
+    {
+      "id": "CI-2",
+      "gate": "mandatory",
+      "group": "CI/CD",
+      "item": "Gates still fail the build; cancel-in-progress is not on jobs whose tests change shared data",
+      "report": true,
+      "rules": ["ci-continue-on-error", "ci-cancel"],
+      "surfaces": ["ci"]
+    },
+    {
+      "id": "INFRA-1",
+      "gate": "mandatory",
+      "group": "Infrastructure",
+      "item": "Docker / IaC: pinned images, no secrets in layers or state, non-root, least privilege, nothing public by default",
+      "report": true,
+      "rules": ["docker-", "iac", "terraform", "privileged"],
+      "surfaces": ["docker", "iac"]
+    },
+    {
+      "id": "DB-1",
+      "gate": "mandatory",
+      "group": "Database",
+      "item": "Migrations reversible / backward compatible, indexed, no long lock on large tables; SQL parameterised",
+      "report": true,
+      "rules": ["migration", "sql-string", "index", "lock"],
+      "scanRules": ["sql-string"],
+      "surfaces": ["migrations"]
+    },
+    {
+      "id": "DOC-1",
+      "gate": "optional",
+      "group": "Docs",
+      "item": "README / CHANGELOG / AGENTS.md / OpenAPI updated for a user-visible, config or contract change",
+      "report": true,
+      "rules": ["docs", "changelog", "openapi"],
+      "surfaces": ["api-contract", "config", "routes"]
+    },
+    {
+      "id": "FE-SEC-1",
+      "gate": "mandatory",
+      "group": "Frontend",
+      "item": "No auth token in web storage, no raw HTML sink, target=_blank uses rel=noopener, no open redirect",
+      "report": true,
+      "rules": ["token-in-web-storage", "inner-html", "target-blank", "open-redirect"],
+      "kinds": ["frontend-react", "frontend"]
+    },
+    {
+      "id": "FE-PERF-1",
+      "gate": "recommended",
+      "group": "Frontend",
+      "item": "Hook dependencies correct, stable list keys, no render loops, heavy imports lazy-loaded",
+      "report": true,
+      "rules": ["exhaustive-deps", "array-index-key", "re-render", "bundle"],
+      "kinds": ["frontend-react", "frontend"]
+    },
+    {
+      "id": "FE-UX-1",
+      "gate": "recommended",
+      "group": "Frontend",
+      "item": "Form validation, i18n strings, responsive layout and an error boundary on changed screens",
+      "report": true,
+      "rules": ["i18n", "form-validation", "responsive", "error-boundary"],
+      "kinds": ["frontend-react", "frontend"]
+    },
+    {
+      "id": "BE-SEC-1",
+      "gate": "mandatory",
+      "group": "Backend",
+      "item": "No SQL / command / path injection, SSRF, weak crypto, TLS off or unsafe deserialisation on the changed path",
+      "report": true,
+      "rules": [
+        "sql-string",
+        "shell-command",
+        "path-traversal",
+        "ssrf",
+        "weak-hash",
+        "tls-verification",
+        "unsafe-deserialization"
+      ],
+      "kinds": ["backend-laravel", "backend", "node-service"]
+    },
+    {
+      "id": "BE-AUTH-1",
+      "gate": "mandatory",
+      "group": "Backend",
+      "item": "Auth hardening: JWT verified, passwords hashed (bcrypt / argon2), CORS allow-list, rate limit on login / OTP / reset",
+      "report": true,
+      "rules": ["jwt-not", "cors-wildcard", "rate-limit", "password-hash"],
+      "kinds": ["backend-laravel", "backend", "node-service"]
+    },
+    {
+      "id": "BE-OPS-1",
+      "gate": "recommended",
+      "group": "Backend",
+      "item": "Jobs idempotent with bounded retries, caches invalidated after writes, timeouts on outbound calls, errors logged with context",
+      "report": true,
+      "rules": ["idempot", "retry", "cache", "timeout", "queue"],
+      "kinds": ["backend-laravel", "backend", "node-service"]
+    },
+    {
+      "id": "API-11",
+      "gate": "mandatory",
+      "group": "API",
+      "item": "Route / endpoint map keys exist and resolve (no undefined path); route-map consistency checks still pass",
+      "report": true,
+      "rules": ["route-key-not-defined", "route-map"],
+      "scanRules": ["route-key-not-defined", "route-map"],
+      "kinds": ["api-testing"]
+    },
+    {
+      "id": "API-12",
+      "gate": "mandatory",
+      "group": "API",
+      "item": "CI cannot cancel a run mid-write; token expiry / refresh covered when auth changes; schema matches OpenAPI",
+      "report": true,
+      "rules": ["ci-cancel", "token-expiry", "openapi"],
+      "scanRules": ["ci-cancel", "token-expiry"],
+      "kinds": ["api-testing"]
+    },
+    {
+      "id": "API-13",
+      "gate": "mandatory",
+      "group": "API",
+      "item": "Secrets and transport: specs get auth from a fixture, no key in URLs, redirects keep auth on one origin, HTTPS where credentials go, complete masking",
+      "report": true,
+      "rules": ["secret-in-query-string", "redirect-follow-custom-headers", "https-credentials", "masking"],
+      "scanRules": ["secret-in-query-string", "redirect-follow-custom-headers"],
+      "kinds": ["api-testing"]
+    },
+    {
+      "id": "API-14",
+      "gate": "mandatory",
+      "group": "API",
+      "item": "Suite governance: one smoke test per endpoint, write parity for modern routes, restore registered before writes, writes gated on shared environments",
+      "report": true,
+      "rules": ["smoke-duplicate", "write-parity", "restore-before-write", "write-gate"],
+      "kinds": ["api-testing"]
+    },
+    {
+      "id": "API-15",
+      "gate": "recommended",
+      "group": "API",
+      "item": "Test integrity: rejected writes read back, titles / tags match assertions, strict assertion helpers, known defects pin one case, no test blesses an open risk",
+      "report": true,
+      "rules": ["read-back", "title-tag", "regex-global-test", "known-defect", "risk-blessed"],
+      "scanRules": ["regex-global-test"],
+      "kinds": ["api-testing"]
+    },
+    {
+      "id": "API-16",
+      "gate": "recommended",
+      "group": "API",
+      "item": "Framework layering and diagnostics: framework does not import modules, request timeouts, validated numbers, errors name the cause, logs separate facts from checks",
+      "report": false,
+      "rules": ["framework-layering", "timeout", "nan", "error-message", "log-classification"],
+      "kinds": ["api-testing"]
+    },
+    {
+      "id": "HYG-2",
+      "gate": "recommended",
+      "group": "Hygiene",
+      "item": "Removed behaviour and defensive ignore entries are explained in the PR; limits / codes / paths are named constants",
+      "report": false,
+      "rules": ["GEN-K4", "GEN-M12", "GEN-M13"]
+    },
+    {
+      "id": "SEL-1",
+      "gate": "mandatory",
+      "group": "Selenium",
+      "item": "Explicit waits only (no Thread.sleep, no implicit + explicit mix); driver.quit() in teardown; no committed driver or local paths",
+      "report": true,
+      "rules": ["thread-sleep", "selenium-implicit", "driver-not-quit", "hardcoded-driver", "committed-binary"],
+      "scanRules": ["thread-sleep", "selenium-implicit", "driver-not-quit", "hardcoded-driver", "committed-binary"],
+      "tools": ["selenium", "testng"]
+    },
+    {
+      "id": "SEL-2",
+      "gate": "mandatory",
+      "group": "Selenium",
+      "item": "Failures fail the test (no swallowed AssertionError, soft asserts end with assertAll); stable locators (no absolute XPath)",
+      "report": true,
+      "rules": ["testng-assert", "selenium-absolute-xpath", "soft-assert"],
+      "scanRules": ["testng-assert", "selenium-absolute-xpath", "soft-assert"],
+      "tools": ["selenium", "testng"]
+    },
+    {
+      "id": "BDD-1",
+      "gate": "recommended",
+      "group": "BDD",
+      "item": "Gherkin states behaviour (Given / When / Then), no UI detail in steps, step definitions reused, no duplicate steps",
+      "report": true,
+      "rules": ["gherkin", "step-definition"],
+      "scanRules": ["step-definition"],
+      "surfaces": ["bdd"]
+    },
+    {
+      "id": "UNIT-1",
+      "gate": "mandatory",
+      "group": "Unit tests",
+      "item": "No focused / skipped tests; each test asserts; no real clock, network or sleep",
+      "report": true,
+      "rules": ["unit-test-focus", "test-without-assertion", "real-time-in-unit-test"],
+      "scanRules": ["unit-test-focus", "test-without-assertion", "real-time-in-unit-test"],
+      "surfaces": ["unit-tests"]
+    },
+    {
+      "id": "UNIT-2",
+      "gate": "recommended",
+      "group": "Unit tests",
+      "item": "Mocks only at boundaries, snapshot is not the only assert, new branches and error paths covered",
+      "report": true,
+      "rules": ["snapshot-only", "over-mock", "coverage"],
+      "scanRules": ["snapshot-only", "over-mock"],
+      "surfaces": ["unit-tests"]
+    },
+    {
+      "id": "PERF-1",
+      "gate": "mandatory",
+      "group": "Performance",
+      "item": "Target from env and never production; thresholds (p95 / error rate) fail the run; ramp-up and think time set",
+      "report": true,
+      "rules": ["perf-test-prod", "threshold", "ramp"],
+      "scanRules": ["perf-test-prod"],
+      "kinds": ["performance-testing"],
+      "surfaces": ["performance-tests"]
+    },
+    {
+      "id": "PERF-2",
+      "gate": "recommended",
+      "group": "Performance",
+      "item": "Unique data per virtual user, response checks, results exported for comparison",
+      "report": true,
+      "rules": ["vu-data", "check", "artifact"],
+      "scanRules": ["vu-data"],
+      "kinds": ["performance-testing"],
+      "surfaces": ["performance-tests"]
+    },
+    {
+      "id": "CON-1",
+      "gate": "mandatory",
+      "group": "Contract",
+      "item": "Consumer contracts use matchers (not exact values), provider verification runs in CI, a can-i-deploy (or equivalent) gate exists",
+      "report": true,
+      "rules": ["pact", "contract", "provider"],
+      "surfaces": ["contract-tests"]
+    },
+    {
+      "id": "MOB-1",
+      "gate": "mandatory",
+      "group": "Mobile",
+      "item": "Capabilities / devices from config, explicit waits, session quit in teardown, accessibility-id locators, no hardcoded device ids",
+      "report": true,
+      "rules": ["thread-sleep", "capabilit", "driver-not-quit", "device", "xpath"],
+      "scanRules": ["thread-sleep", "driver-not-quit"],
+      "kinds": ["mobile-testing"],
+      "surfaces": ["mobile-tests"]
+    },
+    {
+      "id": "A11Y-1",
+      "gate": "recommended",
+      "group": "Accessibility",
+      "item": "Automated a11y scan (axe or equivalent) on changed screens, violations not silenced, keyboard path and accessible names checked",
+      "report": true,
+      "rules": ["a11y", "axe", "accessib"],
+      "surfaces": ["a11y-tests"]
+    },
+    {
+      "id": "TAG-1",
+      "gate": "mandatory",
+      "group": "Outcome",
+      "item": "Findings tagged Mandatory / Recommended / Optional with line refs",
+      "report": true,
+      "rules": []
+    },
+    {
+      "id": "SEC-2",
+      "gate": "mandatory",
+      "group": "Security",
+      "item": "Env fail-fast; no raw session-token writes; no committed .env or auth state files",
+      "report": false,
+      "rules": ["k1-raw-localstorage"],
+      "scanRules": ["k1-raw-localstorage"],
+      "kinds": ["ui-automation", "e2e-regression", "playwright-tests"]
+    },
+    {
+      "id": "SEC-3",
+      "gate": "mandatory",
+      "group": "Security",
+      "item": "RegExp metacharacters fully escaped when built from URLs or input",
+      "report": false,
+      "rules": [],
+      "kinds": ["ui-automation", "e2e-regression", "playwright-tests"]
+    },
+    {
+      "id": "ASSERT-2",
+      "gate": "mandatory",
+      "group": "Assertions",
+      "item": "No conditional assert skips / soft-pass isVisible().catch",
+      "report": false,
+      "rules": ["conditional-visibility-assert", "isVisible-catch-false"],
+      "scanRules": ["conditional-visibility-assert", "isVisible-catch-false"],
+      "kinds": ["ui-automation", "e2e-regression", "playwright-tests"]
+    },
+    {
+      "id": "ASSERT-3",
+      "gate": "mandatory",
+      "group": "Assertions",
+      "item": "Missing creds/data fail or Blocked — never Pass / skip / default",
+      "report": false,
+      "rules": [],
+      "kinds": ["ui-automation", "e2e-regression", "playwright-tests"]
+    },
+    {
+      "id": "ASSERT-4",
+      "gate": "mandatory",
+      "group": "Assertions",
+      "item": "No timeout inflation to hide missing data or a bad locator",
+      "report": false,
+      "rules": [],
+      "kinds": ["ui-automation", "e2e-regression", "playwright-tests"]
+    },
+    {
+      "id": "ASSERT-5",
+      "gate": "mandatory",
+      "group": "Assertions",
+      "item": "No CSV-header / any-row / toast-only fallback when a specific value is claimed",
+      "report": false,
+      "rules": [],
+      "kinds": ["ui-automation", "e2e-regression", "playwright-tests"]
+    },
+    {
+      "id": "ASSERT-6",
+      "gate": "mandatory",
+      "group": "Assertions",
+      "item": "Negatives assert error text / disabled / missing control",
+      "report": false,
+      "rules": [],
+      "kinds": ["ui-automation", "e2e-regression", "playwright-tests"]
+    },
+    {
+      "id": "ASSERT-7",
+      "gate": "mandatory",
+      "group": "Assertions",
+      "item": "Known stage mismatches not weakened into passes",
+      "report": false,
+      "rules": [],
+      "kinds": ["ui-automation", "e2e-regression", "playwright-tests"]
+    },
+    {
+      "id": "REL-1",
+      "gate": "mandatory",
+      "group": "Reliability",
+      "item": "No waitForTimeout / sleep waits",
+      "report": false,
+      "rules": ["wait-for-timeout"],
+      "scanRules": ["wait-for-timeout"],
+      "kinds": ["ui-automation", "e2e-regression", "playwright-tests"]
+    },
+    {
+      "id": "REL-2",
+      "gate": "mandatory",
+      "group": "Reliability",
+      "item": "Ant Design select/table/modal patterns (no native selectOption on ant-select)",
+      "report": false,
+      "rules": ["antd-native-selectOption"],
+      "scanRules": ["antd-native-selectOption"],
+      "kinds": ["ui-automation", "e2e-regression", "playwright-tests"]
+    },
+    {
+      "id": "REL-3",
+      "gate": "mandatory",
+      "group": "Reliability",
+      "item": "No ping-pong session checks; session proven on target page shell",
+      "report": false,
+      "rules": ["session-ping-pong-url"],
+      "scanRules": ["session-ping-pong-url"],
+      "kinds": ["ui-automation", "e2e-regression", "playwright-tests"]
+    },
+    {
+      "id": "REL-4",
+      "gate": "mandatory",
+      "group": "Reliability",
+      "item": "Access-control cases use the matching role fixture / storage state",
+      "report": false,
+      "rules": [],
+      "kinds": ["ui-automation", "e2e-regression", "playwright-tests"]
+    },
+    {
+      "id": "DATA-1",
+      "gate": "mandatory",
+      "group": "Data",
+      "item": "Unique names + teardown; small fixtures (no multi-thousand-line stubs)",
+      "report": false,
+      "rules": [],
+      "kinds": ["ui-automation", "e2e-regression", "playwright-tests"]
+    },
+    {
+      "id": "DATA-2",
+      "gate": "mandatory",
+      "group": "Data",
+      "item": "Mutating flows restore captured originals in finally / afterEach",
+      "report": false,
+      "rules": ["hardcoded-restore-literal"],
+      "scanRules": ["hardcoded-restore-literal"],
+      "kinds": ["ui-automation", "e2e-regression", "playwright-tests"]
+    },
+    {
+      "id": "POM-2",
+      "gate": "optional",
+      "group": "POM",
+      "item": "Locator priority: getByRole > getByLabel > getByTestId > CSS/text",
+      "report": false,
+      "rules": [],
+      "kinds": ["ui-automation", "e2e-regression", "playwright-tests"]
+    },
+    {
+      "id": "REL-5",
+      "gate": "optional",
+      "group": "Reliability",
+      "item": "waitForResponse registered before the action; UI persistence not toast-only",
+      "report": false,
+      "rules": [],
+      "kinds": ["ui-automation", "e2e-regression", "playwright-tests"]
+    },
+    {
+      "id": "REL-6",
+      "gate": "optional",
+      "group": "Reliability",
+      "item": "Avoid force: true clicks unless documented Ant Design workaround",
+      "report": false,
+      "rules": ["force-true-click"],
+      "scanRules": ["force-true-click"],
+      "kinds": ["ui-automation", "e2e-regression", "playwright-tests"]
+    },
+    {
+      "id": "REP-1",
+      "gate": "optional",
+      "group": "Reporters",
+      "item": "Journey/case ID regex accepts LOC-J01 / TC-SET-J01 when those IDs are used",
+      "report": false,
+      "rules": [],
+      "kinds": ["ui-automation", "e2e-regression", "playwright-tests"]
+    },
+    {
+      "id": "LOCAL-1",
+      "gate": "optional",
+      "group": "Local verification",
+      "item": "npm run lint clean (read-only, no --fix)",
+      "report": false,
+      "rules": [],
+      "kinds": ["ui-automation", "e2e-regression", "playwright-tests"]
+    },
+    {
+      "id": "LOCAL-2",
+      "gate": "optional",
+      "group": "Local verification",
+      "item": "npx tsc --noEmit clean",
+      "report": false,
+      "rules": [],
+      "kinds": ["ui-automation", "e2e-regression", "playwright-tests"]
+    },
+    {
+      "id": "LOCAL-3",
+      "gate": "optional",
+      "group": "Local verification",
+      "item": "Suite workers stay at the project default; single-case filter env cleared for full runs",
+      "report": false,
+      "rules": [],
+      "kinds": ["ui-automation", "e2e-regression", "playwright-tests"]
+    },
+    {
+      "id": "PWCFG-1",
+      "gate": "optional",
+      "group": "CI / config",
+      "item": "When playwright.config is in the diff: screenshot/video/trace retain-on-failure",
+      "report": false,
+      "rules": [],
+      "kinds": ["ui-automation", "e2e-regression", "playwright-tests"]
+    },
+    {
+      "id": "PWCFG-2",
+      "gate": "optional",
+      "group": "CI / config",
+      "item": "When config is in the diff: default timeout 60s; no global 180s/300s bump",
+      "report": false,
+      "rules": [],
+      "kinds": ["ui-automation", "e2e-regression", "playwright-tests"]
+    },
+    {
+      "id": "FE-9",
+      "gate": "recommended",
+      "group": "Frontend",
+      "item": "No new any, ts-ignore, or blanket lint-disable on changed code",
+      "report": false,
+      "rules": [],
+      "kinds": ["frontend-react", "frontend"]
+    },
+    {
+      "id": "FE-10",
+      "gate": "recommended",
+      "group": "Frontend",
+      "item": "A slower response cannot overwrite a newer one",
+      "report": false,
+      "rules": [],
+      "kinds": ["frontend-react", "frontend"]
+    },
+    {
+      "id": "BE-9",
+      "gate": "recommended",
+      "group": "Backend",
+      "item": "Migrations or scripts do not destroy existing data without an explicit gate",
+      "report": false,
+      "rules": [],
+      "kinds": ["backend-laravel", "backend"]
+    }
+  ]
+}
